@@ -5,8 +5,10 @@ import { TrendingUp, TrendingDown, Wallet, CalendarDays, Plus } from 'lucide-rea
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip } from 'recharts';
 import { getUser, getTodayTransactions, getDaysTracked, getWeekData } from '@/lib/storage';
 import { t } from '@/lib/i18n';
+import { useLanguage } from '@/lib/LanguageContext';
 
 export default function Index() {
+  const { language } = useLanguage(); // triggers re-render on lang change
   const user = getUser();
   const todayTxs = getTodayTransactions();
   const daysTracked = getDaysTracked();
@@ -19,29 +21,29 @@ export default function Index() {
   const profitMargin = incomeToday > 0 ? (profitToday / incomeToday) * 100 : 0;
   const profitColor = profitMargin > 50 ? 'text-success' : profitMargin > 40 ? 'text-primary' : 'text-destructive';
   const profitTip = profitMargin > 50
-    ? 'Great! Your profit margin is healthy.'
+    ? t('profitTipHealthy')
     : profitMargin > 40
-    ? 'Good, but watch your expenses.'
+    ? t('profitTipWatch')
     : incomeToday === 0
-    ? 'Record your first income today!'
-    : 'Your expenses are high. Review your spending.';
+    ? t('profitTipRecord')
+    : t('profitTipHigh');
 
   const milestoneMsg = daysTracked >= 90
-    ? '🎉 You now qualify for loan options!'
-    : `You've tracked ${daysTracked} day${daysTracked !== 1 ? 's' : ''}. Keep building your financial history!`;
+    ? t('milestoneQualify')
+    : t('milestoneTracking').replace('{days}', String(daysTracked));
 
   const navigate = useNavigate();
 
-  const today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+  const locale = language === 'fr' ? 'fr-FR' : language === 'ewe' ? 'en-GH' : 'en-US';
+  const today = new Date().toLocaleDateString(locale, { weekday: 'long', month: 'long', day: 'numeric' });
 
   return (
     <div className="pb-20 px-4 pt-4 max-w-lg mx-auto">
       <div className="mb-6">
-        <h1 className="text-2xl font-bold">{t('hello')}, {user?.name || 'Friend'} 👋</h1>
+        <h1 className="text-2xl font-bold">{t('hello')}, {user?.name || t('friend')} 👋</h1>
         <p className="text-muted-foreground text-sm">{today}</p>
       </div>
 
-      {/* Stats Grid */}
       <div className="grid grid-cols-2 gap-3 mb-4">
         <StatCard icon={<TrendingUp className="w-5 h-5 text-success" />} label={t('incomeToday')} value={`${incomeToday.toLocaleString()} CFA`} />
         <StatCard icon={<TrendingDown className="w-5 h-5 text-destructive" />} label={t('expensesToday')} value={`${expensesToday.toLocaleString()} CFA`} />
@@ -49,7 +51,6 @@ export default function Index() {
         <StatCard icon={<CalendarDays className="w-5 h-5 text-secondary" />} label={t('daysTracked')} value={String(daysTracked)} />
       </div>
 
-      {/* Weekly Chart */}
       <Card className="mb-4">
         <CardContent className="pt-4 pb-2">
           <h3 className="text-sm font-semibold text-muted-foreground mb-3">{t('weeklyOverview')}</h3>
@@ -65,7 +66,6 @@ export default function Index() {
         </CardContent>
       </Card>
 
-      {/* Profit Health */}
       <Card className="mb-4">
         <CardContent className="pt-4 pb-4">
           <h3 className="text-sm font-semibold text-muted-foreground mb-1">{t('profitHealth')}</h3>
@@ -76,7 +76,6 @@ export default function Index() {
         </CardContent>
       </Card>
 
-      {/* Milestone */}
       <Card className="mb-6 border-primary/30 bg-accent/50">
         <CardContent className="pt-4 pb-4">
           <h3 className="text-sm font-semibold text-primary mb-1">{t('milestone')}</h3>
@@ -84,7 +83,6 @@ export default function Index() {
         </CardContent>
       </Card>
 
-      {/* Record Button */}
       <Button
         onClick={() => navigate('/record')}
         className="w-full h-14 text-lg font-semibold gap-2"

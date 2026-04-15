@@ -4,24 +4,26 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { LogOut, Download, User, Briefcase, Globe } from 'lucide-react';
-import { getUser, saveUser, logout, exportToCSV, type UserProfile } from '@/lib/storage';
-import { t, setLanguage, getLanguage } from '@/lib/i18n';
+import { getUser, saveUser, logout, exportToCSV } from '@/lib/storage';
+import { t } from '@/lib/i18n';
+import { useLanguage } from '@/lib/LanguageContext';
 
 interface YouProps {
   onLogout: () => void;
 }
 
 export default function You({ onLogout }: YouProps) {
+  const { language, changeLanguage } = useLanguage();
   const user = getUser();
   const [name, setName] = useState(user?.name || '');
   const [businessType, setBusinessType] = useState(user?.businessType || '');
-  const [lang, setLang] = useState(getLanguage());
+  const [lang, setLang] = useState(language);
   const [saved, setSaved] = useState(false);
 
   const handleSave = () => {
     if (user) {
       saveUser({ ...user, name: name.trim(), businessType: businessType.trim(), language: lang });
-      setLanguage(lang);
+      changeLanguage(lang);
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
     }
@@ -75,7 +77,7 @@ export default function You({ onLogout }: YouProps) {
             </Select>
           </div>
           <Button onClick={handleSave} className="w-full h-12 text-base font-semibold">
-            {saved ? '✓ Saved!' : t('save')}
+            {saved ? t('savedConfirm') : t('save')}
           </Button>
         </CardContent>
       </Card>

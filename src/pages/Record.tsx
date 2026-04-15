@@ -8,12 +8,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Mic, MicOff, Camera, Upload } from 'lucide-react';
 import { saveTransaction, generateId } from '@/lib/storage';
 import { t } from '@/lib/i18n';
+import { useLanguage } from '@/lib/LanguageContext';
 import { useToast } from '@/hooks/use-toast';
 
 const incomeCategories = ['sales', 'salary', 'other'];
 const expenseCategories = ['transport', 'food', 'supplies', 'rent', 'other'];
 
 export default function Record() {
+  const { language } = useLanguage();
   const [type, setType] = useState<'income' | 'expense'>('income');
   const [amount, setAmount] = useState('');
   const [description, setDescription] = useState('');
@@ -56,14 +58,15 @@ export default function Record() {
   const startVoice = () => {
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SpeechRecognition) {
-      toast({ title: 'Voice input not supported on this browser', variant: 'destructive' });
+      toast({ title: t('voiceNotSupported'), variant: 'destructive' });
       return;
     }
 
     const recognition = new SpeechRecognition();
     recognition.continuous = false;
     recognition.interimResults = false;
-    recognition.lang = 'en-US';
+    const langMap: Record<string, string> = { en: 'en-US', fr: 'fr-FR', ewe: 'en-GH' };
+    recognition.lang = langMap[language] || 'en-US';
 
     recognition.onresult = (event: any) => {
       const transcript = event.results[0][0].transcript;
@@ -94,7 +97,7 @@ export default function Record() {
     input.onchange = (e: any) => {
       const file = e.target.files?.[0];
       if (file) {
-        toast({ title: 'Photo captured! OCR coming soon.', duration: 3000 });
+        toast({ title: t('photoComingSoon'), duration: 3000 });
       }
     };
     input.click();
@@ -104,7 +107,6 @@ export default function Record() {
     <div className="pb-20 px-4 pt-4 max-w-lg mx-auto">
       <h1 className="text-xl font-bold mb-4">{t('record')}</h1>
 
-      {/* Type Toggle */}
       <div className="flex gap-2 mb-4">
         <Button
           onClick={() => { setType('income'); setCategory(''); }}
@@ -134,34 +136,18 @@ export default function Record() {
             <CardContent className="pt-4 space-y-4">
               <div>
                 <label className="text-sm font-medium text-muted-foreground">{t('amount')} (CFA)</label>
-                <Input
-                  type="number"
-                  inputMode="numeric"
-                  placeholder="0"
-                  value={amount}
-                  onChange={e => setAmount(e.target.value)}
-                  className="h-14 text-2xl font-bold mt-1"
-                />
+                <Input type="number" inputMode="numeric" placeholder="0" value={amount} onChange={e => setAmount(e.target.value)} className="h-14 text-2xl font-bold mt-1" />
               </div>
               <div>
                 <label className="text-sm font-medium text-muted-foreground">{t('description')}</label>
-                <Input
-                  placeholder={t('description')}
-                  value={description}
-                  onChange={e => setDescription(e.target.value)}
-                  className="h-12 mt-1"
-                />
+                <Input placeholder={t('description')} value={description} onChange={e => setDescription(e.target.value)} className="h-12 mt-1" />
               </div>
               <div>
                 <label className="text-sm font-medium text-muted-foreground">{t('category')}</label>
                 <Select value={category} onValueChange={setCategory}>
-                  <SelectTrigger className="h-12 mt-1">
-                    <SelectValue placeholder={t('category')} />
-                  </SelectTrigger>
+                  <SelectTrigger className="h-12 mt-1"><SelectValue placeholder={t('category')} /></SelectTrigger>
                   <SelectContent>
-                    {categories.map(cat => (
-                      <SelectItem key={cat} value={cat}>{t(cat)}</SelectItem>
-                    ))}
+                    {categories.map(cat => (<SelectItem key={cat} value={cat}>{t(cat)}</SelectItem>))}
                   </SelectContent>
                 </Select>
               </div>
@@ -169,9 +155,7 @@ export default function Record() {
                 <label className="text-sm font-medium text-muted-foreground">{t('date')}</label>
                 <Input type="date" value={date} onChange={e => setDate(e.target.value)} className="h-12 mt-1" />
               </div>
-              <Button onClick={handleSave} className="w-full h-12 text-base font-semibold" disabled={!amount}>
-                {t('save')}
-              </Button>
+              <Button onClick={handleSave} className="w-full h-12 text-base font-semibold" disabled={!amount}>{t('save')}</Button>
             </CardContent>
           </Card>
         </TabsContent>
@@ -181,47 +165,21 @@ export default function Record() {
             <CardContent className="pt-6 pb-6 flex flex-col items-center gap-4">
               <button
                 onClick={listening ? stopVoice : startVoice}
-                className={`w-24 h-24 rounded-full flex items-center justify-center transition-all ${
-                  listening
-                    ? 'bg-destructive text-destructive-foreground animate-pulse'
-                    : 'bg-primary text-primary-foreground'
-                }`}
+                className={`w-24 h-24 rounded-full flex items-center justify-center transition-all ${listening ? 'bg-destructive text-destructive-foreground animate-pulse' : 'bg-primary text-primary-foreground'}`}
               >
                 {listening ? <MicOff className="w-10 h-10" /> : <Mic className="w-10 h-10" />}
               </button>
-              <p className="text-sm text-muted-foreground">
-                {listening ? t('listening') : t('tapToRecord')}
-              </p>
+              <p className="text-sm text-muted-foreground">{listening ? t('listening') : t('tapToRecord')}</p>
               {description && (
                 <div className="w-full space-y-3">
-                  <Input
-                    placeholder={t('description')}
-                    value={description}
-                    onChange={e => setDescription(e.target.value)}
-                    className="h-12"
-                  />
-                  <Input
-                    type="number"
-                    inputMode="numeric"
-                    placeholder={`${t('amount')} (CFA)`}
-                    value={amount}
-                    onChange={e => setAmount(e.target.value)}
-                    className="h-14 text-2xl font-bold"
-                  />
+                  <Input placeholder={t('description')} value={description} onChange={e => setDescription(e.target.value)} className="h-12" />
+                  <Input type="number" inputMode="numeric" placeholder={`${t('amount')} (CFA)`} value={amount} onChange={e => setAmount(e.target.value)} className="h-14 text-2xl font-bold" />
                   <Select value={category} onValueChange={setCategory}>
-                    <SelectTrigger className="h-12">
-                      <SelectValue placeholder={t('category')} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {categories.map(cat => (
-                        <SelectItem key={cat} value={cat}>{t(cat)}</SelectItem>
-                      ))}
-                    </SelectContent>
+                    <SelectTrigger className="h-12"><SelectValue placeholder={t('category')} /></SelectTrigger>
+                    <SelectContent>{categories.map(cat => (<SelectItem key={cat} value={cat}>{t(cat)}</SelectItem>))}</SelectContent>
                   </Select>
                   <Input type="date" value={date} onChange={e => setDate(e.target.value)} className="h-12" />
-                  <Button onClick={handleSave} className="w-full h-12 text-base font-semibold" disabled={!amount}>
-                    {t('save')}
-                  </Button>
+                  <Button onClick={handleSave} className="w-full h-12 text-base font-semibold" disabled={!amount}>{t('save')}</Button>
                 </div>
               )}
             </CardContent>
@@ -233,46 +191,22 @@ export default function Record() {
             <CardContent className="pt-6 pb-6 flex flex-col items-center gap-4">
               <div className="w-full flex gap-3">
                 <Button onClick={handlePhoto} variant="outline" className="flex-1 h-14 text-base gap-2">
-                  <Camera className="w-5 h-5" />
-                  {t('takePhoto')}
+                  <Camera className="w-5 h-5" />{t('takePhoto')}
                 </Button>
                 <Button onClick={handlePhoto} variant="outline" className="flex-1 h-14 text-base gap-2">
-                  <Upload className="w-5 h-5" />
-                  {t('uploadPhoto')}
+                  <Upload className="w-5 h-5" />{t('uploadPhoto')}
                 </Button>
               </div>
-              <p className="text-sm text-muted-foreground text-center">
-                Photo receipt scanning coming soon. For now, enter details manually.
-              </p>
+              <p className="text-sm text-muted-foreground text-center">{t('photoComingSoon')}</p>
               <div className="w-full space-y-3">
-                <Input
-                  type="number"
-                  inputMode="numeric"
-                  placeholder={`${t('amount')} (CFA)`}
-                  value={amount}
-                  onChange={e => setAmount(e.target.value)}
-                  className="h-14 text-2xl font-bold"
-                />
-                <Input
-                  placeholder={t('description')}
-                  value={description}
-                  onChange={e => setDescription(e.target.value)}
-                  className="h-12"
-                />
+                <Input type="number" inputMode="numeric" placeholder={`${t('amount')} (CFA)`} value={amount} onChange={e => setAmount(e.target.value)} className="h-14 text-2xl font-bold" />
+                <Input placeholder={t('description')} value={description} onChange={e => setDescription(e.target.value)} className="h-12" />
                 <Select value={category} onValueChange={setCategory}>
-                  <SelectTrigger className="h-12">
-                    <SelectValue placeholder={t('category')} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {categories.map(cat => (
-                      <SelectItem key={cat} value={cat}>{t(cat)}</SelectItem>
-                    ))}
-                  </SelectContent>
+                  <SelectTrigger className="h-12"><SelectValue placeholder={t('category')} /></SelectTrigger>
+                  <SelectContent>{categories.map(cat => (<SelectItem key={cat} value={cat}>{t(cat)}</SelectItem>))}</SelectContent>
                 </Select>
                 <Input type="date" value={date} onChange={e => setDate(e.target.value)} className="h-12" />
-                <Button onClick={handleSave} className="w-full h-12 text-base font-semibold" disabled={!amount}>
-                  {t('save')}
-                </Button>
+                <Button onClick={handleSave} className="w-full h-12 text-base font-semibold" disabled={!amount}>{t('save')}</Button>
               </div>
             </CardContent>
           </Card>
