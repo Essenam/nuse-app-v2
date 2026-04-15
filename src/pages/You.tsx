@@ -14,7 +14,7 @@ export default function You() {
   const { language, changeLanguage } = useLanguage();
   const { user, profile, refreshProfile } = useAuth();
   const [name, setName] = useState(profile?.name || '');
-  const [lang, setLang] = useState(language);
+  const [lang, setLang] = useState<'en' | 'fr' | 'ewe'>(language);
   const [saved, setSaved] = useState(false);
 
   const handleSave = async () => {
