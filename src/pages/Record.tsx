@@ -4,15 +4,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Mic, MicOff, Camera, Upload, Delete } from 'lucide-react';
 import { saveTransaction, generateId } from '@/lib/storage';
+import { incomeCategories, expenseCategories, CategoryItem } from '@/lib/categories';
 import { t } from '@/lib/i18n';
 import { useLanguage } from '@/lib/LanguageContext';
 import { useToast } from '@/hooks/use-toast';
-
-const incomeCategories = ['sales', 'salary', 'other'];
-const expenseCategories = ['transport', 'food', 'supplies', 'rent', 'other'];
 
 function AmountKeypad({ amount, setAmount }: { amount: string; setAmount: (v: string) => void }) {
   const handleKey = (key: string) => {
@@ -29,13 +26,10 @@ function AmountKeypad({ amount, setAmount }: { amount: string; setAmount: (v: st
 
   return (
     <div className="space-y-3">
-      {/* Display */}
       <div className="border border-border rounded-xl py-4 px-4 text-center">
         <span className="text-3xl font-bold text-primary">{displayAmount} </span>
         <span className="text-xl font-semibold text-muted-foreground">FCFA</span>
       </div>
-
-      {/* Keypad */}
       <div className="grid grid-cols-3 gap-2">
         {['7','8','9','4','5','6','1','2','3'].map(k => (
           <button
@@ -65,6 +59,37 @@ function AmountKeypad({ amount, setAmount }: { amount: string; setAmount: (v: st
           000
         </button>
       </div>
+    </div>
+  );
+}
+
+function CategoryGrid({
+  items,
+  selected,
+  onSelect,
+}: {
+  items: CategoryItem[];
+  selected: string;
+  onSelect: (id: string) => void;
+}) {
+  return (
+    <div className="grid grid-cols-3 gap-2">
+      {items.map((item) => (
+        <button
+          key={item.id}
+          onClick={() => onSelect(item.id === selected ? '' : item.id)}
+          className={`flex flex-col items-center justify-center gap-1 p-3 rounded-xl border-2 transition-all ${
+            selected === item.id
+              ? 'border-primary bg-primary/10'
+              : 'border-border bg-card hover:bg-accent/50'
+          }`}
+        >
+          <span className="text-2xl">{item.icon}</span>
+          <span className="text-xs font-medium text-foreground leading-tight text-center">
+            {t(item.labelKey)}
+          </span>
+        </button>
+      ))}
     </div>
   );
 }
@@ -190,14 +215,12 @@ export default function Record() {
           <div className="space-y-4">
             <AmountKeypad amount={amount} setAmount={setAmount} />
 
-            <Input placeholder={t('description')} value={description} onChange={e => setDescription(e.target.value)} className="h-12" />
+            <div>
+              <p className="text-sm font-medium text-muted-foreground mb-2">{t('category')} ({t('skipCategory')})</p>
+              <CategoryGrid items={categories} selected={category} onSelect={setCategory} />
+            </div>
 
-            <Select value={category} onValueChange={setCategory}>
-              <SelectTrigger className="h-12"><SelectValue placeholder={t('category')} /></SelectTrigger>
-              <SelectContent>
-                {categories.map(cat => (<SelectItem key={cat} value={cat}>{t(cat)}</SelectItem>))}
-              </SelectContent>
-            </Select>
+            <Input placeholder={t('description')} value={description} onChange={e => setDescription(e.target.value)} className="h-12" />
 
             <Input type="date" value={date} onChange={e => setDate(e.target.value)} className="h-12" />
 
@@ -219,10 +242,7 @@ export default function Record() {
                 <div className="w-full space-y-3">
                   <Input placeholder={t('description')} value={description} onChange={e => setDescription(e.target.value)} className="h-12" />
                   <Input type="number" inputMode="numeric" placeholder={`${t('amount')} (CFA)`} value={amount} onChange={e => setAmount(e.target.value)} className="h-14 text-2xl font-bold" />
-                  <Select value={category} onValueChange={setCategory}>
-                    <SelectTrigger className="h-12"><SelectValue placeholder={t('category')} /></SelectTrigger>
-                    <SelectContent>{categories.map(cat => (<SelectItem key={cat} value={cat}>{t(cat)}</SelectItem>))}</SelectContent>
-                  </Select>
+                  <CategoryGrid items={categories} selected={category} onSelect={setCategory} />
                   <Input type="date" value={date} onChange={e => setDate(e.target.value)} className="h-12" />
                   <Button onClick={handleSave} className="w-full h-12 text-base font-semibold" disabled={!amount}>{t('save')}</Button>
                 </div>
@@ -246,10 +266,7 @@ export default function Record() {
               <div className="w-full space-y-3">
                 <Input type="number" inputMode="numeric" placeholder={`${t('amount')} (CFA)`} value={amount} onChange={e => setAmount(e.target.value)} className="h-14 text-2xl font-bold" />
                 <Input placeholder={t('description')} value={description} onChange={e => setDescription(e.target.value)} className="h-12" />
-                <Select value={category} onValueChange={setCategory}>
-                  <SelectTrigger className="h-12"><SelectValue placeholder={t('category')} /></SelectTrigger>
-                  <SelectContent>{categories.map(cat => (<SelectItem key={cat} value={cat}>{t(cat)}</SelectItem>))}</SelectContent>
-                </Select>
+                <CategoryGrid items={categories} selected={category} onSelect={setCategory} />
                 <Input type="date" value={date} onChange={e => setDate(e.target.value)} className="h-12" />
                 <Button onClick={handleSave} className="w-full h-12 text-base font-semibold" disabled={!amount}>{t('save')}</Button>
               </div>

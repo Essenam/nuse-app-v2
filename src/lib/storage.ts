@@ -12,7 +12,10 @@ export interface Transaction {
 export interface UserProfile {
   name: string;
   phone: string;
-  businessType: string;
+  businessType: string; // backward compat
+  businessTypes: string[];
+  workLocation: string;
+  onboardingComplete: boolean;
   language: 'en' | 'fr' | 'ewe';
   pin: string;
 }
@@ -32,11 +35,24 @@ const KEYS = {
 
 export function getUser(): UserProfile | null {
   const data = localStorage.getItem(KEYS.USER);
-  return data ? JSON.parse(data) : null;
+  if (!data) return null;
+  const parsed = JSON.parse(data);
+  // backward compat: add missing fields
+  return {
+    businessTypes: [],
+    workLocation: '',
+    onboardingComplete: false,
+    ...parsed,
+  };
 }
 
 export function saveUser(user: UserProfile) {
   localStorage.setItem(KEYS.USER, JSON.stringify(user));
+}
+
+export function hasCompletedOnboarding(): boolean {
+  const user = getUser();
+  return !!user?.onboardingComplete;
 }
 
 export function getTransactions(): Transaction[] {
@@ -87,7 +103,7 @@ export function isLoggedIn(): boolean {
 export function login() {
   localStorage.setItem(KEYS.AUTH, JSON.stringify({
     loggedIn: true,
-    expiry: Date.now() + 30 * 24 * 60 * 60 * 1000, // 30 days
+    expiry: Date.now() + 30 * 24 * 60 * 60 * 1000,
   }));
 }
 

@@ -10,12 +10,11 @@ interface LoginProps {
 }
 
 export default function Login({ onLogin }: LoginProps) {
-  useLanguage(); // subscribe to language changes for re-render
+  useLanguage();
   const existingUser = getUser();
   const [isSignup, setIsSignup] = useState(!existingUser);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState(existingUser?.phone || '');
-  const [businessType, setBusinessType] = useState('');
   const [pin, setPin] = useState('');
   const [error, setError] = useState('');
 
@@ -30,7 +29,16 @@ export default function Login({ onLogin }: LoginProps) {
 
     if (isSignup) {
       if (!name.trim() || !phone.trim()) return;
-      saveUser({ name: name.trim(), phone: phone.trim(), businessType: businessType.trim(), language: 'en', pin });
+      saveUser({
+        name: name.trim(),
+        phone: phone.trim(),
+        businessType: '',
+        businessTypes: [],
+        workLocation: '',
+        onboardingComplete: false,
+        language: 'en',
+        pin,
+      });
       login();
       onLogin();
     } else {
@@ -56,10 +64,7 @@ export default function Login({ onLogin }: LoginProps) {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {isSignup && (
-            <>
-              <Input placeholder={t('name')} value={name} onChange={e => setName(e.target.value)} className="h-12 text-base" required />
-              <Input placeholder={t('businessType')} value={businessType} onChange={e => setBusinessType(e.target.value)} className="h-12 text-base" />
-            </>
+            <Input placeholder={t('name')} value={name} onChange={e => setName(e.target.value)} className="h-12 text-base" required />
           )}
 
           <Input placeholder={t('phone')} type="tel" value={phone} onChange={e => setPhone(e.target.value)} className="h-12 text-base" required />
