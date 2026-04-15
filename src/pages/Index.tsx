@@ -3,45 +3,61 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { TrendingUp, TrendingDown, Wallet, CalendarDays, Plus } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip } from 'recharts';
-import { getUser, getTodayTransactions, getDaysTracked, getWeekData } from '@/lib/storage';
+import { useAuth } from '@/hooks/useAuth';
+import { getTransactions } from '@/lib/api';
 import { t } from '@/lib/i18n';
 import { useLanguage } from '@/lib/LanguageContext';
+import { useQuery } from '@tanstack/react-query';
 
 export default function Index() {
-  const { language } = useLanguage(); // triggers re-render on lang change
-  const user = getUser();
-  const todayTxs = getTodayTransactions();
-  const daysTracked = getDaysTracked();
-  const weekData = getWeekData();
+  const { language } = useLanguage();
+  const { user, profile } = useAuth();
+  const navigate = useNavigate();
 
-  const incomeToday = todayTxs.filter(tx => tx.type === 'income').reduce((s, tx) => s + tx.amount, 0);
-  const expensesToday = todayTxs.filter(tx => tx.type === 'expense').reduce((s, tx) => s + tx.amount, 0);
+  const { data: transactions = [] } = useQuery({
+    queryKey: ['transactions', user?.id],
+    queryFn: () => getTransactions(user!.id),
+    enabled: !!user,
+  });
+
+  const today = new Date().toISOString().slice(0, 10);
+  const todayTxs = transactions.filter(tx => tx.date === today);
+  const incomeToday = todayTxs.filter(tx => tx.type === 'income').reduce((s, tx) => s + Number(tx.amount), 0);
+  const expensesToday = todayTxs.filter(tx => tx.type === 'expense').reduce((s, tx) => s + Number(tx.amount), 0);
   const profitToday = incomeToday - expensesToday;
+  const daysTracked = new Set(transactions.map(tx => tx.date)).size;
 
   const profitMargin = incomeToday > 0 ? (profitToday / incomeToday) * 100 : 0;
   const profitColor = profitMargin > 50 ? 'text-success' : profitMargin > 40 ? 'text-primary' : 'text-destructive';
-  const profitTip = profitMargin > 50
-    ? t('profitTipHealthy')
-    : profitMargin > 40
-    ? t('profitTipWatch')
-    : incomeToday === 0
-    ? t('profitTipRecord')
-    : t('profitTipHigh');
+  const profitTip = profitMargin > 50 ? t('profitTipHealthy') : profitMargin > 40 ? t('profitTipWatch') : incomeToday === 0 ? t('profitTipRecord') : t('profitTipHigh');
 
-  const milestoneMsg = daysTracked >= 90
-    ? t('milestoneQualify')
-    : t('milestoneTracking').replace('{days}', String(daysTracked));
+  const milestoneMsg = daysTracked >= 90 ? t('milestoneQualify') : t('milestoneTracking').replace('{days}', String(daysTracked));
 
-  const navigate = useNavigate();
+  // Week data
+  const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  const now = new Date();
+  const dayOfWeek = now.getDay();
+  const monday = new Date(now);
+  monday.setDate(now.getDate() - ((dayOfWeek + 6) % 7));
+
+  const weekData = days.map((name, i) => {
+    const date = new Date(monday);
+    date.setDate(monday.getDate() + i);
+    const dateStr = date.toISOString().slice(0, 10);
+    const dayTxs = transactions.filter(tx => tx.date === dateStr);
+    const income = dayTxs.filter(tx => tx.type === 'income').reduce((s, tx) => s + Number(tx.amount), 0);
+    const expenses = dayTxs.filter(tx => tx.type === 'expense').reduce((s, tx) => s + Number(tx.amount), 0);
+    return { name, income, expenses };
+  });
 
   const locale = language === 'fr' ? 'fr-FR' : language === 'ewe' ? 'en-GH' : 'en-US';
-  const today = new Date().toLocaleDateString(locale, { weekday: 'long', month: 'long', day: 'numeric' });
+  const todayStr = new Date().toLocaleDateString(locale, { weekday: 'long', month: 'long', day: 'numeric' });
 
   return (
     <div className="pb-20 px-4 pt-4 max-w-lg mx-auto">
       <div className="mb-6">
-        <h1 className="text-2xl font-bold">{t('hello')}, {user?.name || t('friend')} 👋</h1>
-        <p className="text-muted-foreground text-sm">{today}</p>
+        <h1 className="text-2xl font-bold">{t('hello')}, {profile?.name || t('friend')} 👋</h1>
+        <p className="text-muted-foreground text-sm">{todayStr}</p>
       </div>
 
       <div className="grid grid-cols-2 gap-3 mb-4">
@@ -69,9 +85,7 @@ export default function Index() {
       <Card className="mb-4">
         <CardContent className="pt-4 pb-4">
           <h3 className="text-sm font-semibold text-muted-foreground mb-1">{t('profitHealth')}</h3>
-          <p className={`text-2xl font-bold ${profitColor}`}>
-            {incomeToday > 0 ? `${Math.round(profitMargin)}%` : '—'}
-          </p>
+          <p className={`text-2xl font-bold ${profitColor}`}>{incomeToday > 0 ? `${Math.round(profitMargin)}%` : '—'}</p>
           <p className="text-xs text-muted-foreground mt-1">{profitTip}</p>
         </CardContent>
       </Card>
@@ -83,11 +97,7 @@ export default function Index() {
         </CardContent>
       </Card>
 
-      <Button
-        onClick={() => navigate('/record')}
-        className="w-full h-14 text-lg font-semibold gap-2"
-        size="lg"
-      >
+      <Button onClick={() => navigate('/record')} className="w-full h-14 text-lg font-semibold gap-2" size="lg">
         <Plus className="w-5 h-5" />
         {t('recordTransaction')}
       </Button>

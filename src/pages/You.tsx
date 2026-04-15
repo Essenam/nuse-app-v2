@@ -4,33 +4,34 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { LogOut, Download, User, Briefcase, Globe } from 'lucide-react';
-import { getUser, saveUser, logout, exportToCSV } from '@/lib/storage';
+import { useAuth } from '@/hooks/useAuth';
+import { updateProfile, getTransactions } from '@/lib/api';
+import { supabase } from '@/integrations/supabase/client';
 import { t } from '@/lib/i18n';
 import { useLanguage } from '@/lib/LanguageContext';
 
-interface YouProps {
-  onLogout: () => void;
-}
-
-export default function You({ onLogout }: YouProps) {
+export default function You() {
   const { language, changeLanguage } = useLanguage();
-  const user = getUser();
-  const [name, setName] = useState(user?.name || '');
-  const [businessType, setBusinessType] = useState(user?.businessType || '');
+  const { user, profile, refreshProfile } = useAuth();
+  const [name, setName] = useState(profile?.name || '');
   const [lang, setLang] = useState(language);
   const [saved, setSaved] = useState(false);
 
-  const handleSave = () => {
-    if (user) {
-      saveUser({ ...user, name: name.trim(), businessType: businessType.trim(), language: lang });
-      changeLanguage(lang);
-      setSaved(true);
-      setTimeout(() => setSaved(false), 2000);
-    }
+  const handleSave = async () => {
+    if (!user) return;
+    await updateProfile(user.id, { name: name.trim(), language: lang });
+    changeLanguage(lang as 'en' | 'fr' | 'ewe');
+    await refreshProfile();
+    setSaved(true);
+    setTimeout(() => setSaved(false), 2000);
   };
 
-  const handleExport = () => {
-    const csv = exportToCSV();
+  const handleExport = async () => {
+    if (!user) return;
+    const txs = await getTransactions(user.id);
+    const header = 'Date,Type,Category,Amount (CFA),Description\n';
+    const rows = txs.map(tx => `${tx.date},${tx.type},${tx.category},${tx.amount},"${tx.description}"`).join('\n');
+    const csv = header + rows;
     const blob = new Blob([csv], { type: 'text/csv' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -40,9 +41,8 @@ export default function You({ onLogout }: YouProps) {
     URL.revokeObjectURL(url);
   };
 
-  const handleLogout = () => {
-    logout();
-    onLogout();
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
   };
 
   return (
@@ -52,22 +52,12 @@ export default function You({ onLogout }: YouProps) {
       <Card className="mb-4">
         <CardContent className="pt-4 space-y-4">
           <div>
-            <label className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-              <User className="w-4 h-4" /> {t('name')}
-            </label>
+            <label className="text-sm font-medium text-muted-foreground flex items-center gap-2"><User className="w-4 h-4" /> {t('name')}</label>
             <Input value={name} onChange={e => setName(e.target.value)} className="h-12 mt-1" />
           </div>
           <div>
-            <label className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-              <Briefcase className="w-4 h-4" /> {t('businessType')}
-            </label>
-            <Input value={businessType} onChange={e => setBusinessType(e.target.value)} className="h-12 mt-1" />
-          </div>
-          <div>
-            <label className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-              <Globe className="w-4 h-4" /> {t('language')}
-            </label>
-            <Select value={lang} onValueChange={(v: 'en' | 'fr' | 'ewe') => setLang(v)}>
+            <label className="text-sm font-medium text-muted-foreground flex items-center gap-2"><Globe className="w-4 h-4" /> {t('language')}</label>
+            <Select value={lang} onValueChange={(v: string) => setLang(v)}>
               <SelectTrigger className="h-12 mt-1"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="en">English</SelectItem>
@@ -85,15 +75,13 @@ export default function You({ onLogout }: YouProps) {
       <Card className="mb-4">
         <CardContent className="pt-4">
           <Button onClick={handleExport} variant="outline" className="w-full h-12 text-base gap-2">
-            <Download className="w-5 h-5" />
-            {t('exportData')}
+            <Download className="w-5 h-5" />{t('exportData')}
           </Button>
         </CardContent>
       </Card>
 
       <Button onClick={handleLogout} variant="outline" className="w-full h-12 text-base font-semibold text-destructive border-destructive/30 hover:bg-destructive/10 gap-2">
-        <LogOut className="w-5 h-5" />
-        {t('logout')}
+        <LogOut className="w-5 h-5" />{t('logout')}
       </Button>
     </div>
   );
