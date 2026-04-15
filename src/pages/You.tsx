@@ -3,7 +3,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { LogOut, Download, User, Briefcase, Globe } from 'lucide-react';
+import { LogOut, Download, User, Globe } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { updateProfile, getTransactions } from '@/lib/api';
 import { supabase } from '@/integrations/supabase/client';
@@ -57,7 +57,7 @@ export default function You() {
           </div>
           <div>
             <label className="text-sm font-medium text-muted-foreground flex items-center gap-2"><Globe className="w-4 h-4" /> {t('language')}</label>
-            <Select value={lang} onValueChange={(v: string) => setLang(v)}>
+            <Select value={lang} onValueChange={(v) => setLang(v as 'en' | 'fr' | 'ewe')}>
               <SelectTrigger className="h-12 mt-1"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="en">English</SelectItem>
