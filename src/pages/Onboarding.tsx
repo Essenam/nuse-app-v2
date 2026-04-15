@@ -1,13 +1,10 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { businessTypes, workLocations, CategoryItem } from '@/lib/categories';
-import { getUser, saveUser } from '@/lib/storage';
+import { updateProfile } from '@/lib/api';
+import { useAuth } from '@/hooks/useAuth';
 import { t } from '@/lib/i18n';
 import { useLanguage } from '@/lib/LanguageContext';
-
-interface OnboardingProps {
-  onComplete: () => void;
-}
 
 function IconGrid({
   items,
@@ -45,8 +42,9 @@ function IconGrid({
   );
 }
 
-export default function Onboarding({ onComplete }: OnboardingProps) {
+export default function Onboarding() {
   useLanguage();
+  const { user, refreshProfile } = useAuth();
   const [step, setStep] = useState(0);
   const [selectedTypes, setSelectedTypes] = useState<string[]>([]);
   const [selectedLocation, setSelectedLocation] = useState<string>('');
@@ -61,23 +59,19 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
     setSelectedLocation(id);
   };
 
-  const handleFinish = () => {
-    const user = getUser();
-    if (user) {
-      saveUser({
-        ...user,
-        businessTypes: selectedTypes,
-        workLocation: selectedLocation,
-        onboardingComplete: true,
-      });
-    }
-    onComplete();
+  const handleFinish = async () => {
+    if (!user) return;
+    await updateProfile(user.id, {
+      business_types: selectedTypes,
+      work_location: selectedLocation,
+      onboarding_complete: true,
+    });
+    await refreshProfile();
   };
 
   return (
     <div className="min-h-screen bg-background flex flex-col px-6 py-8">
       <div className="w-full max-w-sm mx-auto flex-1 flex flex-col">
-        {/* Progress */}
         <div className="flex gap-2 mb-6">
           {[0, 1].map((i) => (
             <div
@@ -91,25 +85,12 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
 
         {step === 0 && (
           <div className="flex-1 flex flex-col">
-            <h1 className="text-2xl font-bold text-foreground mb-1">
-              {t('whatDoYouSell')}
-            </h1>
+            <h1 className="text-2xl font-bold text-foreground mb-1">{t('whatDoYouSell')}</h1>
             <p className="text-muted-foreground mb-6">{t('selectActivities')}</p>
-
             <div className="flex-1 overflow-y-auto">
-              <IconGrid
-                items={businessTypes}
-                selected={selectedTypes}
-                onToggle={toggleType}
-                multiSelect={true}
-              />
+              <IconGrid items={businessTypes} selected={selectedTypes} onToggle={toggleType} multiSelect={true} />
             </div>
-
-            <Button
-              onClick={() => setStep(1)}
-              className="w-full h-12 text-base font-semibold mt-6"
-              disabled={selectedTypes.length === 0}
-            >
+            <Button onClick={() => setStep(1)} className="w-full h-12 text-base font-semibold mt-6" disabled={selectedTypes.length === 0}>
               {t('next')}
             </Button>
           </div>
@@ -117,35 +98,14 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
 
         {step === 1 && (
           <div className="flex-1 flex flex-col">
-            <h1 className="text-2xl font-bold text-foreground mb-1">
-              {t('whereDoYouWork')}
-            </h1>
+            <h1 className="text-2xl font-bold text-foreground mb-1">{t('whereDoYouWork')}</h1>
             <p className="text-muted-foreground mb-6">{t('selectLocation')}</p>
-
             <div className="flex-1 overflow-y-auto">
-              <IconGrid
-                items={workLocations}
-                selected={selectedLocation ? [selectedLocation] : []}
-                onToggle={toggleLocation}
-                multiSelect={false}
-              />
+              <IconGrid items={workLocations} selected={selectedLocation ? [selectedLocation] : []} onToggle={toggleLocation} multiSelect={false} />
             </div>
-
             <div className="flex gap-3 mt-6">
-              <Button
-                variant="outline"
-                onClick={() => setStep(0)}
-                className="flex-1 h-12 text-base"
-              >
-                {t('back')}
-              </Button>
-              <Button
-                onClick={handleFinish}
-                className="flex-1 h-12 text-base font-semibold"
-                disabled={!selectedLocation}
-              >
-                {t('finish')}
-              </Button>
+              <Button variant="outline" onClick={() => setStep(0)} className="flex-1 h-12 text-base">{t('back')}</Button>
+              <Button onClick={handleFinish} className="flex-1 h-12 text-base font-semibold" disabled={!selectedLocation}>{t('finish')}</Button>
             </div>
           </div>
         )}

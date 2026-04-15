@@ -1,54 +1,47 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { saveUser, login, getUser } from '@/lib/storage';
+import { supabase } from '@/integrations/supabase/client';
 import { t } from '@/lib/i18n';
 import { useLanguage } from '@/lib/LanguageContext';
 
-interface LoginProps {
-  onLogin: () => void;
-}
-
-export default function Login({ onLogin }: LoginProps) {
+export default function Login() {
   useLanguage();
-  const existingUser = getUser();
-  const [isSignup, setIsSignup] = useState(!existingUser);
+  const [isSignup, setIsSignup] = useState(true);
   const [name, setName] = useState('');
-  const [phone, setPhone] = useState(existingUser?.phone || '');
-  const [pin, setPin] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    setLoading(true);
 
-    if (pin.length !== 4) {
-      setError(t('enterPin'));
-      return;
-    }
-
-    if (isSignup) {
-      if (!name.trim() || !phone.trim()) return;
-      saveUser({
-        name: name.trim(),
-        phone: phone.trim(),
-        businessType: '',
-        businessTypes: [],
-        workLocation: '',
-        onboardingComplete: false,
-        language: 'en',
-        pin,
-      });
-      login();
-      onLogin();
-    } else {
-      const user = getUser();
-      if (user && user.pin === pin && user.phone === phone) {
-        login();
-        onLogin();
+    try {
+      if (isSignup) {
+        if (!name.trim() || !email.trim()) return;
+        const { error } = await supabase.auth.signUp({
+          email: email.trim(),
+          password,
+          options: {
+            data: { name: name.trim() },
+            emailRedirectTo: window.location.origin,
+          },
+        });
+        if (error) throw error;
       } else {
-        setError(t('incorrectLogin'));
+        const { error } = await supabase.auth.signInWithPassword({
+          email: email.trim(),
+          password,
+        });
+        if (error) throw error;
       }
+    } catch (err: any) {
+      setError(err.message || t('incorrectLogin'));
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -67,26 +60,22 @@ export default function Login({ onLogin }: LoginProps) {
             <Input placeholder={t('name')} value={name} onChange={e => setName(e.target.value)} className="h-12 text-base" required />
           )}
 
-          <Input placeholder={t('phone')} type="tel" value={phone} onChange={e => setPhone(e.target.value)} className="h-12 text-base" required />
+          <Input placeholder="Email" type="email" value={email} onChange={e => setEmail(e.target.value)} className="h-12 text-base" required />
 
-          <div>
-            <Input
-              placeholder="● ● ● ●"
-              type="password"
-              inputMode="numeric"
-              maxLength={4}
-              value={pin}
-              onChange={e => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
-              className="h-12 text-center text-2xl tracking-[0.5em] font-bold"
-              required
-            />
-            <p className="text-xs text-muted-foreground mt-1 text-center">{t('enterPin')}</p>
-          </div>
+          <Input
+            placeholder={t('pin')}
+            type="password"
+            value={password}
+            onChange={e => setPassword(e.target.value)}
+            className="h-12 text-base"
+            minLength={6}
+            required
+          />
 
           {error && <p className="text-destructive text-sm text-center">{error}</p>}
 
-          <Button type="submit" className="w-full h-12 text-base font-semibold">
-            {isSignup ? t('createAccount') : t('login')}
+          <Button type="submit" className="w-full h-12 text-base font-semibold" disabled={loading}>
+            {loading ? '...' : isSignup ? t('createAccount') : t('login')}
           </Button>
         </form>
 

@@ -1,0 +1,303 @@
+import { useState } from 'react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Shield, ShieldOff, UserPlus, Trash2, Plus } from 'lucide-react';
+import { useAuth } from '@/hooks/useAuth';
+import { getAllProfiles, getAllTransactions, getAllRoles, addRole, removeRole, getCustomCategories, addCustomCategory, deleteCustomCategory, getAllLessonProgress } from '@/lib/api';
+import { supabase } from '@/integrations/supabase/client';
+import { t } from '@/lib/i18n';
+import { useLanguage } from '@/lib/LanguageContext';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useToast } from '@/hooks/use-toast';
+
+export default function Admin() {
+  useLanguage();
+  const { isAdmin } = useAuth();
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  if (!isAdmin) return <div className="p-8 text-center text-muted-foreground">Access denied</div>;
+
+  return (
+    <div className="pb-20 px-4 pt-4 max-w-4xl mx-auto">
+      <h1 className="text-xl font-bold mb-4">🛡️ {t('admin')}</h1>
+      <Tabs defaultValue="users">
+        <TabsList className="w-full mb-4">
+          <TabsTrigger value="users" className="flex-1">{t('users')}</TabsTrigger>
+          <TabsTrigger value="categories" className="flex-1">{t('categories')}</TabsTrigger>
+          <TabsTrigger value="stats" className="flex-1">{t('stats')}</TabsTrigger>
+          <TabsTrigger value="content" className="flex-1">{t('content')}</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="users"><UsersTab queryClient={queryClient} toast={toast} /></TabsContent>
+        <TabsContent value="categories"><CategoriesTab queryClient={queryClient} toast={toast} /></TabsContent>
+        <TabsContent value="stats"><StatsTab /></TabsContent>
+        <TabsContent value="content"><ContentTab /></TabsContent>
+      </Tabs>
+    </div>
+  );
+}
+
+function UsersTab({ queryClient, toast }: { queryClient: any; toast: any }) {
+  const [newEmail, setNewEmail] = useState('');
+  const [newName, setNewName] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [adding, setAdding] = useState(false);
+
+  const { data: profiles = [] } = useQuery({ queryKey: ['admin-profiles'], queryFn: getAllProfiles });
+  const { data: roles = [] } = useQuery({ queryKey: ['admin-roles'], queryFn: getAllRoles });
+
+  const isUserAdmin = (userId: string) => roles.some(r => r.user_id === userId && r.role === 'admin');
+
+  const toggleAdmin = async (userId: string) => {
+    if (isUserAdmin(userId)) {
+      await removeRole(userId, 'admin');
+    } else {
+      await addRole(userId, 'admin');
+    }
+    queryClient.invalidateQueries({ queryKey: ['admin-roles'] });
+  };
+
+  const handleAddUser = async () => {
+    if (!newEmail || !newPassword) return;
+    setAdding(true);
+    try {
+      const { error } = await supabase.auth.signUp({
+        email: newEmail.trim(),
+        password: newPassword,
+        options: { data: { name: newName.trim() } },
+      });
+      if (error) throw error;
+      toast({ title: 'User created!', duration: 2000 });
+      setNewEmail(''); setNewName(''); setNewPassword('');
+      queryClient.invalidateQueries({ queryKey: ['admin-profiles'] });
+    } catch (err: any) {
+      toast({ title: err.message, variant: 'destructive' });
+    } finally {
+      setAdding(false);
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <Card>
+        <CardContent className="pt-4">
+          <h3 className="text-sm font-semibold mb-3 flex items-center gap-2"><UserPlus className="w-4 h-4" /> {t('addUser')}</h3>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <Input placeholder={t('name')} value={newName} onChange={e => setNewName(e.target.value)} className="h-10" />
+            <Input placeholder="Email" type="email" value={newEmail} onChange={e => setNewEmail(e.target.value)} className="h-10" />
+            <Input placeholder="Password" type="password" value={newPassword} onChange={e => setNewPassword(e.target.value)} className="h-10" minLength={6} />
+            <Button onClick={handleAddUser} disabled={adding} className="h-10 whitespace-nowrap">{adding ? '...' : t('addUser')}</Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent className="pt-4 p-0 sm:p-4">
+          <h3 className="text-sm font-semibold mb-3 px-4 sm:px-0">{t('totalUsers')}: {profiles.length}</h3>
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t('name')}</TableHead>
+                  <TableHead>{t('phone')}</TableHead>
+                  <TableHead>{t('businessType')}</TableHead>
+                  <TableHead>{t('date')}</TableHead>
+                  <TableHead>Admin</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {profiles.map(p => (
+                  <TableRow key={p.id}>
+                    <TableCell className="font-medium">{p.name || '—'}</TableCell>
+                    <TableCell>{p.phone || '—'}</TableCell>
+                    <TableCell>{(p.business_types || []).join(', ') || '—'}</TableCell>
+                    <TableCell>{new Date(p.created_at).toLocaleDateString()}</TableCell>
+                    <TableCell>
+                      <Button
+                        size="sm"
+                        variant={isUserAdmin(p.id) ? 'default' : 'outline'}
+                        onClick={() => toggleAdmin(p.id)}
+                        className="gap-1"
+                      >
+                        {isUserAdmin(p.id) ? <ShieldOff className="w-3 h-3" /> : <Shield className="w-3 h-3" />}
+                        {isUserAdmin(p.id) ? t('removeAdmin') : t('addAdmin')}
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+function CategoriesTab({ queryClient, toast }: { queryClient: any; toast: any }) {
+  const [catType, setCatType] = useState<string>('business_type');
+  const [newId, setNewId] = useState('');
+  const [newIcon, setNewIcon] = useState('');
+  const [newLabel, setNewLabel] = useState('');
+
+  const { data: categories = [] } = useQuery({ queryKey: ['admin-categories'], queryFn: getCustomCategories });
+
+  const filtered = categories.filter(c => c.type === catType);
+
+  const handleAdd = async () => {
+    if (!newId || !newLabel) return;
+    await addCustomCategory({
+      type: catType,
+      category_id: newId.trim(),
+      icon: newIcon || '➕',
+      label_key: newLabel.trim(),
+      sort_order: filtered.length,
+    });
+    queryClient.invalidateQueries({ queryKey: ['admin-categories'] });
+    setNewId(''); setNewIcon(''); setNewLabel('');
+    toast({ title: 'Category added!', duration: 2000 });
+  };
+
+  const handleDelete = async (id: string) => {
+    await deleteCustomCategory(id);
+    queryClient.invalidateQueries({ queryKey: ['admin-categories'] });
+    toast({ title: t('deleted'), duration: 2000 });
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex gap-2 flex-wrap">
+        {['business_type', 'income', 'expense', 'work_location'].map(ct => (
+          <Button key={ct} variant={catType === ct ? 'default' : 'outline'} size="sm" onClick={() => setCatType(ct)}>
+            {ct.replace('_', ' ')}
+          </Button>
+        ))}
+      </div>
+
+      <Card>
+        <CardContent className="pt-4">
+          <h3 className="text-sm font-semibold mb-3 flex items-center gap-2"><Plus className="w-4 h-4" /> {t('addCategory')}</h3>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <Input placeholder="ID (e.g. crafts)" value={newId} onChange={e => setNewId(e.target.value)} className="h-10" />
+            <Input placeholder="Icon (emoji)" value={newIcon} onChange={e => setNewIcon(e.target.value)} className="h-10 w-20" />
+            <Input placeholder="Label key" value={newLabel} onChange={e => setNewLabel(e.target.value)} className="h-10" />
+            <Button onClick={handleAdd} className="h-10">{t('addCategory')}</Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      <div className="space-y-2">
+        {filtered.map(c => (
+          <Card key={c.id}>
+            <CardContent className="py-3 px-4 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <span className="text-2xl">{c.icon}</span>
+                <div>
+                  <p className="font-medium text-sm">{c.label_key}</p>
+                  <p className="text-xs text-muted-foreground">{c.category_id}</p>
+                </div>
+              </div>
+              <Button size="sm" variant="ghost" onClick={() => handleDelete(c.id)} className="text-destructive hover:text-destructive">
+                <Trash2 className="w-4 h-4" />
+              </Button>
+            </CardContent>
+          </Card>
+        ))}
+        {filtered.length === 0 && <p className="text-sm text-muted-foreground text-center py-4">No custom categories yet</p>}
+      </div>
+    </div>
+  );
+}
+
+function StatsTab() {
+  const { data: profiles = [] } = useQuery({ queryKey: ['admin-profiles'], queryFn: getAllProfiles });
+  const { data: transactions = [] } = useQuery({ queryKey: ['admin-transactions'], queryFn: getAllTransactions });
+
+  const totalIncome = transactions.filter(tx => tx.type === 'income').reduce((s, tx) => s + Number(tx.amount), 0);
+  const totalExpenses = transactions.filter(tx => tx.type === 'expense').reduce((s, tx) => s + Number(tx.amount), 0);
+
+  const categoryBreakdown = transactions.reduce((acc, tx) => {
+    const key = `${tx.type}:${tx.category || 'other'}`;
+    acc[key] = (acc[key] || 0) + Number(tx.amount);
+    return acc;
+  }, {} as Record<string, number>);
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-3">
+        <StatBox label={t('totalUsers')} value={String(profiles.length)} />
+        <StatBox label={t('totalTransactions')} value={String(transactions.length)} />
+        <StatBox label={t('totalIncome')} value={`${totalIncome.toLocaleString()} CFA`} className="text-success" />
+        <StatBox label={t('totalExpenses')} value={`${totalExpenses.toLocaleString()} CFA`} className="text-destructive" />
+      </div>
+
+      <Card>
+        <CardContent className="pt-4">
+          <h3 className="text-sm font-semibold text-muted-foreground mb-3">Category Breakdown</h3>
+          <div className="space-y-2">
+            {Object.entries(categoryBreakdown).sort((a, b) => b[1] - a[1]).map(([key, amount]) => {
+              const [type, cat] = key.split(':');
+              return (
+                <div key={key} className="flex justify-between items-center text-sm">
+                  <span className="capitalize">{t(cat)} ({type})</span>
+                  <span className={`font-bold ${type === 'income' ? 'text-success' : 'text-destructive'}`}>{amount.toLocaleString()} CFA</span>
+                </div>
+              );
+            })}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+function ContentTab() {
+  const { data: lessonProgress = [] } = useQuery({ queryKey: ['admin-lesson-progress'], queryFn: getAllLessonProgress });
+
+  const lessonStats = lessonProgress.reduce((acc, lp) => {
+    if (!acc[lp.lesson_id]) acc[lp.lesson_id] = { completed: 0, total: 0, totalScore: 0 };
+    acc[lp.lesson_id].total++;
+    if (lp.completed) acc[lp.lesson_id].completed++;
+    acc[lp.lesson_id].totalScore += lp.quiz_score || 0;
+    return acc;
+  }, {} as Record<string, { completed: number; total: number; totalScore: number }>);
+
+  return (
+    <div className="space-y-4">
+      <Card>
+        <CardContent className="pt-4">
+          <h3 className="text-sm font-semibold text-muted-foreground mb-3">Lesson Completion Stats</h3>
+          {Object.keys(lessonStats).length === 0 ? (
+            <p className="text-sm text-muted-foreground">No lesson data yet</p>
+          ) : (
+            <div className="space-y-3">
+              {Object.entries(lessonStats).map(([lessonId, stats]) => (
+                <div key={lessonId} className="flex justify-between items-center">
+                  <span className="text-sm font-medium">Lesson {lessonId}</span>
+                  <div className="text-xs text-muted-foreground">
+                    {stats.completed}/{stats.total} completed · Avg score: {stats.total > 0 ? Math.round(stats.totalScore / stats.total) : 0}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+function StatBox({ label, value, className = '' }: { label: string; value: string; className?: string }) {
+  return (
+    <Card>
+      <CardContent className="pt-4 pb-4 px-4">
+        <p className="text-xs text-muted-foreground mb-1">{label}</p>
+        <p className={`text-lg font-bold ${className}`}>{value}</p>
+      </CardContent>
+    </Card>
+  );
+}

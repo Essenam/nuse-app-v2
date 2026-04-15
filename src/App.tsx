@@ -1,10 +1,9 @@
-import { useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { BrowserRouter, Route, Routes, Navigate } from 'react-router-dom';
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { isLoggedIn, hasCompletedOnboarding } from '@/lib/storage';
 import { LanguageProvider } from '@/lib/LanguageContext';
+import { AuthProvider, useAuth } from '@/hooks/useAuth';
 import BottomNav from '@/components/BottomNav';
 import OfflineBanner from '@/components/OfflineBanner';
 import Login from '@/pages/Login';
@@ -14,64 +13,61 @@ import Record from '@/pages/Record';
 import History from '@/pages/History';
 import Learn from '@/pages/Learn';
 import You from '@/pages/You';
+import Admin from '@/pages/Admin';
 import NotFound from '@/pages/NotFound';
 
 const queryClient = new QueryClient();
 
-const App = () => {
-  const [loggedIn, setLoggedIn] = useState(isLoggedIn());
-  const [onboarded, setOnboarded] = useState(hasCompletedOnboarding());
+function AppRoutes() {
+  const { user, profile, isAdmin, loading } = useAuth();
 
-  if (!loggedIn) {
+  if (loading) {
     return (
-      <QueryClientProvider client={queryClient}>
-        <LanguageProvider>
-          <TooltipProvider>
-            <Toaster />
-            <Login onLogin={() => {
-              setLoggedIn(true);
-              setOnboarded(hasCompletedOnboarding());
-            }} />
-          </TooltipProvider>
-        </LanguageProvider>
-      </QueryClientProvider>
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center">
+          <h1 className="text-3xl font-bold text-primary mb-2">NUSE</h1>
+          <p className="text-muted-foreground">Loading...</p>
+        </div>
+      </div>
     );
   }
 
-  if (!onboarded) {
-    return (
-      <QueryClientProvider client={queryClient}>
-        <LanguageProvider>
-          <TooltipProvider>
-            <Toaster />
-            <Onboarding onComplete={() => setOnboarded(true)} />
-          </TooltipProvider>
-        </LanguageProvider>
-      </QueryClientProvider>
-    );
+  if (!user) {
+    return <Login />;
+  }
+
+  if (profile && !profile.onboarding_complete) {
+    return <Onboarding />;
   }
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <LanguageProvider>
+    <BrowserRouter>
+      <OfflineBanner />
+      <Routes>
+        <Route path="/" element={<Index />} />
+        <Route path="/record" element={<Record />} />
+        <Route path="/history" element={<History />} />
+        <Route path="/learn" element={<Learn />} />
+        <Route path="/you" element={<You />} />
+        {isAdmin && <Route path="/admin" element={<Admin />} />}
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+      <BottomNav />
+    </BrowserRouter>
+  );
+}
+
+const App = () => (
+  <QueryClientProvider client={queryClient}>
+    <LanguageProvider>
+      <AuthProvider>
         <TooltipProvider>
           <Toaster />
-          <BrowserRouter>
-            <OfflineBanner />
-            <Routes>
-              <Route path="/" element={<Index />} />
-              <Route path="/record" element={<Record />} />
-              <Route path="/history" element={<History />} />
-              <Route path="/learn" element={<Learn />} />
-              <Route path="/you" element={<You onLogout={() => setLoggedIn(false)} />} />
-              <Route path="*" element={<NotFound />} />
-            </Routes>
-            <BottomNav />
-          </BrowserRouter>
+          <AppRoutes />
         </TooltipProvider>
-      </LanguageProvider>
-    </QueryClientProvider>
-  );
-};
+      </AuthProvider>
+    </LanguageProvider>
+  </QueryClientProvider>
+);
 
 export default App;
