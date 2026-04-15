@@ -1,46 +1,58 @@
 
 
-# Fix: Complete i18n — No Mixed Languages
+# Onboarding + Icon-Based Categories (Data-Driven, No Hardcoding)
 
-## Problem
-Two issues cause English/French mixing:
-1. **No reactivity**: Changing language in settings updates localStorage, but React components don't re-render. Old English labels persist until page refresh.
-2. **Hardcoded English strings**: ~30+ strings across pages never use `t()`.
+## Overview
+Add a visual onboarding wizard after signup and replace the category dropdown on Record with tappable icon cards. All business types, categories, and locations are defined as data arrays in a single config file — nothing hardcoded in components.
 
-## Solution
+## Architecture
 
-### 1. Make language reactive with React context
-Create a `LanguageProvider` context that wraps the app. When language changes, all components re-render with new translations.
+### New file: `src/lib/categories.ts` — Single source of truth
+All business types, income/expense categories, and work locations defined as typed arrays with emoji icons and i18n keys:
 
-- New file: `src/lib/LanguageContext.tsx` — React context + provider + `useLanguage` hook
-- Update `App.tsx` to wrap everything in `<LanguageProvider>`
-- Update `You.tsx` to call context's `changeLanguage()` instead of just `setLanguage()`
+```text
+// Example structure (not hardcoded in components)
+{ id: 'vegetables_fruits', icon: '🥬', labelKey: 'vegetables_fruits' }
+{ id: 'fabric', icon: '🧵', labelKey: 'fabric' }
+...
+```
 
-### 2. Add all missing translation keys
-Add ~35 new keys to `en`, `fr`, and `ewe` in `i18n.ts`:
+Categories for income/expense also defined here with icons. Easy to add/remove without touching any component.
 
-- **Index.tsx**: `profitTipHealthy`, `profitTipWatch`, `profitTipRecord`, `profitTipHigh`, `milestoneQualify`, `milestoneTracking`, `friend`
-- **Record.tsx**: `voiceNotSupported`, `photoCaptured`, `photoComingSoon`
-- **Learn.tsx**: All 6 lesson titles, descriptions, quiz questions, and answer options (these will be stored as translated objects). Also: `perfect`, `wellDone`, `correct`, `videoComingSoon`, `startQuiz`, `completed`
-- **Login.tsx**: `incorrectLogin`
-- **You.tsx**: `savedConfirm`
-- **Index.tsx date**: Use locale-aware date formatting (`fr-FR` for French, etc.)
+### New file: `src/pages/Onboarding.tsx`
+- 2-step wizard: (1) Pick business activities (multi-select icon grid), (2) Pick work location (single-select chips)
+- Reads business types & locations from `categories.ts`
+- Saves to `UserProfile.businessTypes[]` and `UserProfile.workLocation`
+- Shows after signup, before dashboard
 
-### 3. Update all pages to use `t()` everywhere
-Replace every hardcoded English string with `t('key')` calls in:
-- `Index.tsx` — profit tips, milestone message, date locale
-- `Record.tsx` — toast messages, placeholder text
-- `Learn.tsx` — lesson content, quiz UI strings
-- `Login.tsx` — error message
-- `You.tsx` — saved confirmation
+### Updated: `src/lib/storage.ts`
+- `UserProfile` adds `businessTypes: string[]`, `workLocation: string`, `onboardingComplete: boolean`
+- Backward-compatible with existing `businessType` field
+- `hasCompletedOnboarding()` helper
+
+### Updated: `src/pages/Record.tsx`
+- Replace `<Select>` dropdown with a 2-column icon card grid from `categories.ts`
+- Category is **optional** — user can just enter amount and save
+- Remove hardcoded `incomeCategories` / `expenseCategories` arrays (use `categories.ts`)
+
+### Updated: `src/pages/Login.tsx`
+- Remove `businessType` text input from signup form
+- After signup → redirect to `/onboarding`
+
+### Updated: `src/App.tsx`
+- Add `/onboarding` route
+- Redirect to onboarding if not completed after login
+
+### Updated: `src/lib/i18n.ts`
+- Add ~20 new keys for business types, locations, onboarding prompts in en/fr/ewe
+- Keys: `vegetables_fruits`, `fabric`, `food_vendor`, `sewing`, `mobile_money`, `mixed_shop`, `fish_meat`, `central_market`, `roadside`, `at_home`, `other_place`, `whatDoYouSell`, `selectActivities`, `whereDoYouWork`, `next`, `finish`, `skipCategory`
 
 ### Files changed
-- `src/lib/i18n.ts` — add ~35 new translation keys in all 3 languages
-- `src/lib/LanguageContext.tsx` — new React context for reactive language
-- `src/App.tsx` — wrap with LanguageProvider
-- `src/pages/Index.tsx` — replace hardcoded strings
-- `src/pages/Record.tsx` — replace hardcoded strings
-- `src/pages/Learn.tsx` — translate lesson content + UI strings
-- `src/pages/Login.tsx` — replace error string
-- `src/pages/You.tsx` — use context for language change + replace strings
+- `src/lib/categories.ts` — **new** (data-driven config)
+- `src/pages/Onboarding.tsx` — **new**
+- `src/lib/storage.ts` — UserProfile fields
+- `src/pages/Login.tsx` — remove businessType input
+- `src/App.tsx` — onboarding route + redirect
+- `src/pages/Record.tsx` — icon grid categories
+- `src/lib/i18n.ts` — new translation keys
 
