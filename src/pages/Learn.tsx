@@ -67,7 +67,7 @@ const lessons: Lesson[] = [
 ];
 
 export default function Learn() {
-  const { language } = useLanguage();
+  const { language: _ } = useLanguage(); // subscribe to language changes
   const [activeLesson, setActiveLesson] = useState<Lesson | null>(null);
   const [quizMode, setQuizMode] = useState(false);
   const [quizIndex, setQuizIndex] = useState(0);

@@ -10,7 +10,7 @@ interface LoginProps {
 }
 
 export default function Login({ onLogin }: LoginProps) {
-  const { language } = useLanguage();
+  useLanguage(); // subscribe to language changes for re-render
   const existingUser = getUser();
   const [isSignup, setIsSignup] = useState(!existingUser);
   const [name, setName] = useState('');

@@ -7,7 +7,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Mic, MicOff, Camera, Upload } from 'lucide-react';
 import { saveTransaction, generateId } from '@/lib/storage';
-import { t, getLanguage } from '@/lib/i18n';
+import { t } from '@/lib/i18n';
 import { useLanguage } from '@/lib/LanguageContext';
 import { useToast } from '@/hooks/use-toast';
 

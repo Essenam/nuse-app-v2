@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { TrendingUp, TrendingDown, Wallet, CalendarDays, Plus } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip } from 'recharts';
 import { getUser, getTodayTransactions, getDaysTracked, getWeekData } from '@/lib/storage';
-import { t, getLanguage } from '@/lib/i18n';
+import { t } from '@/lib/i18n';
 import { useLanguage } from '@/lib/LanguageContext';
 
 export default function Index() {

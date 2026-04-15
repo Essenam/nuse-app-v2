@@ -1,6 +1,7 @@
 import { Home, PenSquare, GraduationCap, User } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { t } from '@/lib/i18n';
+import { useLanguage } from '@/lib/LanguageContext';
 
 const tabs = [
   { path: '/', icon: Home, label: 'home' },
@@ -10,6 +11,7 @@ const tabs = [
 ];
 
 export default function BottomNav() {
+  const { language: _ } = useLanguage(); // subscribe to language changes
   const location = useLocation();
   const navigate = useNavigate();
 
