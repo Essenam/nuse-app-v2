@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Mic, MicOff, Camera, Upload } from 'lucide-react';
+import { Mic, MicOff, Camera, Upload, Delete } from 'lucide-react';
 import { saveTransaction, generateId } from '@/lib/storage';
 import { t } from '@/lib/i18n';
 import { useLanguage } from '@/lib/LanguageContext';
@@ -13,6 +13,61 @@ import { useToast } from '@/hooks/use-toast';
 
 const incomeCategories = ['sales', 'salary', 'other'];
 const expenseCategories = ['transport', 'food', 'supplies', 'rent', 'other'];
+
+function AmountKeypad({ amount, setAmount }: { amount: string; setAmount: (v: string) => void }) {
+  const handleKey = (key: string) => {
+    if (key === 'backspace') {
+      setAmount(amount.slice(0, -1));
+    } else if (key === '000') {
+      setAmount(amount + '000');
+    } else {
+      setAmount(amount + key);
+    }
+  };
+
+  const displayAmount = amount ? parseInt(amount, 10).toLocaleString() : '0';
+
+  return (
+    <div className="space-y-3">
+      {/* Display */}
+      <div className="border border-border rounded-xl py-4 px-4 text-center">
+        <span className="text-3xl font-bold text-primary">{displayAmount} </span>
+        <span className="text-xl font-semibold text-muted-foreground">FCFA</span>
+      </div>
+
+      {/* Keypad */}
+      <div className="grid grid-cols-3 gap-2">
+        {['7','8','9','4','5','6','1','2','3'].map(k => (
+          <button
+            key={k}
+            onClick={() => handleKey(k)}
+            className="h-14 rounded-xl border border-border text-lg font-semibold bg-background hover:bg-accent active:bg-accent/70 transition-colors"
+          >
+            {k}
+          </button>
+        ))}
+        <button
+          onClick={() => handleKey('backspace')}
+          className="h-14 rounded-xl border border-border bg-accent/30 hover:bg-accent active:bg-accent/70 transition-colors flex items-center justify-center"
+        >
+          <Delete className="w-5 h-5" />
+        </button>
+        <button
+          onClick={() => handleKey('0')}
+          className="h-14 rounded-xl border border-border text-lg font-semibold bg-background hover:bg-accent active:bg-accent/70 transition-colors"
+        >
+          0
+        </button>
+        <button
+          onClick={() => handleKey('000')}
+          className="h-14 rounded-xl border border-border text-lg font-semibold bg-background hover:bg-accent active:bg-accent/70 transition-colors"
+        >
+          000
+        </button>
+      </div>
+    </div>
+  );
+}
 
 export default function Record() {
   const { language } = useLanguage();
@@ -132,32 +187,22 @@ export default function Record() {
         </TabsList>
 
         <TabsContent value="manual">
-          <Card>
-            <CardContent className="pt-4 space-y-4">
-              <div>
-                <label className="text-sm font-medium text-muted-foreground">{t('amount')} (CFA)</label>
-                <Input type="number" inputMode="numeric" placeholder="0" value={amount} onChange={e => setAmount(e.target.value)} className="h-14 text-2xl font-bold mt-1" />
-              </div>
-              <div>
-                <label className="text-sm font-medium text-muted-foreground">{t('description')}</label>
-                <Input placeholder={t('description')} value={description} onChange={e => setDescription(e.target.value)} className="h-12 mt-1" />
-              </div>
-              <div>
-                <label className="text-sm font-medium text-muted-foreground">{t('category')}</label>
-                <Select value={category} onValueChange={setCategory}>
-                  <SelectTrigger className="h-12 mt-1"><SelectValue placeholder={t('category')} /></SelectTrigger>
-                  <SelectContent>
-                    {categories.map(cat => (<SelectItem key={cat} value={cat}>{t(cat)}</SelectItem>))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <label className="text-sm font-medium text-muted-foreground">{t('date')}</label>
-                <Input type="date" value={date} onChange={e => setDate(e.target.value)} className="h-12 mt-1" />
-              </div>
-              <Button onClick={handleSave} className="w-full h-12 text-base font-semibold" disabled={!amount}>{t('save')}</Button>
-            </CardContent>
-          </Card>
+          <div className="space-y-4">
+            <AmountKeypad amount={amount} setAmount={setAmount} />
+
+            <Input placeholder={t('description')} value={description} onChange={e => setDescription(e.target.value)} className="h-12" />
+
+            <Select value={category} onValueChange={setCategory}>
+              <SelectTrigger className="h-12"><SelectValue placeholder={t('category')} /></SelectTrigger>
+              <SelectContent>
+                {categories.map(cat => (<SelectItem key={cat} value={cat}>{t(cat)}</SelectItem>))}
+              </SelectContent>
+            </Select>
+
+            <Input type="date" value={date} onChange={e => setDate(e.target.value)} className="h-12" />
+
+            <Button onClick={handleSave} className="w-full h-12 text-base font-semibold" disabled={!amount}>{t('save')}</Button>
+          </div>
         </TabsContent>
 
         <TabsContent value="voice">
