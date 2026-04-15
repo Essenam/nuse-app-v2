@@ -3,12 +3,14 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { saveUser, login, getUser } from '@/lib/storage';
 import { t } from '@/lib/i18n';
+import { useLanguage } from '@/lib/LanguageContext';
 
 interface LoginProps {
   onLogin: () => void;
 }
 
 export default function Login({ onLogin }: LoginProps) {
+  const { language } = useLanguage();
   const existingUser = getUser();
   const [isSignup, setIsSignup] = useState(!existingUser);
   const [name, setName] = useState('');
@@ -37,7 +39,7 @@ export default function Login({ onLogin }: LoginProps) {
         login();
         onLogin();
       } else {
-        setError('Incorrect PIN or phone number');
+        setError(t('incorrectLogin'));
       }
     }
   };
@@ -55,30 +57,12 @@ export default function Login({ onLogin }: LoginProps) {
         <form onSubmit={handleSubmit} className="space-y-4">
           {isSignup && (
             <>
-              <Input
-                placeholder={t('name')}
-                value={name}
-                onChange={e => setName(e.target.value)}
-                className="h-12 text-base"
-                required
-              />
-              <Input
-                placeholder={t('businessType')}
-                value={businessType}
-                onChange={e => setBusinessType(e.target.value)}
-                className="h-12 text-base"
-              />
+              <Input placeholder={t('name')} value={name} onChange={e => setName(e.target.value)} className="h-12 text-base" required />
+              <Input placeholder={t('businessType')} value={businessType} onChange={e => setBusinessType(e.target.value)} className="h-12 text-base" />
             </>
           )}
 
-          <Input
-            placeholder={t('phone')}
-            type="tel"
-            value={phone}
-            onChange={e => setPhone(e.target.value)}
-            className="h-12 text-base"
-            required
-          />
+          <Input placeholder={t('phone')} type="tel" value={phone} onChange={e => setPhone(e.target.value)} className="h-12 text-base" required />
 
           <div>
             <Input
