@@ -212,9 +212,11 @@ function CategoriesTab({ queryClient, toast, isSuperAdmin }: { queryClient: any;
                   <p className="text-xs text-muted-foreground">{c.category_id}</p>
                 </div>
               </div>
-              <Button size="sm" variant="ghost" onClick={() => handleDelete(c.id)} className="text-destructive hover:text-destructive">
-                <Trash2 className="w-4 h-4" />
-              </Button>
+              {isSuperAdmin && (
+                <Button size="sm" variant="ghost" onClick={() => handleDelete(c.id)} className="text-destructive hover:text-destructive">
+                  <Trash2 className="w-4 h-4" />
+                </Button>
+              )}
             </CardContent>
           </Card>
         ))}
