@@ -1,13 +1,15 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
-import { Mic, MicOff, Camera, Upload, Delete } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Mic, MicOff, Camera, Upload, Delete, Plus } from 'lucide-react';
 import { saveTransaction } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
-import { incomeCategories, expenseCategories, CategoryItem } from '@/lib/categories';
+import { CategoryItem } from '@/lib/categories';
+import { getCategoriesFor, addUserCategory } from '@/lib/userCategories';
 import { t } from '@/lib/i18n';
 import { useLanguage } from '@/lib/LanguageContext';
 import { useToast } from '@/hooks/use-toast';
@@ -39,7 +41,7 @@ function AmountKeypad({ amount, setAmount }: { amount: string; setAmount: (v: st
   );
 }
 
-function CategoryGrid({ items, selected, onSelect }: { items: CategoryItem[]; selected: string; onSelect: (id: string) => void }) {
+function CategoryGrid({ items, selected, onSelect, onAdd }: { items: CategoryItem[]; selected: string; onSelect: (id: string) => void; onAdd: () => void }) {
   return (
     <div className="grid grid-cols-3 gap-2">
       {items.map((item) => (
@@ -49,25 +51,79 @@ function CategoryGrid({ items, selected, onSelect }: { items: CategoryItem[]; se
           <span className="text-xs font-medium text-foreground leading-tight text-center">{t(item.labelKey)}</span>
         </button>
       ))}
+      <button onClick={onAdd}
+        className="flex flex-col items-center justify-center gap-1 p-3 rounded-xl border-2 border-dashed border-border bg-card hover:bg-accent/50 transition-all">
+        <Plus className="w-6 h-6 text-primary" />
+        <span className="text-xs font-medium text-foreground leading-tight text-center">{t('addCategory')}</span>
+      </button>
     </div>
+  );
+}
+
+function AddCategoryDialog({ open, onOpenChange, onAdd }: { open: boolean; onOpenChange: (o: boolean) => void; onAdd: (icon: string, label: string) => void }) {
+  const [icon, setIcon] = useState('➕');
+  const [label, setLabel] = useState('');
+  const emojiOptions = ['🛒','💵','🎒','🍞','🥤','🚲','📚','🧴','🪑','🧺','🌽','🍳','🧂','🪙','🧼','✨'];
+  const submit = () => {
+    if (!label.trim()) return;
+    onAdd(icon, label.trim());
+    setLabel(''); setIcon('➕');
+    onOpenChange(false);
+  };
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-sm">
+        <DialogHeader><DialogTitle>{t('addCategory')}</DialogTitle></DialogHeader>
+        <div className="space-y-3">
+          <Input placeholder={t('name')} value={label} onChange={(e) => setLabel(e.target.value)} maxLength={30} className="h-12" />
+          <div>
+            <p className="text-xs text-muted-foreground mb-2">Icon</p>
+            <div className="grid grid-cols-8 gap-1">
+              {emojiOptions.map((e) => (
+                <button key={e} onClick={() => setIcon(e)}
+                  className={`h-9 rounded-lg border text-lg ${icon === e ? 'border-primary bg-primary/10' : 'border-border bg-card'}`}>
+                  {e}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+        <DialogFooter className="gap-2">
+          <Button variant="outline" onClick={() => onOpenChange(false)} className="flex-1">{t('cancel')}</Button>
+          <Button onClick={submit} disabled={!label.trim()} className="flex-1">{t('save')}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 
 export default function Record() {
   const { language } = useLanguage();
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const [type, setType] = useState<'income' | 'expense'>('income');
   const [amount, setAmount] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState('');
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [listening, setListening] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
+  const [catVersion, setCatVersion] = useState(0);
   const recognitionRef = useRef<any>(null);
   const { toast } = useToast();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
-  const categories = type === 'income' ? incomeCategories : expenseCategories;
+  const categories = useMemo(
+    () => getCategoriesFor(type, user?.id, profile?.business_types),
+    [type, user?.id, profile?.business_types, catVersion]
+  );
+
+  const handleAddCategory = (icon: string, label: string) => {
+    if (!user) return;
+    const item = addUserCategory(user.id, type, { icon, label });
+    setCatVersion((v) => v + 1);
+    setCategory(item.id);
+  };
 
   const resetForm = () => { setAmount(''); setDescription(''); setCategory(''); setDate(new Date().toISOString().slice(0, 10)); };
 
@@ -140,7 +196,7 @@ export default function Record() {
             <AmountKeypad amount={amount} setAmount={setAmount} />
             <div>
               <p className="text-sm font-medium text-muted-foreground mb-2">{t('category')} ({t('skipCategory')})</p>
-              <CategoryGrid items={categories} selected={category} onSelect={setCategory} />
+              <CategoryGrid items={categories} selected={category} onSelect={setCategory} onAdd={() => setAddOpen(true)} />
             </div>
             <Input placeholder={t('description')} value={description} onChange={e => setDescription(e.target.value)} className="h-12" />
             <Input type="date" value={date} onChange={e => setDate(e.target.value)} className="h-12" />
@@ -158,7 +214,7 @@ export default function Record() {
                 <div className="w-full space-y-3">
                   <Input placeholder={t('description')} value={description} onChange={e => setDescription(e.target.value)} className="h-12" />
                   <Input type="number" inputMode="numeric" placeholder={`${t('amount')} (CFA)`} value={amount} onChange={e => setAmount(e.target.value)} className="h-14 text-2xl font-bold" />
-                  <CategoryGrid items={categories} selected={category} onSelect={setCategory} />
+                  <CategoryGrid items={categories} selected={category} onSelect={setCategory} onAdd={() => setAddOpen(true)} />
                   <Input type="date" value={date} onChange={e => setDate(e.target.value)} className="h-12" />
                   <Button onClick={handleSave} className="w-full h-12 text-base font-semibold" disabled={!amount}>{t('save')}</Button>
                 </div>
@@ -177,7 +233,7 @@ export default function Record() {
               <div className="w-full space-y-3">
                 <Input type="number" inputMode="numeric" placeholder={`${t('amount')} (CFA)`} value={amount} onChange={e => setAmount(e.target.value)} className="h-14 text-2xl font-bold" />
                 <Input placeholder={t('description')} value={description} onChange={e => setDescription(e.target.value)} className="h-12" />
-                <CategoryGrid items={categories} selected={category} onSelect={setCategory} />
+                <CategoryGrid items={categories} selected={category} onSelect={setCategory} onAdd={() => setAddOpen(true)} />
                 <Input type="date" value={date} onChange={e => setDate(e.target.value)} className="h-12" />
                 <Button onClick={handleSave} className="w-full h-12 text-base font-semibold" disabled={!amount}>{t('save')}</Button>
               </div>
@@ -185,6 +241,7 @@ export default function Record() {
           </Card>
         </TabsContent>
       </Tabs>
+      <AddCategoryDialog open={addOpen} onOpenChange={setAddOpen} onAdd={handleAddCategory} />
     </div>
   );
 }
