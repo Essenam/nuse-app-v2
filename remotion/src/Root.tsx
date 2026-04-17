@@ -1,20 +1,18 @@
 import { Composition } from "remotion";
-import { MainVideo, lessonSchema } from "./MainVideo";
-import { lessons } from "./lessons";
+import { MainVideo, lessonSchema, getLessonDurationFrames } from "./MainVideo";
+import manifest from "../public/audio/manifest.json";
 
 const FPS = 30;
-// Title 75 + 3 points * 105 + takeaway 90 = 480 frames = 16s
-const DURATION = 480;
 
 export const RemotionRoot = () => {
   return (
     <>
-      {Object.keys(lessons).map((id) => (
+      {Object.keys(manifest).map((id) => (
         <Composition
           key={id}
-          id={`lesson-${id}`}
+          id={id}
           component={MainVideo}
-          durationInFrames={DURATION}
+          durationInFrames={getLessonDurationFrames(id)}
           fps={FPS}
           width={1080}
           height={1920}
