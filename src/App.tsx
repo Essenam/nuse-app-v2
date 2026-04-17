@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Route, Routes, Navigate } from 'react-router-dom';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { LanguageProvider } from '@/lib/LanguageContext';
@@ -8,6 +8,7 @@ import BottomNav from '@/components/BottomNav';
 import OfflineBanner from '@/components/OfflineBanner';
 import PinChangeBanner from '@/components/PinChangeBanner';
 import Login from '@/pages/Login';
+import AdminLogin from '@/pages/AdminLogin';
 import Onboarding from '@/pages/Onboarding';
 import Index from '@/pages/Index';
 import Record from '@/pages/Record';
@@ -33,14 +34,36 @@ function AppRoutes() {
     );
   }
 
+  // Logged out: route-aware login choice
   if (!user) {
-    return <Login />;
+    return (
+      <BrowserRouter>
+        <Routes>
+          <Route path="/admin/login" element={<AdminLogin />} />
+          <Route path="*" element={<Login />} />
+        </Routes>
+      </BrowserRouter>
+    );
   }
 
+  // Admin shell — fully separated from borrower app
+  if (isAdmin) {
+    return (
+      <BrowserRouter>
+        <Routes>
+          <Route path="/admin" element={<Admin />} />
+          <Route path="*" element={<Navigate to="/admin" replace />} />
+        </Routes>
+      </BrowserRouter>
+    );
+  }
+
+  // Borrower onboarding gate
   if (profile && !profile.onboarding_complete) {
     return <Onboarding />;
   }
 
+  // Borrower shell
   return (
     <BrowserRouter>
       <OfflineBanner />
@@ -51,7 +74,6 @@ function AppRoutes() {
         <Route path="/history" element={<History />} />
         <Route path="/learn" element={<Learn />} />
         <Route path="/you" element={<You />} />
-        {isAdmin && <Route path="/admin" element={<Admin />} />}
         <Route path="*" element={<NotFound />} />
       </Routes>
       <BottomNav />

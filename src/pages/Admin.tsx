@@ -1,17 +1,22 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Shield, ShieldOff, UserPlus, Trash2, Plus, KeyRound, Copy, Check } from 'lucide-react';
+import { UserPlus, Trash2, Plus, KeyRound, MessageCircle, LogOut } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
-import { getAllProfiles, getAllTransactions, getAllRoles, addRole, removeRole, getCustomCategories, addCustomCategory, deleteCustomCategory, getAllLessonProgress, adminCreateUser, adminResetPin } from '@/lib/api';
+import {
+  getAllProfiles, getAllTransactions, getCustomCategories, addCustomCategory,
+  deleteCustomCategory, getAllLessonProgress, adminCreateUser, adminResetPin,
+} from '@/lib/api';
 import { t } from '@/lib/i18n';
 import { useLanguage } from '@/lib/LanguageContext';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/hooks/use-toast';
+import SendPinDialog from '@/components/SendPinDialog';
+import { getSetting, setSetting, SETTING_ADMIN_WHATSAPP } from '@/lib/appSettings';
+import { supabase } from '@/integrations/supabase/client';
 
 export default function Admin() {
   useLanguage();
@@ -21,57 +26,60 @@ export default function Admin() {
 
   if (!isAdmin) return <div className="p-8 text-center text-muted-foreground">Access denied</div>;
 
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+  };
+
   return (
-    <div className="pb-20 px-4 pt-4 max-w-4xl mx-auto">
-      <h1 className="text-xl font-bold mb-4 flex items-center gap-2">
-        🛡️ {t('admin')}
-        <span className={`text-xs px-2 py-0.5 rounded-full ${isSuperAdmin ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
-          {isSuperAdmin ? 'Super Admin' : 'Admin'}
-        </span>
-      </h1>
+    <div className="pb-8 px-4 pt-4 max-w-4xl mx-auto">
+      <div className="flex items-center justify-between mb-4">
+        <h1 className="text-xl font-bold flex items-center gap-2">
+          🛡️ {t('admin')}
+          <span className={`text-xs px-2 py-0.5 rounded-full ${isSuperAdmin ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
+            {isSuperAdmin ? 'Super Admin' : 'Admin'}
+          </span>
+        </h1>
+        <Button variant="ghost" size="sm" onClick={handleLogout} className="gap-1">
+          <LogOut className="w-4 h-4" /> {t('logout')}
+        </Button>
+      </div>
+
       <Tabs defaultValue="users">
         <TabsList className="w-full mb-4">
           <TabsTrigger value="users" className="flex-1">{t('users')}</TabsTrigger>
           <TabsTrigger value="categories" className="flex-1">{t('categories')}</TabsTrigger>
           <TabsTrigger value="stats" className="flex-1">{t('stats')}</TabsTrigger>
           <TabsTrigger value="content" className="flex-1">{t('content')}</TabsTrigger>
+          <TabsTrigger value="settings" className="flex-1">{t('settings')}</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="users"><UsersTab queryClient={queryClient} toast={toast} isSuperAdmin={isSuperAdmin} /></TabsContent>
+        <TabsContent value="users"><UsersTab queryClient={queryClient} toast={toast} /></TabsContent>
         <TabsContent value="categories"><CategoriesTab queryClient={queryClient} toast={toast} isSuperAdmin={isSuperAdmin} /></TabsContent>
         <TabsContent value="stats"><StatsTab /></TabsContent>
         <TabsContent value="content"><ContentTab /></TabsContent>
+        <TabsContent value="settings"><SettingsTab toast={toast} /></TabsContent>
       </Tabs>
     </div>
   );
 }
 
-function UsersTab({ queryClient, toast, isSuperAdmin }: { queryClient: any; toast: any; isSuperAdmin: boolean }) {
+function UsersTab({ queryClient, toast }: { queryClient: any; toast: any }) {
   const [newName, setNewName] = useState('');
   const [newPhone, setNewPhone] = useState('');
   const [adding, setAdding] = useState(false);
-  const [pinDialog, setPinDialog] = useState<{ pin: string; label: string } | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [pinDialog, setPinDialog] = useState<{ pin: string; phone: string | null; title: string } | null>(null);
 
   const { data: profiles = [] } = useQuery({ queryKey: ['admin-profiles'], queryFn: getAllProfiles });
-  const { data: roles = [] } = useQuery({ queryKey: ['admin-roles'], queryFn: getAllRoles });
-
-  const isUserAdmin = (userId: string) => roles.some(r => r.user_id === userId && r.role === 'admin');
-
-  const toggleAdmin = async (userId: string) => {
-    if (isUserAdmin(userId)) await removeRole(userId, 'admin');
-    else await addRole(userId, 'admin');
-    queryClient.invalidateQueries({ queryKey: ['admin-roles'] });
-  };
 
   const handleAddUser = async () => {
     if (!newName.trim() || !newPhone.trim()) return;
     setAdding(true);
     try {
-      const { pin } = await adminCreateUser(newName.trim(), newPhone.trim());
+      const phone = newPhone.trim();
+      const { pin } = await adminCreateUser(newName.trim(), phone);
       setNewName(''); setNewPhone('');
       queryClient.invalidateQueries({ queryKey: ['admin-profiles'] });
-      setPinDialog({ pin, label: t('userCreatedPin') });
+      setPinDialog({ pin, phone, title: t('userCreatedPin') });
     } catch (err: any) {
       toast({ title: err.message, variant: 'destructive' });
     } finally {
@@ -79,21 +87,19 @@ function UsersTab({ queryClient, toast, isSuperAdmin }: { queryClient: any; toas
     }
   };
 
-  const handleResetPin = async (userId: string) => {
+  const handleResetPin = async (userId: string, phone: string | null) => {
     if (!confirm(t('confirmResetPin'))) return;
     try {
       const { pin } = await adminResetPin(userId);
       queryClient.invalidateQueries({ queryKey: ['admin-profiles'] });
-      setPinDialog({ pin, label: t('pinResetTo') });
+      setPinDialog({ pin, phone, title: t('pinResetTo') });
     } catch (err: any) {
       toast({ title: err.message, variant: 'destructive' });
     }
   };
 
-  const copyPin = async (pin: string) => {
-    await navigator.clipboard.writeText(pin);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
+  const handleSendExisting = (pin: string, phone: string | null) => {
+    setPinDialog({ pin, phone, title: t('pendingPin') });
   };
 
   return (
@@ -106,7 +112,7 @@ function UsersTab({ queryClient, toast, isSuperAdmin }: { queryClient: any; toas
             <Input placeholder={t('phone')} type="tel" value={newPhone} onChange={e => setNewPhone(e.target.value)} className="h-10" />
             <Button onClick={handleAddUser} disabled={adding} className="h-10 whitespace-nowrap">{adding ? '...' : t('addUser')}</Button>
           </div>
-          <p className="text-xs text-muted-foreground mt-2">A 4-digit PIN will be generated and shown to you.</p>
+          <p className="text-xs text-muted-foreground mt-2">A 4-digit PIN will be generated. You can send it via WhatsApp.</p>
         </CardContent>
       </Card>
 
@@ -119,72 +125,63 @@ function UsersTab({ queryClient, toast, isSuperAdmin }: { queryClient: any; toas
                 <TableRow>
                   <TableHead>{t('name')}</TableHead>
                   <TableHead>{t('phone')}</TableHead>
-                  <TableHead>{t('pendingPin')}</TableHead>
+                  <TableHead>{t('status')}</TableHead>
                   <TableHead>{t('date')}</TableHead>
                   <TableHead>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {profiles.map((p: any) => (
-                  <TableRow key={p.id}>
-                    <TableCell className="font-medium">{p.name || '—'}</TableCell>
-                    <TableCell>{p.phone || '—'}</TableCell>
-                    <TableCell>
-                      {p.must_change_pin && p.initial_pin ? (
-                        <button
-                          onClick={() => setPinDialog({ pin: p.initial_pin, label: t('pendingPin') })}
-                          className="font-mono text-sm bg-primary/10 text-primary px-2 py-0.5 rounded hover:bg-primary/20"
-                        >
-                          {p.initial_pin}
-                        </button>
-                      ) : (
-                        <span className="text-xs text-muted-foreground">—</span>
-                      )}
-                    </TableCell>
-                    <TableCell>{new Date(p.created_at).toLocaleDateString()}</TableCell>
-                    <TableCell>
-                      <div className="flex gap-1 flex-wrap">
-                        <Button size="sm" variant="outline" onClick={() => handleResetPin(p.id)} className="gap-1 h-7">
-                          <KeyRound className="w-3 h-3" /> {t('resetPin')}
-                        </Button>
-                        {isSuperAdmin && (
-                          <Button
-                            size="sm"
-                            variant={isUserAdmin(p.id) ? 'default' : 'outline'}
-                            onClick={() => toggleAdmin(p.id)}
-                            className="gap-1 h-7"
-                          >
-                            {isUserAdmin(p.id) ? <ShieldOff className="w-3 h-3" /> : <Shield className="w-3 h-3" />}
-                            {isUserAdmin(p.id) ? t('removeAdmin') : t('addAdmin')}
-                          </Button>
+                {profiles.map((p: any) => {
+                  const pending = p.must_change_pin && p.initial_pin;
+                  return (
+                    <TableRow key={p.id}>
+                      <TableCell className="font-medium">{p.name || '—'}</TableCell>
+                      <TableCell>{p.phone || '—'}</TableCell>
+                      <TableCell>
+                        {pending ? (
+                          <span className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full">
+                            {t('pinPending')}
+                          </span>
+                        ) : (
+                          <span className="text-xs bg-success/10 text-success px-2 py-0.5 rounded-full">
+                            {t('active')}
+                          </span>
                         )}
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
+                      </TableCell>
+                      <TableCell>{new Date(p.created_at).toLocaleDateString()}</TableCell>
+                      <TableCell>
+                        <div className="flex gap-1 flex-wrap">
+                          {pending && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => handleSendExisting(p.initial_pin, p.phone)}
+                              className="gap-1 h-7"
+                            >
+                              <MessageCircle className="w-3 h-3" /> {t('sendPin')}
+                            </Button>
+                          )}
+                          <Button size="sm" variant="outline" onClick={() => handleResetPin(p.id, p.phone)} className="gap-1 h-7">
+                            <KeyRound className="w-3 h-3" /> {t('resetPin')}
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
               </TableBody>
             </Table>
           </div>
         </CardContent>
       </Card>
 
-      <Dialog open={!!pinDialog} onOpenChange={(o) => !o && setPinDialog(null)}>
-        <DialogContent>
-          <DialogHeader><DialogTitle>{pinDialog?.label}</DialogTitle></DialogHeader>
-          <div className="flex flex-col items-center gap-3 py-4">
-            <div className="text-5xl font-bold tracking-[0.3em] font-mono text-primary">{pinDialog?.pin}</div>
-            <Button variant="outline" onClick={() => pinDialog && copyPin(pinDialog.pin)} className="gap-2">
-              {copied ? <><Check className="w-4 h-4" /> {t('copied')}</> : <><Copy className="w-4 h-4" /> {t('copyPin')}</>}
-            </Button>
-            <p className="text-xs text-muted-foreground text-center">
-              This PIN stays visible here until the user changes it on first login.
-            </p>
-          </div>
-          <DialogFooter>
-            <Button onClick={() => setPinDialog(null)} className="w-full">OK</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <SendPinDialog
+        open={!!pinDialog}
+        onOpenChange={(o) => !o && setPinDialog(null)}
+        pin={pinDialog?.pin ?? null}
+        phone={pinDialog?.phone ?? null}
+        title={pinDialog?.title ?? ''}
+      />
     </div>
   );
 }
@@ -338,6 +335,55 @@ function ContentTab() {
               ))}
             </div>
           )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+function SettingsTab({ toast }: { toast: any }) {
+  const [adminWa, setAdminWa] = useState('');
+  const [loaded, setLoaded] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    getSetting(SETTING_ADMIN_WHATSAPP)
+      .then(v => { setAdminWa(v ?? ''); setLoaded(true); })
+      .catch(() => setLoaded(true));
+  }, []);
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      await setSetting(SETTING_ADMIN_WHATSAPP, adminWa.trim());
+      toast({ title: t('settingsSaved'), duration: 2000 });
+    } catch (err: any) {
+      toast({ title: err.message, variant: 'destructive' });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <Card>
+        <CardContent className="pt-4 space-y-3">
+          <h3 className="text-sm font-semibold">{t('appSettings')}</h3>
+          <div>
+            <label className="text-xs text-muted-foreground mb-1 block">{t('adminWhatsappSetting')}</label>
+            <Input
+              type="tel"
+              placeholder="+228..."
+              value={adminWa}
+              onChange={e => setAdminWa(e.target.value)}
+              disabled={!loaded}
+              className="h-10"
+            />
+            <p className="text-xs text-muted-foreground mt-1">{t('adminWhatsappHelp')}</p>
+          </div>
+          <Button onClick={handleSave} disabled={!loaded || saving} className="w-full">
+            {saving ? '...' : t('saveSettings')}
+          </Button>
         </CardContent>
       </Card>
     </div>

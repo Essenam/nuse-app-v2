@@ -1,9 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { supabase } from '@/integrations/supabase/client';
 import { t } from '@/lib/i18n';
 import { useLanguage } from '@/lib/LanguageContext';
+import { getSetting, SETTING_ADMIN_WHATSAPP } from '@/lib/appSettings';
+import { openWhatsApp } from '@/lib/whatsapp';
+import { MessageCircle } from 'lucide-react';
 
 // Regular users get a derived email from phone number for Supabase auth
 function phoneToEmail(phone: string): string {
@@ -18,15 +21,21 @@ function pinToPassword(pin: string): string {
 
 export default function Login() {
   useLanguage();
-  const [mode, setMode] = useState<'user' | 'admin'>('user');
   const [isSignup, setIsSignup] = useState(true);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [pin, setPin] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [forgotOpen, setForgotOpen] = useState(false);
+  const [adminWhatsapp, setAdminWhatsapp] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!forgotOpen) return;
+    getSetting(SETTING_ADMIN_WHATSAPP)
+      .then(v => setAdminWhatsapp(v))
+      .catch(() => setAdminWhatsapp(null));
+  }, [forgotOpen]);
 
   const handleUserSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -66,23 +75,35 @@ export default function Login() {
     }
   };
 
-  const handleAdminSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-    setLoading(true);
-
-    try {
-      const { error } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
-        password,
-      });
-      if (error) { setError(t('incorrectLogin')); return; }
-    } catch (err: any) {
-      setError(err.message || t('incorrectLogin'));
-    } finally {
-      setLoading(false);
-    }
-  };
+  if (forgotOpen) {
+    return (
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center px-6">
+        <div className="w-full max-w-sm">
+          <div className="text-center mb-8">
+            <h1 className="text-4xl font-bold text-primary mb-2">NUSE</h1>
+            <p className="text-muted-foreground text-lg">{t('forgotPin')}</p>
+          </div>
+          <p className="text-sm text-foreground/80 text-center mb-6">{t('forgotPinHelp')}</p>
+          {adminWhatsapp && (
+            <Button
+              onClick={() => openWhatsApp(adminWhatsapp, t('contactAdminMessage'))}
+              className="w-full h-12 gap-2 bg-success text-success-foreground hover:bg-success/90 mb-3"
+            >
+              <MessageCircle className="w-4 h-4" />
+              {t('contactAdminWhatsapp')}
+            </Button>
+          )}
+          <Button
+            variant="outline"
+            onClick={() => setForgotOpen(false)}
+            className="w-full h-12"
+          >
+            ← {t('backToLogin')}
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background flex flex-col items-center justify-center px-6">
@@ -90,96 +111,68 @@ export default function Login() {
         <div className="text-center mb-8">
           <h1 className="text-4xl font-bold text-primary mb-2">NUSE</h1>
           <p className="text-muted-foreground text-lg">
-            {mode === 'admin'
-              ? 'Admin Login'
-              : isSignup ? t('getStarted') : t('welcomeBack')}
+            {isSignup ? t('getStarted') : t('welcomeBack')}
           </p>
         </div>
 
-        {mode === 'user' ? (
-          <form onSubmit={handleUserSubmit} className="space-y-4">
-            {isSignup && (
-              <Input
-                placeholder={t('name')}
-                value={name}
-                onChange={e => setName(e.target.value)}
-                className="h-12 text-base"
-                required
-              />
-            )}
-
+        <form onSubmit={handleUserSubmit} className="space-y-4">
+          {isSignup && (
             <Input
-              placeholder={t('phone')}
-              type="tel"
-              value={phone}
-              onChange={e => setPhone(e.target.value)}
+              placeholder={t('name')}
+              value={name}
+              onChange={e => setName(e.target.value)}
               className="h-12 text-base"
               required
             />
+          )}
 
-            <div>
-              <Input
-                placeholder="● ● ● ●"
-                type="password"
-                inputMode="numeric"
-                maxLength={4}
-                value={pin}
-                onChange={e => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                className="h-12 text-center text-2xl tracking-[0.5em] font-bold"
-                required
-              />
-              <p className="text-xs text-muted-foreground mt-1 text-center">{t('enterPin')}</p>
-            </div>
+          <Input
+            placeholder={t('phone')}
+            type="tel"
+            value={phone}
+            onChange={e => setPhone(e.target.value)}
+            className="h-12 text-base"
+            required
+          />
 
-            {error && <p className="text-destructive text-sm text-center">{error}</p>}
+          <div>
+            <Input
+              placeholder="● ● ● ●"
+              type="password"
+              inputMode="numeric"
+              maxLength={4}
+              value={pin}
+              onChange={e => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+              className="h-12 text-center text-2xl tracking-[0.5em] font-bold"
+              required
+            />
+            <p className="text-xs text-muted-foreground mt-1 text-center">{t('enterPin')}</p>
+          </div>
 
-            <Button type="submit" className="w-full h-12 text-base font-semibold" disabled={loading}>
-              {loading ? '...' : isSignup ? t('createAccount') : t('login')}
-            </Button>
+          {error && <p className="text-destructive text-sm text-center">{error}</p>}
 
+          <Button type="submit" className="w-full h-12 text-base font-semibold" disabled={loading}>
+            {loading ? '...' : isSignup ? t('createAccount') : t('login')}
+          </Button>
+
+          {!isSignup && (
             <button
               type="button"
-              onClick={() => { setIsSignup(!isSignup); setError(''); }}
-              className="w-full text-center text-sm text-muted-foreground underline"
+              onClick={() => { setForgotOpen(true); setError(''); }}
+              className="w-full text-center text-sm text-primary underline"
             >
-              {isSignup ? t('welcomeBack') + ' →' : t('createAccount') + ' →'}
+              {t('forgotPin')}
             </button>
-          </form>
-        ) : (
-          <form onSubmit={handleAdminSubmit} className="space-y-4">
-            <Input
-              placeholder="Email"
-              type="email"
-              value={email}
-              onChange={e => setEmail(e.target.value)}
-              className="h-12 text-base"
-              required
-            />
-            <Input
-              placeholder="Password"
-              type="password"
-              value={password}
-              onChange={e => setPassword(e.target.value)}
-              className="h-12 text-base"
-              minLength={6}
-              required
-            />
+          )}
 
-            {error && <p className="text-destructive text-sm text-center">{error}</p>}
-
-            <Button type="submit" className="w-full h-12 text-base font-semibold" disabled={loading}>
-              {loading ? '...' : t('login')}
-            </Button>
-          </form>
-        )}
-
-        <button
-          type="button"
-          onClick={() => { setMode(mode === 'user' ? 'admin' : 'user'); setError(''); }}
-          className="w-full text-center mt-6 text-xs text-muted-foreground/60"
-        >
-          {mode === 'user' ? '🛡️ Admin' : '← ' + t('login')}
-        </button>
+          <button
+            type="button"
+            onClick={() => { setIsSignup(!isSignup); setError(''); }}
+            className="w-full text-center text-sm text-muted-foreground underline"
+          >
+            {isSignup ? t('welcomeBack') + ' →' : t('createAccount') + ' →'}
+          </button>
+        </form>
       </div>
     </div>
   );
