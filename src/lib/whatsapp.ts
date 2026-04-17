@@ -16,7 +16,7 @@ export function openWhatsApp(phone: string, message: string): void {
 // Substitute {pin} (and other named placeholders) into a localized template.
 export function formatMessage(template: string, vars: Record<string, string | number>): string {
   return Object.entries(vars).reduce(
-    (acc, [k, v]) => acc.replaceAll(`{${k}}`, String(v)),
+    (acc, [k, v]) => acc.split(`{${k}}`).join(String(v)),
     template
   );
 }
