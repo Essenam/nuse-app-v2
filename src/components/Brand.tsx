@@ -18,13 +18,13 @@ export default function Brand({ size = 'md', showWordmark = false, className = '
     <div className={`flex flex-col items-center ${className}`}>
       <img
         src={logo}
-        alt="ŋusẽ"
+        alt="Nuse"
         className={`${s.img} object-contain`}
         draggable={false}
       />
       {showWordmark && (
         <span className={`${s.text} font-bold text-primary tracking-tight mt-1`}>
-          ŋusẽ
+          Nuse
         </span>
       )}
     </div>
