@@ -18,32 +18,32 @@ interface Lesson {
 }
 
 const lessons: Lesson[] = [
-  { id: '1', titleKey: 'lesson1Title', descKey: 'lesson1Desc', duration: '3 min', quiz: [
+  { id: '1', titleKey: 'lesson1Title', descKey: 'lesson1Desc', duration: '16 s', videoUrl: '/videos/lesson-1.mp4', quiz: [
     { questionKey: 'q1_1', optionKeys: ['q1_1a','q1_1b','q1_1c','q1_1d'], correct: 1 },
     { questionKey: 'q1_2', optionKeys: ['q1_2a','q1_2b','q1_2c','q1_2d'], correct: 1 },
     { questionKey: 'q1_3', optionKeys: ['q1_3a','q1_3b','q1_3c','q1_3d'], correct: 2 },
   ]},
-  { id: '2', titleKey: 'lesson2Title', descKey: 'lesson2Desc', duration: '4 min', quiz: [
+  { id: '2', titleKey: 'lesson2Title', descKey: 'lesson2Desc', duration: '16 s', videoUrl: '/videos/lesson-2.mp4', quiz: [
     { questionKey: 'q2_1', optionKeys: ['q2_1a','q2_1b','q2_1c','q2_1d'], correct: 1 },
     { questionKey: 'q2_2', optionKeys: ['q2_2a','q2_2b','q2_2c','q2_2d'], correct: 0 },
     { questionKey: 'q2_3', optionKeys: ['q2_3a','q2_3b','q2_3c','q2_3d'], correct: 1 },
   ]},
-  { id: '3', titleKey: 'lesson3Title', descKey: 'lesson3Desc', duration: '5 min', quiz: [
+  { id: '3', titleKey: 'lesson3Title', descKey: 'lesson3Desc', duration: '16 s', videoUrl: '/videos/lesson-3.mp4', quiz: [
     { questionKey: 'q3_1', optionKeys: ['q3_1a','q3_1b','q3_1c','q3_1d'], correct: 2 },
     { questionKey: 'q3_2', optionKeys: ['q3_2a','q3_2b','q3_2c','q3_2d'], correct: 0 },
     { questionKey: 'q3_3', optionKeys: ['q3_3a','q3_3b','q3_3c','q3_3d'], correct: 1 },
   ]},
-  { id: '4', titleKey: 'lesson4Title', descKey: 'lesson4Desc', duration: '3 min', quiz: [
+  { id: '4', titleKey: 'lesson4Title', descKey: 'lesson4Desc', duration: '16 s', videoUrl: '/videos/lesson-4.mp4', quiz: [
     { questionKey: 'q4_1', optionKeys: ['q4_1a','q4_1b','q4_1c','q4_1d'], correct: 1 },
     { questionKey: 'q4_2', optionKeys: ['q4_2a','q4_2b','q4_2c','q4_2d'], correct: 1 },
     { questionKey: 'q4_3', optionKeys: ['q4_3a','q4_3b','q4_3c','q4_3d'], correct: 0 },
   ]},
-  { id: '5', titleKey: 'lesson5Title', descKey: 'lesson5Desc', duration: '4 min', quiz: [
+  { id: '5', titleKey: 'lesson5Title', descKey: 'lesson5Desc', duration: '16 s', videoUrl: '/videos/lesson-5.mp4', quiz: [
     { questionKey: 'q5_1', optionKeys: ['q5_1a','q5_1b','q5_1c','q5_1d'], correct: 1 },
     { questionKey: 'q5_2', optionKeys: ['q5_2a','q5_2b','q5_2c','q5_2d'], correct: 1 },
     { questionKey: 'q5_3', optionKeys: ['q5_3a','q5_3b','q5_3c','q5_3d'], correct: 2 },
   ]},
-  { id: '6', titleKey: 'lesson6Title', descKey: 'lesson6Desc', duration: '5 min', quiz: [
+  { id: '6', titleKey: 'lesson6Title', descKey: 'lesson6Desc', duration: '16 s', videoUrl: '/videos/lesson-6.mp4', quiz: [
     { questionKey: 'q6_1', optionKeys: ['q6_1a','q6_1b','q6_1c','q6_1d'], correct: 1 },
     { questionKey: 'q6_2', optionKeys: ['q6_2a','q6_2b','q6_2c','q6_2d'], correct: 1 },
     { questionKey: 'q6_3', optionKeys: ['q6_3a','q6_3b','q6_3c','q6_3d'], correct: 1 },
