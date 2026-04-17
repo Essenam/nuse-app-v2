@@ -122,15 +122,21 @@ function UsersTab({ queryClient, toast, isSuperAdmin }: { queryClient: any; toas
                     <TableCell>{(p.business_types || []).join(', ') || '—'}</TableCell>
                     <TableCell>{new Date(p.created_at).toLocaleDateString()}</TableCell>
                     <TableCell>
-                      <Button
-                        size="sm"
-                        variant={isUserAdmin(p.id) ? 'default' : 'outline'}
-                        onClick={() => toggleAdmin(p.id)}
-                        className="gap-1"
-                      >
-                        {isUserAdmin(p.id) ? <ShieldOff className="w-3 h-3" /> : <Shield className="w-3 h-3" />}
-                        {isUserAdmin(p.id) ? t('removeAdmin') : t('addAdmin')}
-                      </Button>
+                      {isSuperAdmin ? (
+                        <Button
+                          size="sm"
+                          variant={isUserAdmin(p.id) ? 'default' : 'outline'}
+                          onClick={() => toggleAdmin(p.id)}
+                          className="gap-1"
+                        >
+                          {isUserAdmin(p.id) ? <ShieldOff className="w-3 h-3" /> : <Shield className="w-3 h-3" />}
+                          {isUserAdmin(p.id) ? t('removeAdmin') : t('addAdmin')}
+                        </Button>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">
+                          {isUserAdmin(p.id) ? '✓ Admin' : '—'}
+                        </span>
+                      )}
                     </TableCell>
                   </TableRow>
                 ))}
