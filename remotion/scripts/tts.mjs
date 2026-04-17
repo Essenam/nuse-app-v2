@@ -1,4 +1,4 @@
-// Generate French voiceovers for each lesson script line via ElevenLabs.
+// Generate French voiceovers via the tts-elevenlabs edge function.
 // Output: remotion/public/audio/<lesson>/line-N.mp3 + manifest.json with durations.
 import fs from "fs";
 import path from "path";
@@ -10,12 +10,7 @@ const SCRIPTS = JSON.parse(fs.readFileSync(path.join(__dirname, "scripts.json"),
 const OUT_ROOT = path.resolve(__dirname, "../public/audio");
 fs.mkdirSync(OUT_ROOT, { recursive: true });
 
-const KEY = process.env.ELEVENLABS_API_KEY;
-if (!KEY) { console.error("ELEVENLABS_API_KEY missing"); process.exit(1); }
-
-// Charlotte — warm female multilingual voice, great for French
-const VOICE_ID = "XB0fDUnXU5powFXDhCwa";
-const MODEL = "eleven_multilingual_v2";
+const TTS_URL = "https://pvnbhyjzfpkqupohftgn.supabase.co/functions/v1/tts-elevenlabs";
 
 function probeDuration(filePath) {
   const r = spawnSync("ffprobe", [
@@ -26,17 +21,15 @@ function probeDuration(filePath) {
 }
 
 async function tts(text, outPath) {
-  const url = `https://api.elevenlabs.io/v1/text-to-speech/${VOICE_ID}?output_format=mp3_44100_128`;
-  const res = await fetch(url, {
+  const res = await fetch(TTS_URL, {
     method: "POST",
-    headers: { "xi-api-key": KEY, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      text,
-      model_id: MODEL,
-      voice_settings: { stability: 0.55, similarity_boost: 0.75, style: 0.35, use_speaker_boost: true, speed: 1.0 },
-    }),
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text }),
   });
-  if (!res.ok) throw new Error(`TTS failed ${res.status}: ${await res.text()}`);
+  if (!res.ok) {
+    const err = await res.text();
+    throw new Error(`TTS failed ${res.status}: ${err}`);
+  }
   const buf = Buffer.from(await res.arrayBuffer());
   fs.writeFileSync(outPath, buf);
 }

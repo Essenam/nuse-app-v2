@@ -2,7 +2,11 @@ import React from "react";
 import { z } from "zod";
 import {
   AbsoluteFill,
+  Audio,
+  Img,
+  Sequence,
   Series,
+  staticFile,
   useCurrentFrame,
   useVideoConfig,
   interpolate,
@@ -10,7 +14,7 @@ import {
 } from "remotion";
 import { loadFont as loadFraunces } from "@remotion/google-fonts/Fraunces";
 import { loadFont as loadInter } from "@remotion/google-fonts/Inter";
-import { lessons } from "./lessons";
+import manifest from "../public/audio/manifest.json";
 
 const { fontFamily: displayFont } = loadFraunces("normal", {
   weights: ["700", "900"],
@@ -33,9 +37,26 @@ const COLORS = {
   white: "#FFFFFF",
 };
 
+const FPS = 30;
+const TITLE_SECONDS = 2;
+const OUTRO_SECONDS = 1.8;
+
 export const lessonSchema = z.object({
   lessonId: z.string(),
 });
+
+type Manifest = Record<
+  string,
+  { title: string; lines: { pose: string; text: string; file: string; duration: number }[] }
+>;
+const M = manifest as Manifest;
+
+export const getLessonDurationFrames = (lessonId: string) => {
+  const lesson = M[lessonId];
+  if (!lesson) return 300;
+  const linesSec = lesson.lines.reduce((acc, l) => acc + l.duration + 0.15, 0);
+  return Math.ceil((TITLE_SECONDS + linesSec + OUTRO_SECONDS) * FPS);
+};
 
 // ---------- Background ----------
 const Background: React.FC = () => {
@@ -47,7 +68,6 @@ const Background: React.FC = () => {
         background: `linear-gradient(160deg, ${COLORS.cream} 0%, ${COLORS.creamDeep} 100%)`,
       }}
     >
-      {/* Floating circles */}
       <div
         style={{
           position: "absolute",
@@ -57,7 +77,7 @@ const Background: React.FC = () => {
           height: 500,
           borderRadius: "50%",
           background: COLORS.goldLight,
-          opacity: 0.18,
+          opacity: 0.22,
           filter: "blur(40px)",
         }}
       />
@@ -70,7 +90,7 @@ const Background: React.FC = () => {
           height: 600,
           borderRadius: "50%",
           background: COLORS.terracotta,
-          opacity: 0.12,
+          opacity: 0.14,
           filter: "blur(50px)",
         }}
       />
@@ -79,34 +99,17 @@ const Background: React.FC = () => {
 };
 
 // ---------- Title scene ----------
-const TitleScene: React.FC<{ emoji: string; title: string; subtitle: string }> = ({
-  emoji,
-  title,
-  subtitle,
-}) => {
+const TitleScene: React.FC<{ title: string }> = ({ title }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
-  const emojiSpring = spring({ frame, fps, config: { damping: 10, stiffness: 120 } });
-  const emojiScale = interpolate(emojiSpring, [0, 1], [0, 1]);
+  const amaSpring = spring({ frame, fps, config: { damping: 14, stiffness: 110 } });
+  const amaScale = interpolate(amaSpring, [0, 1], [0.7, 1]);
+  const amaOp = interpolate(amaSpring, [0, 1], [0, 1]);
 
-  const titleSpring = spring({
-    frame: frame - 12,
-    fps,
-    config: { damping: 18, stiffness: 140 },
-  });
-  const titleY = interpolate(titleSpring, [0, 1], [60, 0]);
-  const titleOpacity = interpolate(titleSpring, [0, 1], [0, 1]);
-
-  const subSpring = spring({
-    frame: frame - 24,
-    fps,
-    config: { damping: 20, stiffness: 130 },
-  });
-  const subY = interpolate(subSpring, [0, 1], [40, 0]);
-  const subOpacity = interpolate(subSpring, [0, 1], [0, 1]);
-
-  const exit = interpolate(frame, [60, 75], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const titleSpring = spring({ frame: frame - 10, fps, config: { damping: 18, stiffness: 130 } });
+  const titleY = interpolate(titleSpring, [0, 1], [40, 0]);
+  const titleOp = interpolate(titleSpring, [0, 1], [0, 1]);
 
   return (
     <AbsoluteFill
@@ -115,21 +118,42 @@ const TitleScene: React.FC<{ emoji: string; title: string; subtitle: string }> =
         alignItems: "center",
         padding: 80,
         textAlign: "center",
-        opacity: exit,
       }}
     >
-      <div style={{ fontSize: 240, transform: `scale(${emojiScale})`, marginBottom: 40 }}>
-        {emoji}
+      <div
+        style={{
+          fontFamily: bodyFont,
+          fontWeight: 700,
+          fontSize: 38,
+          letterSpacing: "0.18em",
+          color: COLORS.terracotta,
+          opacity: titleOp,
+          marginBottom: 24,
+        }}
+      >
+        NUSE · LEÇON
       </div>
+      <Img
+        src={staticFile("ama/ama-greet.png")}
+        style={{
+          width: 520,
+          height: 520,
+          objectFit: "contain",
+          transform: `scale(${amaScale})`,
+          opacity: amaOp,
+          marginBottom: 40,
+        }}
+      />
       <div
         style={{
           fontFamily: displayFont,
           fontWeight: 900,
-          fontSize: 110,
-          lineHeight: 1.05,
+          fontSize: 92,
+          lineHeight: 1.1,
           color: COLORS.brown,
+          maxWidth: 900,
           transform: `translateY(${titleY}px)`,
-          opacity: titleOpacity,
+          opacity: titleOp,
           letterSpacing: "-0.02em",
         }}
       >
@@ -137,24 +161,8 @@ const TitleScene: React.FC<{ emoji: string; title: string; subtitle: string }> =
       </div>
       <div
         style={{
-          marginTop: 36,
-          fontFamily: bodyFont,
-          fontWeight: 500,
-          fontSize: 44,
-          lineHeight: 1.3,
-          color: COLORS.brownSoft,
-          transform: `translateY(${subY}px)`,
-          opacity: subOpacity,
-          maxWidth: 800,
-        }}
-      >
-        {subtitle}
-      </div>
-      {/* Accent bar */}
-      <div
-        style={{
-          marginTop: 60,
-          width: interpolate(titleSpring, [0, 1], [0, 200]),
+          marginTop: 40,
+          width: interpolate(titleSpring, [0, 1], [0, 220]),
           height: 8,
           borderRadius: 4,
           background: COLORS.gold,
@@ -164,255 +172,157 @@ const TitleScene: React.FC<{ emoji: string; title: string; subtitle: string }> =
   );
 };
 
-// ---------- Point scene ----------
-const PointScene: React.FC<{
-  index: number;
-  total: number;
-  emoji: string;
-  title: string;
-  detail: string;
-  number?: string;
-  numberLabel?: string;
-}> = ({ index, total, emoji, title, detail, number, numberLabel }) => {
+// ---------- Line scene (Ama + speech bubble + audio) ----------
+const LineScene: React.FC<{
+  pose: string;
+  text: string;
+  audioFile: string;
+  durationSec: number;
+}> = ({ pose, text, audioFile, durationSec }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
+  const totalFrames = Math.ceil(durationSec * fps);
 
-  const inSpring = spring({ frame, fps, config: { damping: 16, stiffness: 130 } });
-  const cardY = interpolate(inSpring, [0, 1], [80, 0]);
-  const cardOp = interpolate(inSpring, [0, 1], [0, 1]);
+  // Subtle Ama bob
+  const bob = Math.sin(frame / 14) * 8;
 
-  const emojiSpring = spring({ frame: frame - 8, fps, config: { damping: 9, stiffness: 140 } });
-  const emojiScale = interpolate(emojiSpring, [0, 1], [0, 1]);
+  const amaIn = spring({ frame, fps, config: { damping: 16, stiffness: 130 } });
+  const amaX = interpolate(amaIn, [0, 1], [-120, 0]);
+  const amaOp = interpolate(amaIn, [0, 1], [0, 1]);
 
-  const numSpring = spring({ frame: frame - 28, fps, config: { damping: 14 } });
-  const numScale = interpolate(numSpring, [0, 1], [0.5, 1]);
-  const numOp = interpolate(numSpring, [0, 1], [0, 1]);
+  const bubbleIn = spring({ frame: frame - 6, fps, config: { damping: 18, stiffness: 140 } });
+  const bubbleScale = interpolate(bubbleIn, [0, 1], [0.85, 1]);
+  const bubbleOp = interpolate(bubbleIn, [0, 1], [0, 1]);
 
-  const exit = interpolate(frame, [90, 105], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-
-  // Step indicator dots
-  const dots = Array.from({ length: total }).map((_, i) => (
-    <div
-      key={i}
-      style={{
-        width: i === index ? 40 : 16,
-        height: 16,
-        borderRadius: 8,
-        background: i === index ? COLORS.gold : COLORS.brownSoft + "33",
-        transition: "none",
-      }}
-    />
-  ));
+  // Exit fade in last 8 frames
+  const exit = interpolate(
+    frame,
+    [totalFrames - 8, totalFrames],
+    [1, 0],
+    { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
+  );
 
   return (
-    <AbsoluteFill
-      style={{
-        justifyContent: "center",
-        alignItems: "center",
-        padding: 80,
-        opacity: exit,
-      }}
-    >
-      {/* Step counter */}
+    <AbsoluteFill style={{ opacity: exit }}>
+      <Audio src={staticFile(audioFile)} />
+
+      {/* Speech bubble (top) */}
       <div
         style={{
           position: "absolute",
-          top: 120,
-          fontFamily: bodyFont,
-          fontWeight: 700,
-          fontSize: 36,
-          color: COLORS.terracotta,
-          letterSpacing: "0.12em",
-          opacity: cardOp,
-        }}
-      >
-        ÉTAPE {index + 1} / {total}
-      </div>
-
-      {/* Card */}
-      <div
-        style={{
-          width: "100%",
-          maxWidth: 880,
-          background: COLORS.white,
-          borderRadius: 48,
-          padding: "80px 60px",
-          boxShadow: "0 30px 80px rgba(61, 40, 23, 0.15)",
-          transform: `translateY(${cardY}px)`,
-          opacity: cardOp,
-          textAlign: "center",
-          border: `2px solid ${COLORS.gold}22`,
-        }}
-      >
-        <div
-          style={{
-            fontSize: 200,
-            marginBottom: 24,
-            transform: `scale(${emojiScale})`,
-            display: "inline-block",
-          }}
-        >
-          {emoji}
-        </div>
-        <div
-          style={{
-            fontFamily: displayFont,
-            fontWeight: 900,
-            fontSize: 84,
-            lineHeight: 1.1,
-            color: COLORS.brown,
-            marginBottom: 24,
-          }}
-        >
-          {title}
-        </div>
-        {number ? (
-          <div style={{ marginTop: 20, marginBottom: 16 }}>
-            <div
-              style={{
-                fontFamily: displayFont,
-                fontWeight: 900,
-                fontSize: 140,
-                lineHeight: 1,
-                color: COLORS.terracotta,
-                transform: `scale(${numScale})`,
-                opacity: numOp,
-                letterSpacing: "-0.03em",
-              }}
-            >
-              {number}
-            </div>
-            <div
-              style={{
-                fontFamily: bodyFont,
-                fontWeight: 600,
-                fontSize: 38,
-                color: COLORS.brownSoft,
-                opacity: numOp,
-                marginTop: 8,
-              }}
-            >
-              {numberLabel}
-            </div>
-          </div>
-        ) : (
-          <div
-            style={{
-              fontFamily: bodyFont,
-              fontWeight: 500,
-              fontSize: 44,
-              lineHeight: 1.35,
-              color: COLORS.brownSoft,
-              maxWidth: 700,
-              margin: "0 auto",
-            }}
-          >
-            {detail}
-          </div>
-        )}
-        {number && (
-          <div
-            style={{
-              marginTop: 24,
-              fontFamily: bodyFont,
-              fontWeight: 500,
-              fontSize: 38,
-              color: COLORS.brownSoft,
-              opacity: numOp,
-            }}
-          >
-            {detail}
-          </div>
-        )}
-      </div>
-
-      {/* Dots */}
-      <div
-        style={{
-          position: "absolute",
-          bottom: 140,
+          top: 180,
+          left: 60,
+          right: 60,
           display: "flex",
-          gap: 16,
-          alignItems: "center",
-          opacity: cardOp,
+          justifyContent: "center",
+          transform: `scale(${bubbleScale})`,
+          opacity: bubbleOp,
+          transformOrigin: "center bottom",
         }}
       >
-        {dots}
+        <div
+          style={{
+            background: COLORS.white,
+            borderRadius: 48,
+            padding: "56px 56px",
+            maxWidth: 920,
+            boxShadow: "0 24px 60px rgba(61, 40, 23, 0.18)",
+            border: `3px solid ${COLORS.gold}`,
+            position: "relative",
+          }}
+        >
+          <div
+            style={{
+              fontFamily: displayFont,
+              fontWeight: 700,
+              fontSize: 56,
+              lineHeight: 1.25,
+              color: COLORS.brown,
+              textAlign: "center",
+              letterSpacing: "-0.01em",
+            }}
+          >
+            {text}
+          </div>
+          {/* Bubble tail */}
+          <div
+            style={{
+              position: "absolute",
+              bottom: -28,
+              left: "50%",
+              transform: "translateX(-50%) rotate(45deg)",
+              width: 48,
+              height: 48,
+              background: COLORS.white,
+              borderRight: `3px solid ${COLORS.gold}`,
+              borderBottom: `3px solid ${COLORS.gold}`,
+            }}
+          />
+        </div>
+      </div>
+
+      {/* Ama character (bottom) */}
+      <div
+        style={{
+          position: "absolute",
+          bottom: 60,
+          left: 0,
+          right: 0,
+          display: "flex",
+          justifyContent: "center",
+          transform: `translate(${amaX}px, ${bob}px)`,
+          opacity: amaOp,
+        }}
+      >
+        <Img
+          src={staticFile(`ama/ama-${pose}.png`)}
+          style={{
+            width: 760,
+            height: 760,
+            objectFit: "contain",
+          }}
+        />
       </div>
     </AbsoluteFill>
   );
 };
 
-// ---------- Takeaway ----------
-const TakeawayScene: React.FC<{ takeaway: string }> = ({ takeaway }) => {
+// ---------- Outro ----------
+const OutroScene: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-
-  const sp = spring({ frame, fps, config: { damping: 14, stiffness: 120 } });
+  const sp = spring({ frame, fps, config: { damping: 14 } });
   const scale = interpolate(sp, [0, 1], [0.85, 1]);
   const op = interpolate(sp, [0, 1], [0, 1]);
-
-  const lineSpring = spring({ frame: frame - 12, fps, config: { damping: 200 } });
-  const lineW = interpolate(lineSpring, [0, 1], [0, 280]);
-
   return (
     <AbsoluteFill
-      style={{
-        justifyContent: "center",
-        alignItems: "center",
-        padding: 80,
-        textAlign: "center",
-      }}
+      style={{ justifyContent: "center", alignItems: "center", textAlign: "center" }}
     >
-      <div
-        style={{
-          fontFamily: bodyFont,
-          fontWeight: 700,
-          fontSize: 36,
-          letterSpacing: "0.18em",
-          color: COLORS.terracotta,
-          opacity: op,
-          marginBottom: 24,
-        }}
-      >
-        À RETENIR
-      </div>
-      <div
-        style={{
-          width: lineW,
-          height: 6,
-          borderRadius: 3,
-          background: COLORS.gold,
-          marginBottom: 60,
-        }}
-      />
       <div
         style={{
           fontFamily: displayFont,
           fontWeight: 900,
-          fontSize: 90,
-          lineHeight: 1.15,
-          color: COLORS.brown,
-          maxWidth: 880,
+          fontSize: 140,
+          color: COLORS.gold,
+          letterSpacing: "0.05em",
           transform: `scale(${scale})`,
           opacity: op,
-          letterSpacing: "-0.02em",
-        }}
-      >
-        « {takeaway} »
-      </div>
-      <div
-        style={{
-          marginTop: 80,
-          fontFamily: displayFont,
-          fontWeight: 700,
-          fontSize: 56,
-          color: COLORS.gold,
-          opacity: op,
-          letterSpacing: "0.05em",
         }}
       >
         NUSE
+      </div>
+      <div
+        style={{
+          marginTop: 24,
+          fontFamily: bodyFont,
+          fontWeight: 600,
+          fontSize: 38,
+          color: COLORS.brownSoft,
+          opacity: op,
+          letterSpacing: "0.08em",
+        }}
+      >
+        Votre business, vos chiffres.
       </div>
     </AbsoluteFill>
   );
@@ -420,10 +330,12 @@ const TakeawayScene: React.FC<{ takeaway: string }> = ({ takeaway }) => {
 
 // ---------- Main ----------
 export const MainVideo: React.FC<z.infer<typeof lessonSchema>> = ({ lessonId }) => {
-  const lesson = lessons[lessonId];
+  const lesson = M[lessonId];
   if (!lesson) {
     return (
-      <AbsoluteFill style={{ background: COLORS.cream, justifyContent: "center", alignItems: "center" }}>
+      <AbsoluteFill
+        style={{ background: COLORS.cream, justifyContent: "center", alignItems: "center" }}
+      >
         <div style={{ fontFamily: bodyFont, fontSize: 60, color: COLORS.brown }}>
           Lesson not found: {lessonId}
         </div>
@@ -431,28 +343,31 @@ export const MainVideo: React.FC<z.infer<typeof lessonSchema>> = ({ lessonId }) 
     );
   }
 
+  const titleFrames = TITLE_SECONDS * FPS;
+  const outroFrames = Math.ceil(OUTRO_SECONDS * FPS);
+
   return (
     <AbsoluteFill>
       <Background />
       <Series>
-        <Series.Sequence durationInFrames={75}>
-          <TitleScene emoji={lesson.emoji} title={lesson.title} subtitle={lesson.subtitle} />
+        <Series.Sequence durationInFrames={titleFrames}>
+          <TitleScene title={lesson.title} />
         </Series.Sequence>
-        {lesson.points.map((p, i) => (
-          <Series.Sequence key={i} durationInFrames={105}>
-            <PointScene
-              index={i}
-              total={lesson.points.length}
-              emoji={p.emoji}
-              title={p.title}
-              detail={p.detail}
-              number={p.number}
-              numberLabel={p.numberLabel}
-            />
-          </Series.Sequence>
-        ))}
-        <Series.Sequence durationInFrames={90}>
-          <TakeawayScene takeaway={lesson.takeaway} />
+        {lesson.lines.map((line, i) => {
+          const dur = Math.ceil((line.duration + 0.15) * FPS);
+          return (
+            <Series.Sequence key={i} durationInFrames={dur}>
+              <LineScene
+                pose={line.pose}
+                text={line.text}
+                audioFile={line.file}
+                durationSec={line.duration + 0.15}
+              />
+            </Series.Sequence>
+          );
+        })}
+        <Series.Sequence durationInFrames={outroFrames}>
+          <OutroScene />
         </Series.Sequence>
       </Series>
     </AbsoluteFill>
