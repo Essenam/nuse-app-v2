@@ -5,6 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { t } from '@/lib/i18n';
 import { useLanguage } from '@/lib/LanguageContext';
 import { Shield } from 'lucide-react';
+import Brand from '@/components/Brand';
 
 export default function AdminLogin() {
   useLanguage();
@@ -33,14 +34,12 @@ export default function AdminLogin() {
   return (
     <div className="min-h-screen bg-background flex flex-col items-center justify-center px-6">
       <div className="w-full max-w-sm">
-        <div className="text-center mb-8">
-          <div className="flex justify-center mb-3">
-            <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center">
-              <Shield className="w-7 h-7 text-primary" />
-            </div>
+        <div className="flex flex-col items-center mb-8">
+          <Brand size="md" showWordmark />
+          <div className="mt-3 inline-flex items-center gap-1.5 text-xs uppercase tracking-wider text-muted-foreground">
+            <Shield className="w-3.5 h-3.5" />
+            {t('adminLogin')}
           </div>
-          <h1 className="text-4xl font-bold text-primary mb-2">NUSE</h1>
-          <p className="text-muted-foreground text-lg">{t('adminLogin')}</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
