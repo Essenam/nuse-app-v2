@@ -15,7 +15,7 @@ import { useToast } from '@/hooks/use-toast';
 
 export default function Admin() {
   useLanguage();
-  const { isAdmin } = useAuth();
+  const { isAdmin, isSuperAdmin } = useAuth();
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
@@ -23,7 +23,12 @@ export default function Admin() {
 
   return (
     <div className="pb-20 px-4 pt-4 max-w-4xl mx-auto">
-      <h1 className="text-xl font-bold mb-4">🛡️ {t('admin')}</h1>
+      <h1 className="text-xl font-bold mb-4 flex items-center gap-2">
+        🛡️ {t('admin')}
+        <span className={`text-xs px-2 py-0.5 rounded-full ${isSuperAdmin ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
+          {isSuperAdmin ? 'Super Admin' : 'Admin'}
+        </span>
+      </h1>
       <Tabs defaultValue="users">
         <TabsList className="w-full mb-4">
           <TabsTrigger value="users" className="flex-1">{t('users')}</TabsTrigger>
@@ -32,8 +37,8 @@ export default function Admin() {
           <TabsTrigger value="content" className="flex-1">{t('content')}</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="users"><UsersTab queryClient={queryClient} toast={toast} /></TabsContent>
-        <TabsContent value="categories"><CategoriesTab queryClient={queryClient} toast={toast} /></TabsContent>
+        <TabsContent value="users"><UsersTab queryClient={queryClient} toast={toast} isSuperAdmin={isSuperAdmin} /></TabsContent>
+        <TabsContent value="categories"><CategoriesTab queryClient={queryClient} toast={toast} isSuperAdmin={isSuperAdmin} /></TabsContent>
         <TabsContent value="stats"><StatsTab /></TabsContent>
         <TabsContent value="content"><ContentTab /></TabsContent>
       </Tabs>
@@ -41,7 +46,7 @@ export default function Admin() {
   );
 }
 
-function UsersTab({ queryClient, toast }: { queryClient: any; toast: any }) {
+function UsersTab({ queryClient, toast, isSuperAdmin }: { queryClient: any; toast: any; isSuperAdmin: boolean }) {
   const [newEmail, setNewEmail] = useState('');
   const [newName, setNewName] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -117,15 +122,21 @@ function UsersTab({ queryClient, toast }: { queryClient: any; toast: any }) {
                     <TableCell>{(p.business_types || []).join(', ') || '—'}</TableCell>
                     <TableCell>{new Date(p.created_at).toLocaleDateString()}</TableCell>
                     <TableCell>
-                      <Button
-                        size="sm"
-                        variant={isUserAdmin(p.id) ? 'default' : 'outline'}
-                        onClick={() => toggleAdmin(p.id)}
-                        className="gap-1"
-                      >
-                        {isUserAdmin(p.id) ? <ShieldOff className="w-3 h-3" /> : <Shield className="w-3 h-3" />}
-                        {isUserAdmin(p.id) ? t('removeAdmin') : t('addAdmin')}
-                      </Button>
+                      {isSuperAdmin ? (
+                        <Button
+                          size="sm"
+                          variant={isUserAdmin(p.id) ? 'default' : 'outline'}
+                          onClick={() => toggleAdmin(p.id)}
+                          className="gap-1"
+                        >
+                          {isUserAdmin(p.id) ? <ShieldOff className="w-3 h-3" /> : <Shield className="w-3 h-3" />}
+                          {isUserAdmin(p.id) ? t('removeAdmin') : t('addAdmin')}
+                        </Button>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">
+                          {isUserAdmin(p.id) ? '✓ Admin' : '—'}
+                        </span>
+                      )}
                     </TableCell>
                   </TableRow>
                 ))}
@@ -138,7 +149,7 @@ function UsersTab({ queryClient, toast }: { queryClient: any; toast: any }) {
   );
 }
 
-function CategoriesTab({ queryClient, toast }: { queryClient: any; toast: any }) {
+function CategoriesTab({ queryClient, toast, isSuperAdmin }: { queryClient: any; toast: any; isSuperAdmin: boolean }) {
   const [catType, setCatType] = useState<string>('business_type');
   const [newId, setNewId] = useState('');
   const [newIcon, setNewIcon] = useState('');
@@ -201,9 +212,11 @@ function CategoriesTab({ queryClient, toast }: { queryClient: any; toast: any })
                   <p className="text-xs text-muted-foreground">{c.category_id}</p>
                 </div>
               </div>
-              <Button size="sm" variant="ghost" onClick={() => handleDelete(c.id)} className="text-destructive hover:text-destructive">
-                <Trash2 className="w-4 h-4" />
-              </Button>
+              {isSuperAdmin && (
+                <Button size="sm" variant="ghost" onClick={() => handleDelete(c.id)} className="text-destructive hover:text-destructive">
+                  <Trash2 className="w-4 h-4" />
+                </Button>
+              )}
             </CardContent>
           </Card>
         ))}
