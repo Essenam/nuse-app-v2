@@ -6,6 +6,7 @@ import { LanguageProvider } from '@/lib/LanguageContext';
 import { AuthProvider, useAuth } from '@/hooks/useAuth';
 import BottomNav from '@/components/BottomNav';
 import OfflineBanner from '@/components/OfflineBanner';
+import PinChangeBanner from '@/components/PinChangeBanner';
 import Login from '@/pages/Login';
 import Onboarding from '@/pages/Onboarding';
 import Index from '@/pages/Index';
@@ -43,6 +44,7 @@ function AppRoutes() {
   return (
     <BrowserRouter>
       <OfflineBanner />
+      <PinChangeBanner />
       <Routes>
         <Route path="/" element={<Index />} />
         <Route path="/record" element={<Record />} />

@@ -4,10 +4,10 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Shield, ShieldOff, UserPlus, Trash2, Plus } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Shield, ShieldOff, UserPlus, Trash2, Plus, KeyRound, Copy, Check } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
-import { getAllProfiles, getAllTransactions, getAllRoles, addRole, removeRole, getCustomCategories, addCustomCategory, deleteCustomCategory, getAllLessonProgress } from '@/lib/api';
-import { supabase } from '@/integrations/supabase/client';
+import { getAllProfiles, getAllTransactions, getAllRoles, addRole, removeRole, getCustomCategories, addCustomCategory, deleteCustomCategory, getAllLessonProgress, adminCreateUser, adminResetPin } from '@/lib/api';
 import { t } from '@/lib/i18n';
 import { useLanguage } from '@/lib/LanguageContext';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -47,10 +47,11 @@ export default function Admin() {
 }
 
 function UsersTab({ queryClient, toast, isSuperAdmin }: { queryClient: any; toast: any; isSuperAdmin: boolean }) {
-  const [newEmail, setNewEmail] = useState('');
   const [newName, setNewName] = useState('');
-  const [newPassword, setNewPassword] = useState('');
+  const [newPhone, setNewPhone] = useState('');
   const [adding, setAdding] = useState(false);
+  const [pinDialog, setPinDialog] = useState<{ pin: string; label: string } | null>(null);
+  const [copied, setCopied] = useState(false);
 
   const { data: profiles = [] } = useQuery({ queryKey: ['admin-profiles'], queryFn: getAllProfiles });
   const { data: roles = [] } = useQuery({ queryKey: ['admin-roles'], queryFn: getAllRoles });
@@ -58,32 +59,41 @@ function UsersTab({ queryClient, toast, isSuperAdmin }: { queryClient: any; toas
   const isUserAdmin = (userId: string) => roles.some(r => r.user_id === userId && r.role === 'admin');
 
   const toggleAdmin = async (userId: string) => {
-    if (isUserAdmin(userId)) {
-      await removeRole(userId, 'admin');
-    } else {
-      await addRole(userId, 'admin');
-    }
+    if (isUserAdmin(userId)) await removeRole(userId, 'admin');
+    else await addRole(userId, 'admin');
     queryClient.invalidateQueries({ queryKey: ['admin-roles'] });
   };
 
   const handleAddUser = async () => {
-    if (!newEmail || !newPassword) return;
+    if (!newName.trim() || !newPhone.trim()) return;
     setAdding(true);
     try {
-      const { error } = await supabase.auth.signUp({
-        email: newEmail.trim(),
-        password: newPassword,
-        options: { data: { name: newName.trim() } },
-      });
-      if (error) throw error;
-      toast({ title: 'User created!', duration: 2000 });
-      setNewEmail(''); setNewName(''); setNewPassword('');
+      const { pin } = await adminCreateUser(newName.trim(), newPhone.trim());
+      setNewName(''); setNewPhone('');
       queryClient.invalidateQueries({ queryKey: ['admin-profiles'] });
+      setPinDialog({ pin, label: t('userCreatedPin') });
     } catch (err: any) {
       toast({ title: err.message, variant: 'destructive' });
     } finally {
       setAdding(false);
     }
+  };
+
+  const handleResetPin = async (userId: string) => {
+    if (!confirm(t('confirmResetPin'))) return;
+    try {
+      const { pin } = await adminResetPin(userId);
+      queryClient.invalidateQueries({ queryKey: ['admin-profiles'] });
+      setPinDialog({ pin, label: t('pinResetTo') });
+    } catch (err: any) {
+      toast({ title: err.message, variant: 'destructive' });
+    }
+  };
+
+  const copyPin = async (pin: string) => {
+    await navigator.clipboard.writeText(pin);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
   };
 
   return (
@@ -93,10 +103,10 @@ function UsersTab({ queryClient, toast, isSuperAdmin }: { queryClient: any; toas
           <h3 className="text-sm font-semibold mb-3 flex items-center gap-2"><UserPlus className="w-4 h-4" /> {t('addUser')}</h3>
           <div className="flex flex-col sm:flex-row gap-2">
             <Input placeholder={t('name')} value={newName} onChange={e => setNewName(e.target.value)} className="h-10" />
-            <Input placeholder="Email" type="email" value={newEmail} onChange={e => setNewEmail(e.target.value)} className="h-10" />
-            <Input placeholder="Password" type="password" value={newPassword} onChange={e => setNewPassword(e.target.value)} className="h-10" minLength={6} />
+            <Input placeholder={t('phone')} type="tel" value={newPhone} onChange={e => setNewPhone(e.target.value)} className="h-10" />
             <Button onClick={handleAddUser} disabled={adding} className="h-10 whitespace-nowrap">{adding ? '...' : t('addUser')}</Button>
           </div>
+          <p className="text-xs text-muted-foreground mt-2">A 4-digit PIN will be generated and shown to you.</p>
         </CardContent>
       </Card>
 
@@ -109,34 +119,46 @@ function UsersTab({ queryClient, toast, isSuperAdmin }: { queryClient: any; toas
                 <TableRow>
                   <TableHead>{t('name')}</TableHead>
                   <TableHead>{t('phone')}</TableHead>
-                  <TableHead>{t('businessType')}</TableHead>
+                  <TableHead>{t('pendingPin')}</TableHead>
                   <TableHead>{t('date')}</TableHead>
-                  <TableHead>Admin</TableHead>
+                  <TableHead>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {profiles.map(p => (
+                {profiles.map((p: any) => (
                   <TableRow key={p.id}>
                     <TableCell className="font-medium">{p.name || '—'}</TableCell>
                     <TableCell>{p.phone || '—'}</TableCell>
-                    <TableCell>{(p.business_types || []).join(', ') || '—'}</TableCell>
+                    <TableCell>
+                      {p.must_change_pin && p.initial_pin ? (
+                        <button
+                          onClick={() => setPinDialog({ pin: p.initial_pin, label: t('pendingPin') })}
+                          className="font-mono text-sm bg-primary/10 text-primary px-2 py-0.5 rounded hover:bg-primary/20"
+                        >
+                          {p.initial_pin}
+                        </button>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">—</span>
+                      )}
+                    </TableCell>
                     <TableCell>{new Date(p.created_at).toLocaleDateString()}</TableCell>
                     <TableCell>
-                      {isSuperAdmin ? (
-                        <Button
-                          size="sm"
-                          variant={isUserAdmin(p.id) ? 'default' : 'outline'}
-                          onClick={() => toggleAdmin(p.id)}
-                          className="gap-1"
-                        >
-                          {isUserAdmin(p.id) ? <ShieldOff className="w-3 h-3" /> : <Shield className="w-3 h-3" />}
-                          {isUserAdmin(p.id) ? t('removeAdmin') : t('addAdmin')}
+                      <div className="flex gap-1 flex-wrap">
+                        <Button size="sm" variant="outline" onClick={() => handleResetPin(p.id)} className="gap-1 h-7">
+                          <KeyRound className="w-3 h-3" /> {t('resetPin')}
                         </Button>
-                      ) : (
-                        <span className="text-xs text-muted-foreground">
-                          {isUserAdmin(p.id) ? '✓ Admin' : '—'}
-                        </span>
-                      )}
+                        {isSuperAdmin && (
+                          <Button
+                            size="sm"
+                            variant={isUserAdmin(p.id) ? 'default' : 'outline'}
+                            onClick={() => toggleAdmin(p.id)}
+                            className="gap-1 h-7"
+                          >
+                            {isUserAdmin(p.id) ? <ShieldOff className="w-3 h-3" /> : <Shield className="w-3 h-3" />}
+                            {isUserAdmin(p.id) ? t('removeAdmin') : t('addAdmin')}
+                          </Button>
+                        )}
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -145,6 +167,24 @@ function UsersTab({ queryClient, toast, isSuperAdmin }: { queryClient: any; toas
           </div>
         </CardContent>
       </Card>
+
+      <Dialog open={!!pinDialog} onOpenChange={(o) => !o && setPinDialog(null)}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>{pinDialog?.label}</DialogTitle></DialogHeader>
+          <div className="flex flex-col items-center gap-3 py-4">
+            <div className="text-5xl font-bold tracking-[0.3em] font-mono text-primary">{pinDialog?.pin}</div>
+            <Button variant="outline" onClick={() => pinDialog && copyPin(pinDialog.pin)} className="gap-2">
+              {copied ? <><Check className="w-4 h-4" /> {t('copied')}</> : <><Copy className="w-4 h-4" /> {t('copyPin')}</>}
+            </Button>
+            <p className="text-xs text-muted-foreground text-center">
+              This PIN stays visible here until the user changes it on first login.
+            </p>
+          </div>
+          <DialogFooter>
+            <Button onClick={() => setPinDialog(null)} className="w-full">OK</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
