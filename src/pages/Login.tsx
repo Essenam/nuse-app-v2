@@ -7,6 +7,7 @@ import { useLanguage } from '@/lib/LanguageContext';
 import { getSetting, SETTING_ADMIN_WHATSAPP } from '@/lib/appSettings';
 import { openWhatsApp } from '@/lib/whatsapp';
 import { MessageCircle } from 'lucide-react';
+import Brand from '@/components/Brand';
 
 // Regular users get a derived email from phone number for Supabase auth
 function phoneToEmail(phone: string): string {
@@ -79,9 +80,9 @@ export default function Login() {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center px-6">
         <div className="w-full max-w-sm">
-          <div className="text-center mb-8">
-            <h1 className="text-4xl font-bold text-primary mb-2">NUSE</h1>
-            <p className="text-muted-foreground text-lg">{t('forgotPin')}</p>
+          <div className="flex flex-col items-center mb-8">
+            <Brand size="md" showWordmark />
+            <p className="text-muted-foreground text-lg mt-2">{t('forgotPin')}</p>
           </div>
           <p className="text-sm text-foreground/80 text-center mb-6">{t('forgotPinHelp')}</p>
           {adminWhatsapp && (
@@ -108,9 +109,9 @@ export default function Login() {
   return (
     <div className="min-h-screen bg-background flex flex-col items-center justify-center px-6">
       <div className="w-full max-w-sm">
-        <div className="text-center mb-8">
-          <h1 className="text-4xl font-bold text-primary mb-2">NUSE</h1>
-          <p className="text-muted-foreground text-lg">
+        <div className="flex flex-col items-center mb-8">
+          <Brand size="lg" showWordmark />
+          <p className="text-muted-foreground text-lg mt-2">
             {isSignup ? t('getStarted') : t('welcomeBack')}
           </p>
         </div>
