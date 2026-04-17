@@ -149,7 +149,7 @@ function UsersTab({ queryClient, toast, isSuperAdmin }: { queryClient: any; toas
   );
 }
 
-function CategoriesTab({ queryClient, toast }: { queryClient: any; toast: any }) {
+function CategoriesTab({ queryClient, toast, isSuperAdmin }: { queryClient: any; toast: any; isSuperAdmin: boolean }) {
   const [catType, setCatType] = useState<string>('business_type');
   const [newId, setNewId] = useState('');
   const [newIcon, setNewIcon] = useState('');
