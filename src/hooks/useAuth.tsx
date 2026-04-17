@@ -11,6 +11,8 @@ interface Profile {
   onboarding_complete: boolean;
   language: string;
   created_at: string;
+  must_change_pin?: boolean;
+  initial_pin?: string | null;
 }
 
 interface AuthContextType {

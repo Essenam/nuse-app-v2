@@ -187,3 +187,23 @@ export async function getAllLessonProgress() {
   if (error) throw error;
   return data || [];
 }
+
+// Admin: create user via edge function (returns generated PIN)
+export async function adminCreateUser(name: string, phone: string): Promise<{ pin: string }> {
+  const { data, error } = await supabase.functions.invoke('admin-create-user', {
+    body: { action: 'create', name, phone },
+  });
+  if (error) throw error;
+  if (data?.error) throw new Error(data.error);
+  return { pin: data.pin };
+}
+
+// Admin: reset a user's PIN
+export async function adminResetPin(userId: string): Promise<{ pin: string }> {
+  const { data, error } = await supabase.functions.invoke('admin-create-user', {
+    body: { action: 'reset', user_id: userId },
+  });
+  if (error) throw error;
+  if (data?.error) throw new Error(data.error);
+  return { pin: data.pin };
+}
