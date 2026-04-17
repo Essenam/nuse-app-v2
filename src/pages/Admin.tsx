@@ -46,7 +46,7 @@ export default function Admin() {
   );
 }
 
-function UsersTab({ queryClient, toast }: { queryClient: any; toast: any }) {
+function UsersTab({ queryClient, toast, isSuperAdmin }: { queryClient: any; toast: any; isSuperAdmin: boolean }) {
   const [newEmail, setNewEmail] = useState('');
   const [newName, setNewName] = useState('');
   const [newPassword, setNewPassword] = useState('');
