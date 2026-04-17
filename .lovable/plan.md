@@ -1,46 +1,43 @@
 
-## Plan: Receipt OCR with Lovable AI
+User wants the educational videos built starting in **French** (not English as I originally proposed). Makes sense — this is NUSE for West African women entrepreneurs, where French is the dominant business language.
 
-Wire the Photo tab in `src/pages/Record.tsx` to real receipt scanning using Lovable AI (Gemini vision). Pick a photo → send to edge function → AI returns `{ amount, description, suggestedCategory }` → prefill the form.
+## Plan: 6 educational videos in French (Remotion)
 
-### 1. New edge function: `supabase/functions/scan-receipt/index.ts`
-- Accepts `{ imageBase64, type, categories, language }` from the client.
-- Calls Lovable AI Gateway (`google/gemini-2.5-flash`, multimodal) with:
-  - System prompt: "You extract data from a receipt/transaction photo for a small West African business tracker. Currency is CFA."
-  - User content: text instruction + `image_url` part with the base64 data URL.
-  - Tool calling with a strict schema for structured output:
-    ```
-    { amount: number, description: string, suggested_category_id: string | null, confidence: "low"|"medium"|"high" }
-    ```
-  - Pass the user's category list (id + label) so the model can pick the closest match, or return null.
-- Handle 429 (rate limit) and 402 (credits) → return clean JSON errors.
-- Standard CORS headers; `verify_jwt = false` (default).
-- Uses `LOVABLE_API_KEY` (already auto-provisioned via Lovable Cloud — no secret prompt needed).
+### Approach
+Generate 6 short branded explainer videos (~20-25s each, vertical 1080x1920) using Remotion. French v1; English + Ewe can follow later.
 
-### 2. Update `src/pages/Record.tsx` — Photo tab
-- Replace the stub `handlePhoto` with real flow:
-  1. Open camera/file picker (existing pattern).
-  2. Read file → resize to max ~1600px (canvas) → convert to base64 JPEG (~80% quality) to keep payload small.
-  3. Show local preview thumbnail + "Scanning…" spinner state.
-  4. Call `supabase.functions.invoke('scan-receipt', { body: { imageBase64, type, categories: [{id,label}], language } })`.
-  5. On success: prefill `amount`, `description`, and `category` (if a match returned). Toast "Receipt scanned — please verify".
-  6. On 429/402/error: toast a friendly message and let the user fill manually.
-- Keep the manual fields visible after scanning so the user can correct anything before saving.
-- Add a "Retake / Choose another" button after a photo is loaded.
+### 1. Pull lesson content
+Read `src/lib/i18n.ts` to extract the exact French text for the 6 lesson titles, descriptions, and key quiz takeaways. Each video script derives from this so it matches what users read.
 
-### 3. UX details
-- Loading state disables Save until scan completes (or user edits manually).
-- Confidence "low" → show subtle hint "Please double-check the values".
-- Works for both Take Photo and Upload Photo buttons (same handler).
-- No changes to DB schema; saving still goes through existing `saveTransaction`.
+### 2. Visual direction (NUSE brand)
+- **Palette**: warm gold primary, terracotta accent, cream background, deep brown text
+- **Format**: 1080×1920 vertical, 30fps, ~700 frames each
+- **Typography**: bold display font (e.g. Fraunces or Bricolage) + clean sans (e.g. Inter) via `@remotion/google-fonts`
+- **Motion**: gentle springs, big readable type, generous spacing, designed for low-literacy users on small phones
+- **Currency in examples**: CFA
 
-### Technical notes
-- Model: `google/gemini-2.5-flash` (good multimodal, cheap, fast). Fallback to `google/gemini-2.5-pro` only if quality issues appear.
-- Use tool-calling (not "return JSON" prompt) for reliable structured output, per Lovable AI guidance.
-- Image downscaling done client-side to stay well under request limits and reduce latency.
-- Category matching: model receives `[{id, label}]` and must return one of those ids or null — never invent new ids.
+### 3. Video structure (each lesson)
+- Title card (~2s): emoji icon + lesson title in French
+- 2-3 illustrated key points with animated icons + big numbers
+- Closing takeaway card (~2s): one-line tip
+
+### 4. Build
+- Scaffold `remotion/` project per skill setup (musl compositor fix, ffmpeg symlinks)
+- One parametric `MainVideo.tsx` driven by `lessonId` prop with French copy
+- 6 scene files (one per lesson) sharing layout + motion system
+- Render script renders all 6 to `public/videos/lesson-1.mp4` … `lesson-6.mp4` inside the Lovable project
+- Each MP4 ~1-3 MB
+
+### 5. Wire into the app
+- Update `lessons` array in `src/pages/Learn.tsx` to set `videoUrl: '/videos/lesson-N.mp4'` for each
+- Existing `<video controls>` element handles playback — no other UI changes needed
 
 ### Files touched
-- New: `supabase/functions/scan-receipt/index.ts`
-- Edited: `src/pages/Record.tsx`
-- Edited: `src/lib/i18n.ts` (add `scanning`, `scanFailed`, `verifyValues` strings in en/fr/ewe)
+- New: `remotion/` (source kept for re-renders / future languages)
+- New: `public/videos/lesson-1.mp4` … `lesson-6.mp4`
+- Edited: `src/pages/Learn.tsx`
+
+### Trade-offs
+- **French only** for v1. EN + Ewe = 12 more renders; better as a follow-up so we can review French quality first.
+- **Animated text + icons**, not live footage — on-brand and easy to re-render.
+- Adds ~10-15 MB to bundle. Acceptable for the learning section; can move to Cloud storage later if needed.
