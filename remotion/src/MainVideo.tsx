@@ -298,19 +298,16 @@ const OutroScene: React.FC = () => {
     <AbsoluteFill
       style={{ justifyContent: "center", alignItems: "center", textAlign: "center" }}
     >
-      <div
+      <Img
+        src={staticFile("logo.png")}
         style={{
-          fontFamily: displayFont,
-          fontWeight: 900,
-          fontSize: 140,
-          color: COLORS.gold,
-          letterSpacing: "0.05em",
+          width: 420,
+          height: 420,
+          objectFit: "contain",
           transform: `scale(${scale})`,
           opacity: op,
         }}
-      >
-        Nuse
-      </div>
+      />
       <div
         style={{
           marginTop: 24,
