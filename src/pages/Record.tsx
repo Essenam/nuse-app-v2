@@ -196,7 +196,7 @@ export default function Record() {
             <AmountKeypad amount={amount} setAmount={setAmount} />
             <div>
               <p className="text-sm font-medium text-muted-foreground mb-2">{t('category')} ({t('skipCategory')})</p>
-              <CategoryGrid items={categories} selected={category} onSelect={setCategory} />
+              <CategoryGrid items={categories} selected={category} onSelect={setCategory} onAdd={() => setAddOpen(true)} />
             </div>
             <Input placeholder={t('description')} value={description} onChange={e => setDescription(e.target.value)} className="h-12" />
             <Input type="date" value={date} onChange={e => setDate(e.target.value)} className="h-12" />
@@ -214,7 +214,7 @@ export default function Record() {
                 <div className="w-full space-y-3">
                   <Input placeholder={t('description')} value={description} onChange={e => setDescription(e.target.value)} className="h-12" />
                   <Input type="number" inputMode="numeric" placeholder={`${t('amount')} (CFA)`} value={amount} onChange={e => setAmount(e.target.value)} className="h-14 text-2xl font-bold" />
-                  <CategoryGrid items={categories} selected={category} onSelect={setCategory} />
+                  <CategoryGrid items={categories} selected={category} onSelect={setCategory} onAdd={() => setAddOpen(true)} />
                   <Input type="date" value={date} onChange={e => setDate(e.target.value)} className="h-12" />
                   <Button onClick={handleSave} className="w-full h-12 text-base font-semibold" disabled={!amount}>{t('save')}</Button>
                 </div>
@@ -233,7 +233,7 @@ export default function Record() {
               <div className="w-full space-y-3">
                 <Input type="number" inputMode="numeric" placeholder={`${t('amount')} (CFA)`} value={amount} onChange={e => setAmount(e.target.value)} className="h-14 text-2xl font-bold" />
                 <Input placeholder={t('description')} value={description} onChange={e => setDescription(e.target.value)} className="h-12" />
-                <CategoryGrid items={categories} selected={category} onSelect={setCategory} />
+                <CategoryGrid items={categories} selected={category} onSelect={setCategory} onAdd={() => setAddOpen(true)} />
                 <Input type="date" value={date} onChange={e => setDate(e.target.value)} className="h-12" />
                 <Button onClick={handleSave} className="w-full h-12 text-base font-semibold" disabled={!amount}>{t('save')}</Button>
               </div>
@@ -241,6 +241,7 @@ export default function Record() {
           </Card>
         </TabsContent>
       </Tabs>
+      <AddCategoryDialog open={addOpen} onOpenChange={setAddOpen} onAdd={handleAddCategory} />
     </div>
   );
 }
