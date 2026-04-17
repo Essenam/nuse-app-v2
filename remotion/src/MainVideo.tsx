@@ -131,7 +131,7 @@ const TitleScene: React.FC<{ title: string }> = ({ title }) => {
           marginBottom: 24,
         }}
       >
-        NUSE · LEÇON
+        Nuse · LEÇON
       </div>
       <Img
         src={staticFile("ama/ama-greet.png")}
@@ -309,7 +309,7 @@ const OutroScene: React.FC = () => {
           opacity: op,
         }}
       >
-        NUSE
+        Nuse
       </div>
       <div
         style={{
