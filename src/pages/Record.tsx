@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Mic, MicOff, Camera, Upload, Delete, Plus } from 'lucide-react';
+import { Mic, MicOff, Camera, Upload, Delete, Plus, Loader2, RotateCcw } from 'lucide-react';
 import { saveTransaction } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 import { CategoryItem } from '@/lib/categories';
@@ -14,6 +14,7 @@ import { t } from '@/lib/i18n';
 import { useLanguage } from '@/lib/LanguageContext';
 import { useToast } from '@/hooks/use-toast';
 import { useQueryClient } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
 
 function AmountKeypad({ amount, setAmount }: { amount: string; setAmount: (v: string) => void }) {
   const handleKey = (key: string) => {
@@ -97,6 +98,34 @@ function AddCategoryDialog({ open, onOpenChange, onAdd }: { open: boolean; onOpe
   );
 }
 
+// Resize image client-side and return base64 JPEG data URL
+async function fileToResizedBase64(file: File, maxDim = 1600, quality = 0.8): Promise<string> {
+  const dataUrl = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = () => reject(new Error('read_failed'));
+    reader.readAsDataURL(file);
+  });
+  const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const i = new Image();
+    i.onload = () => resolve(i);
+    i.onerror = () => reject(new Error('img_failed'));
+    i.src = dataUrl;
+  });
+  let { width, height } = img;
+  if (width > maxDim || height > maxDim) {
+    const scale = Math.min(maxDim / width, maxDim / height);
+    width = Math.round(width * scale);
+    height = Math.round(height * scale);
+  }
+  const canvas = document.createElement('canvas');
+  canvas.width = width; canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('ctx_failed');
+  ctx.drawImage(img, 0, 0, width, height);
+  return canvas.toDataURL('image/jpeg', quality);
+}
+
 export default function Record() {
   const { language } = useLanguage();
   const { user, profile } = useAuth();
@@ -108,6 +137,9 @@ export default function Record() {
   const [listening, setListening] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [catVersion, setCatVersion] = useState(0);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  const [scanning, setScanning] = useState(false);
+  const [lowConfidence, setLowConfidence] = useState(false);
   const recognitionRef = useRef<any>(null);
   const { toast } = useToast();
   const navigate = useNavigate();
@@ -125,7 +157,11 @@ export default function Record() {
     setCategory(item.id);
   };
 
-  const resetForm = () => { setAmount(''); setDescription(''); setCategory(''); setDate(new Date().toISOString().slice(0, 10)); };
+  const resetForm = () => {
+    setAmount(''); setDescription(''); setCategory('');
+    setDate(new Date().toISOString().slice(0, 10));
+    setPhotoPreview(null); setLowConfidence(false);
+  };
 
   const handleSave = async () => {
     const amt = parseFloat(amount);
@@ -170,10 +206,54 @@ export default function Record() {
 
   const stopVoice = () => { recognitionRef.current?.stop(); setListening(false); };
 
-  const handlePhoto = () => {
+  const scanReceipt = async (file: File) => {
+    setScanning(true);
+    setLowConfidence(false);
+    try {
+      const base64 = await fileToResizedBase64(file);
+      setPhotoPreview(base64);
+
+      const cats = categories.map((c) => ({ id: c.id, label: t(c.labelKey) }));
+      const { data, error } = await supabase.functions.invoke('scan-receipt', {
+        body: { imageBase64: base64, type, categories: cats, language },
+      });
+
+      if (error) {
+        // Try to surface specific status codes from FunctionsHttpError
+        const ctx: any = (error as any).context;
+        const status = ctx?.status;
+        if (status === 429) {
+          toast({ title: t('scanRateLimited'), variant: 'destructive' });
+        } else if (status === 402) {
+          toast({ title: t('scanCreditsOut'), variant: 'destructive' });
+        } else {
+          toast({ title: t('scanFailed'), variant: 'destructive' });
+        }
+        return;
+      }
+
+      if (data?.amount) setAmount(String(Math.round(Number(data.amount))));
+      if (data?.description) setDescription(data.description);
+      if (data?.suggested_category_id) setCategory(data.suggested_category_id);
+      if (data?.confidence === 'low') setLowConfidence(true);
+
+      toast({ title: t('scanned'), duration: 2500 });
+    } catch (e) {
+      console.error('scan error', e);
+      toast({ title: t('scanFailed'), variant: 'destructive' });
+    } finally {
+      setScanning(false);
+    }
+  };
+
+  const openPicker = (useCamera: boolean) => {
     const input = document.createElement('input');
-    input.type = 'file'; input.accept = 'image/*'; input.capture = 'environment';
-    input.onchange = (e: any) => { if (e.target.files?.[0]) toast({ title: t('photoComingSoon'), duration: 3000 }); };
+    input.type = 'file'; input.accept = 'image/*';
+    if (useCamera) input.capture = 'environment';
+    input.onchange = (e: any) => {
+      const file = e.target.files?.[0];
+      if (file) scanReceipt(file);
+    };
     input.click();
   };
 
@@ -225,17 +305,40 @@ export default function Record() {
         <TabsContent value="photo">
           <Card>
             <CardContent className="pt-6 pb-6 flex flex-col items-center gap-4">
-              <div className="w-full flex gap-3">
-                <Button onClick={handlePhoto} variant="outline" className="flex-1 h-14 text-base gap-2"><Camera className="w-5 h-5" />{t('takePhoto')}</Button>
-                <Button onClick={handlePhoto} variant="outline" className="flex-1 h-14 text-base gap-2"><Upload className="w-5 h-5" />{t('uploadPhoto')}</Button>
-              </div>
-              <p className="text-sm text-muted-foreground text-center">{t('photoComingSoon')}</p>
+              {!photoPreview ? (
+                <div className="w-full flex gap-3">
+                  <Button onClick={() => openPicker(true)} variant="outline" disabled={scanning} className="flex-1 h-14 text-base gap-2">
+                    <Camera className="w-5 h-5" />{t('takePhoto')}
+                  </Button>
+                  <Button onClick={() => openPicker(false)} variant="outline" disabled={scanning} className="flex-1 h-14 text-base gap-2">
+                    <Upload className="w-5 h-5" />{t('uploadPhoto')}
+                  </Button>
+                </div>
+              ) : (
+                <div className="w-full space-y-2">
+                  <img src={photoPreview} alt="receipt" className="w-full max-h-56 object-contain rounded-xl border border-border bg-muted" />
+                  <Button onClick={() => openPicker(false)} variant="outline" disabled={scanning} className="w-full h-10 gap-2">
+                    <RotateCcw className="w-4 h-4" />{t('retake')}
+                  </Button>
+                </div>
+              )}
+
+              {scanning && (
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Loader2 className="w-4 h-4 animate-spin" />{t('scanning')}
+                </div>
+              )}
+
+              {lowConfidence && !scanning && (
+                <p className="text-xs text-destructive text-center">{t('verifyValues')}</p>
+              )}
+
               <div className="w-full space-y-3">
-                <Input type="number" inputMode="numeric" placeholder={`${t('amount')} (CFA)`} value={amount} onChange={e => setAmount(e.target.value)} className="h-14 text-2xl font-bold" />
-                <Input placeholder={t('description')} value={description} onChange={e => setDescription(e.target.value)} className="h-12" />
+                <Input type="number" inputMode="numeric" placeholder={`${t('amount')} (CFA)`} value={amount} onChange={e => setAmount(e.target.value)} className="h-14 text-2xl font-bold" disabled={scanning} />
+                <Input placeholder={t('description')} value={description} onChange={e => setDescription(e.target.value)} className="h-12" disabled={scanning} />
                 <CategoryGrid items={categories} selected={category} onSelect={setCategory} onAdd={() => setAddOpen(true)} />
-                <Input type="date" value={date} onChange={e => setDate(e.target.value)} className="h-12" />
-                <Button onClick={handleSave} className="w-full h-12 text-base font-semibold" disabled={!amount}>{t('save')}</Button>
+                <Input type="date" value={date} onChange={e => setDate(e.target.value)} className="h-12" disabled={scanning} />
+                <Button onClick={handleSave} className="w-full h-12 text-base font-semibold" disabled={!amount || scanning}>{t('save')}</Button>
               </div>
             </CardContent>
           </Card>
