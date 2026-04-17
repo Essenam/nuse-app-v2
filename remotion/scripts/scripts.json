@@ -40,7 +40,7 @@
     "lines": [
       { "text": "Vous voulez emprunter pour grandir votre business ? Écoutez-moi bien.", "pose": "greet" },
       { "text": "Les prêteurs veulent voir votre historique. Ils veulent savoir : est-ce que votre business gagne de l'argent ?", "pose": "think" },
-      { "text": "Avec NUSE, après quatre-vingt-dix jours de suivi régulier, vous pouvez accéder à des prêts.", "pose": "notebook" },
+      { "text": "Avec ŋusẽ, après quatre-vingt-dix jours de suivi régulier, vous pouvez accéder à des prêts.", "pose": "notebook" },
       { "text": "Plus vous suivez, plus votre dossier est solide. Soyez patiente, soyez régulière.", "pose": "celebrate" }
     ]
   },
