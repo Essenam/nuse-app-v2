@@ -1,0 +1,176 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type",
+};
+
+function generatePin(): string {
+  return String(Math.floor(1000 + Math.random() * 9000));
+}
+
+function phoneToEmail(phone: string): string {
+  const cleaned = phone.replace(/\D/g, "");
+  return `${cleaned}@nuse.local`;
+}
+
+function pinToPassword(pin: string): string {
+  return `nuse_${pin}`;
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
+    const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
+
+    // Validate JWT and resolve caller
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader) {
+      return new Response(JSON.stringify({ error: "Missing auth" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const userClient = createClient(SUPABASE_URL, ANON_KEY, {
+      global: { headers: { Authorization: authHeader } },
+    });
+
+    const { data: userData, error: userErr } = await userClient.auth.getUser();
+    if (userErr || !userData.user) {
+      return new Response(JSON.stringify({ error: "Invalid session" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const admin = createClient(SUPABASE_URL, SERVICE_KEY);
+
+    // Confirm caller is admin
+    const { data: isAdmin } = await admin.rpc("has_role", {
+      _user_id: userData.user.id,
+      _role: "admin",
+    });
+    const { data: isSuper } = await admin.rpc("has_role", {
+      _user_id: userData.user.id,
+      _role: "super_admin",
+    });
+    if (!isAdmin && !isSuper) {
+      return new Response(JSON.stringify({ error: "Forbidden" }), {
+        status: 403,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const body = await req.json();
+    const action = body.action as "create" | "reset";
+
+    if (action === "create") {
+      const name = String(body.name ?? "").trim();
+      const phone = String(body.phone ?? "").trim();
+      const cleaned = phone.replace(/\D/g, "");
+
+      if (!name) {
+        return new Response(JSON.stringify({ error: "Name required" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      if (cleaned.length < 8 || cleaned.length > 15) {
+        return new Response(
+          JSON.stringify({ error: "Phone must be 8–15 digits" }),
+          {
+            status: 400,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          },
+        );
+      }
+
+      const pin = generatePin();
+      const email = phoneToEmail(cleaned);
+      const password = pinToPassword(pin);
+
+      const { data: created, error: createErr } =
+        await admin.auth.admin.createUser({
+          email,
+          password,
+          email_confirm: true,
+          user_metadata: {
+            name,
+            phone: cleaned,
+            must_change_pin: true,
+            initial_pin: pin,
+          },
+        });
+      if (createErr) {
+        const msg = createErr.message?.toLowerCase().includes("already")
+          ? "A user with this phone already exists"
+          : createErr.message;
+        return new Response(JSON.stringify({ error: msg }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      return new Response(
+        JSON.stringify({ ok: true, pin, user_id: created.user?.id }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
+
+    if (action === "reset") {
+      const targetUserId = String(body.user_id ?? "");
+      if (!targetUserId) {
+        return new Response(JSON.stringify({ error: "user_id required" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      const pin = generatePin();
+      const password = pinToPassword(pin);
+
+      const { error: updErr } = await admin.auth.admin.updateUserById(
+        targetUserId,
+        { password },
+      );
+      if (updErr) {
+        return new Response(JSON.stringify({ error: updErr.message }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      const { error: profErr } = await admin
+        .from("profiles")
+        .update({ must_change_pin: true, initial_pin: pin })
+        .eq("id", targetUserId);
+      if (profErr) {
+        return new Response(JSON.stringify({ error: profErr.message }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      return new Response(JSON.stringify({ ok: true, pin }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    return new Response(JSON.stringify({ error: "Unknown action" }), {
+      status: 400,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  } catch (e) {
+    return new Response(JSON.stringify({ error: String(e) }), {
+      status: 500,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+});
