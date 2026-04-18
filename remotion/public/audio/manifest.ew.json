@@ -1,11 +1,11 @@
 {
   "lesson-1": {
-    "title": "Nukatae nèle gakpɔkpɔ ŋu ɖoɖo ŋuti?",
+    "title": "Nuse · Lesson 1",
     "lines": [
-      { "pose": "greet", "text": "Lesson 1 line 1 (Ewe)", "file": "audio/ew/lesson-1/line-0.mp3", "duration": 8.064014 },
-      { "pose": "notebook", "text": "Lesson 1 line 2 (Ewe)", "file": "audio/ew/lesson-1/line-1.mp3", "duration": 8.490862 },
-      { "pose": "think", "text": "Lesson 1 line 3 (Ewe)", "file": "audio/ew/lesson-1/line-2.mp3", "duration": 5.674671 },
-      { "pose": "celebrate", "text": "Lesson 1 line 4 (Ewe)", "file": "audio/ew/lesson-1/line-3.mp3", "duration": 9.215986 }
+      { "pose": "greet", "text": "", "file": "audio/ew/lesson-1/line-0.mp3", "duration": 8.064014 },
+      { "pose": "notebook", "text": "", "file": "audio/ew/lesson-1/line-1.mp3", "duration": 8.490862 },
+      { "pose": "think", "text": "", "file": "audio/ew/lesson-1/line-2.mp3", "duration": 5.674671 },
+      { "pose": "celebrate", "text": "", "file": "audio/ew/lesson-1/line-3.mp3", "duration": 9.215986 }
     ]
   }
 }
