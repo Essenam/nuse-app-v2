@@ -625,6 +625,8 @@ export default function Record() {
   const [openSheet, setOpenSheet] = useState<TxType | null>(null);
   const [addOpenIncome, setAddOpenIncome] = useState(false);
   const [addOpenExpense, setAddOpenExpense] = useState(false);
+  const [addOpenArticle, setAddOpenArticle] = useState(false);
+  const [selectedArticle, setSelectedArticle] = useState<CategoryItem | null>(null);
   const [catVersion, setCatVersion] = useState(0);
 
   const incomeCats = useMemo(
