@@ -1,4 +1,4 @@
-import { Home, PenSquare, GraduationCap, User, Shield } from 'lucide-react';
+import { Home, PenSquare, Wallet, GraduationCap, User, Shield } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { t } from '@/lib/i18n';
 import { useLanguage } from '@/lib/LanguageContext';
@@ -13,6 +13,7 @@ export default function BottomNav() {
   const tabs = [
     { path: '/', icon: Home, label: 'home' },
     { path: '/record', icon: PenSquare, label: 'record' },
+    { path: '/loans', icon: Wallet, label: 'loans' },
     { path: '/learn', icon: GraduationCap, label: 'learn' },
     { path: '/you', icon: User, label: 'you' },
     ...(isAdmin ? [{ path: '/admin', icon: Shield, label: 'admin' }] : []),

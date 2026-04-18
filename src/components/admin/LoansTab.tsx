@@ -6,10 +6,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getAllApplications, updateApplicationStatus } from '@/lib/loansApi';
 import { statusColor, type LoanStatus } from '@/lib/loans';
-import { useToast } from '@/hooks/use-toast';
 import { Phone, MessageCircle } from 'lucide-react';
 import { openWhatsApp } from '@/lib/whatsapp';
-import { t } from '@/lib/i18n';
 
 const STATUSES: LoanStatus[] = ['pending', 'approved', 'rejected', 'active', 'completed', 'defaulted'];
 

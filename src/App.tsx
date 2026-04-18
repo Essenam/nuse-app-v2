@@ -19,6 +19,10 @@ import History from '@/pages/History';
 import Learn from '@/pages/Learn';
 import You from '@/pages/You';
 import Admin from '@/pages/Admin';
+import Loans from '@/pages/Loans';
+import LoanCalculator from '@/pages/LoanCalculator';
+import LoanApply from '@/pages/LoanApply';
+import LoanDetail from '@/pages/LoanDetail';
 import NotFound from '@/pages/NotFound';
 
 // Persisted React Query cache so the app loads with last-known data when offline.
@@ -92,6 +96,10 @@ function AppRoutes() {
         <Route path="/history" element={<History />} />
         <Route path="/learn" element={<Learn />} />
         <Route path="/you" element={<You />} />
+        <Route path="/loans" element={<Loans />} />
+        <Route path="/loans/calculator" element={<LoanCalculator />} />
+        <Route path="/loans/apply/:lenderId" element={<LoanApply />} />
+        <Route path="/loans/applications/:id" element={<LoanDetail />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
       <BottomNav />

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -7,7 +7,7 @@ import { ArrowLeft, CheckCircle2, Clock, AlertTriangle } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { getPayments, markPaymentPaid, withdrawApplication, requestDeferment, createSchedule } from '@/lib/loansApi';
-import { buildSchedule, statusColor, type LoanApplication } from '@/lib/loans';
+import { buildSchedule, statusColor, type LoanStatus } from '@/lib/loans';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
 import { t } from '@/lib/i18n';
@@ -125,7 +125,7 @@ export default function LoanDetail() {
         <Button variant="ghost" size="icon" onClick={() => navigate(-1)}><ArrowLeft className="w-4 h-4" /></Button>
         <div className="flex-1 min-w-0">
           <h1 className="font-bold text-lg truncate">{lender?.name}</h1>
-          <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${statusColor(app.status)}`}>
+          <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${statusColor(app.status as LoanStatus)}`}>
             {t(`loanStatus_${app.status}`)}
           </span>
         </div>
