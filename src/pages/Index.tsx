@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { TrendingUp, TrendingDown, Wallet, CalendarDays, Plus } from 'lucide-react';
+import { TrendingUp, TrendingDown, Wallet, CalendarDays, Plus, ChevronRight } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip } from 'recharts';
 import { useAuth } from '@/hooks/useAuth';
 import { getTransactions, getLessonProgress } from '@/lib/api';
@@ -110,12 +110,48 @@ export default function Index() {
         </CardContent>
       </Card>
 
-      <Card className="mb-6 border-primary/30 bg-accent/50">
+      <Card className="mb-4 border-primary/30 bg-accent/50">
         <CardContent className="pt-4 pb-4">
           <h3 className="text-sm font-semibold text-primary mb-1">{t('milestone')}</h3>
           <p className="text-sm">{milestoneMsg}</p>
         </CardContent>
       </Card>
+
+      {transactions.length > 0 && (
+        <Card className="mb-6">
+          <CardContent className="pt-4 pb-2">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-sm font-semibold text-muted-foreground">{t('recentTransactions')}</h3>
+              <button
+                onClick={() => navigate('/history')}
+                className="text-xs font-medium text-primary inline-flex items-center gap-0.5 min-h-[32px]"
+              >
+                {t('seeAll')} <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+            <div className="divide-y divide-border -mx-1">
+              {transactions.slice(0, 5).map(tx => (
+                <button
+                  key={tx.id}
+                  onClick={() => navigate('/history')}
+                  className="w-full flex items-center gap-3 py-2.5 px-1 hover:bg-accent/30 rounded transition-colors text-left"
+                >
+                  <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${tx.type === 'income' ? 'bg-success/10' : 'bg-destructive/10'}`}>
+                    {tx.type === 'income' ? <TrendingUp className="w-4 h-4 text-success" /> : <TrendingDown className="w-4 h-4 text-destructive" />}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium text-sm truncate">{tx.description || t(tx.category || 'other')}</p>
+                    <p className="text-xs text-muted-foreground">{new Date(tx.date).toLocaleDateString()} · {t(tx.category || 'other')}</p>
+                  </div>
+                  <span className={`font-bold text-sm whitespace-nowrap ${tx.type === 'income' ? 'text-success' : 'text-destructive'}`}>
+                    {tx.type === 'income' ? '+' : '-'}{Number(tx.amount).toLocaleString()}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       <Button onClick={() => navigate('/record')} className="w-full h-14 text-lg font-semibold gap-2" size="lg">
         <Plus className="w-5 h-5" />
