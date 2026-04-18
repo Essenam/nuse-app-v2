@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent } from '@/components/ui/card';
 import {
   Dialog,
@@ -23,6 +24,7 @@ import {
   ChevronRight,
   CalendarDays,
   ArrowLeft,
+  Check,
 } from 'lucide-react';
 import { saveTransaction, getTransactions } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
@@ -32,6 +34,7 @@ import { t } from '@/lib/i18n';
 import { useLanguage } from '@/lib/LanguageContext';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
+import { getHelpImproveEwe } from '@/lib/voiceSettings';
 
 type InputMethod = 'manual' | 'voice' | 'photo';
 type TxType = 'income' | 'expense';
@@ -255,11 +258,16 @@ function EntrySheet({
   const [amount, setAmount] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState('');
-  const [listening, setListening] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const [transcribing, setTranscribing] = useState(false);
+  const [transcript, setTranscript] = useState('');
+  const [origTranscript, setOrigTranscript] = useState('');
   const [scanning, setScanning] = useState(false);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [lowConfidence, setLowConfidence] = useState(false);
-  const recognitionRef = useRef<any>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<BlobPart[]>([]);
+  const recordedBlobRef = useRef<Blob | null>(null);
 
   const isIncome = txType === 'income';
   const title = isIncome ? t('mesVentes') : t('mesDepenses');
@@ -271,6 +279,9 @@ function EntrySheet({
     setCategory('');
     setPhotoPreview(null);
     setLowConfidence(false);
+    setTranscript('');
+    setOrigTranscript('');
+    recordedBlobRef.current = null;
   };
 
   const handleSave = async () => {
@@ -290,35 +301,118 @@ function EntrySheet({
     onClose();
   };
 
-  const startVoice = () => {
-    const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    if (!SR) {
+  const buildKeywords = (): string => {
+    // Bias Scribe with category labels in the user's language — these are
+    // exactly the words we expect them to say (banana, manioc, transport...).
+    const labels = categories.map((c) => t(c.labelKey));
+    // Add CFA + numerals — common in any transaction utterance.
+    return [...labels, 'CFA', 'francs'].filter(Boolean).join(',');
+  };
+
+  const startVoice = async () => {
+    if (typeof MediaRecorder === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
       toast({ title: t('voiceNotSupported'), variant: 'destructive' });
       return;
     }
-    const recognition = new SR();
-    recognition.continuous = false;
-    recognition.interimResults = false;
-    const langMap: Record<string, string> = { en: 'en-US', fr: 'fr-FR', ewe: 'en-GH' };
-    recognition.lang = langMap[language] || 'en-US';
-    recognition.onresult = (event: any) => {
-      const transcript = event.results[0][0].transcript;
-      setDescription((prev) => (prev ? `${prev} ${transcript}` : transcript));
-      const numbers = transcript.match(/\d+/g);
-      if (numbers && !amount) setAmount(numbers[0]);
-      setListening(false);
-    };
-    recognition.onerror = () => setListening(false);
-    recognition.onend = () => setListening(false);
-    recognitionRef.current = recognition;
-    recognition.start();
-    setListening(true);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      audioChunksRef.current = [];
+      const mime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+        ? 'audio/webm;codecs=opus'
+        : MediaRecorder.isTypeSupported('audio/webm')
+        ? 'audio/webm'
+        : '';
+      const mr = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+      mr.ondataavailable = (e) => {
+        if (e.data.size > 0) audioChunksRef.current.push(e.data);
+      };
+      mr.onstop = async () => {
+        stream.getTracks().forEach((tr) => tr.stop());
+        const blob = new Blob(audioChunksRef.current, { type: mr.mimeType || 'audio/webm' });
+        recordedBlobRef.current = blob;
+        await transcribeBlob(blob);
+      };
+      mediaRecorderRef.current = mr;
+      mr.start();
+      setRecording(true);
+    } catch (err) {
+      console.error('mic error', err);
+      toast({ title: t('micPermissionDenied'), variant: 'destructive' });
+    }
   };
 
   const stopVoice = () => {
-    recognitionRef.current?.stop();
-    setListening(false);
+    const mr = mediaRecorderRef.current;
+    if (mr && mr.state !== 'inactive') mr.stop();
+    setRecording(false);
   };
+
+  const transcribeBlob = async (blob: Blob) => {
+    setTranscribing(true);
+    try {
+      const form = new FormData();
+      form.append('file', blob, 'voice.webm');
+      form.append('language', language);
+      form.append('keywords', buildKeywords());
+      const { data, error } = await supabase.functions.invoke('transcribe-voice', { body: form });
+      if (error) {
+        console.error('transcribe error', error);
+        toast({ title: t('transcribeFailed'), variant: 'destructive' });
+        return;
+      }
+      const text: string = data?.text ?? '';
+      setOrigTranscript(text);
+      setTranscript(text);
+      // Parse numbers → amount
+      const numbers = text.replace(/[\s\u00A0]/g, '').match(/\d+/g);
+      if (numbers && !amount) setAmount(numbers[0]);
+    } catch (e) {
+      console.error('transcribe fatal', e);
+      toast({ title: t('transcribeFailed'), variant: 'destructive' });
+    } finally {
+      setTranscribing(false);
+    }
+  };
+
+  const confirmTranscript = async () => {
+    const corrected = transcript.trim();
+    setDescription((prev) => (prev ? `${prev} ${corrected}` : corrected));
+
+    // If user edited and opted in to share corrections, persist for future training.
+    const blob = recordedBlobRef.current;
+    if (
+      user &&
+      corrected &&
+      corrected !== origTranscript.trim() &&
+      blob &&
+      getHelpImproveEwe(user.id)
+    ) {
+      try {
+        const path = `${user.id}/${Date.now()}.webm`;
+        const up = await supabase.storage.from('voice-corrections').upload(path, blob, {
+          contentType: blob.type || 'audio/webm',
+          upsert: false,
+        });
+        if (!up.error) {
+          await supabase.from('voice_corrections').insert({
+            user_id: user.id,
+            language,
+            original_transcript: origTranscript,
+            corrected_transcript: corrected,
+            audio_path: path,
+          });
+          toast({ title: t('correctionThanks'), duration: 2500 });
+        }
+      } catch (e) {
+        console.warn('save correction failed', e);
+      }
+    }
+
+    setTranscript('');
+    setOrigTranscript('');
+    recordedBlobRef.current = null;
+  };
+
 
   const scanReceipt = async (file: File) => {
     setScanning(true);
@@ -395,18 +489,47 @@ function EntrySheet({
           {method === 'voice' && (
             <div className="flex flex-col items-center gap-3 py-2">
               <button
-                onClick={listening ? stopVoice : startVoice}
-                className={`w-16 h-16 rounded-full flex items-center justify-center transition-all ${
-                  listening
+                onClick={recording ? stopVoice : startVoice}
+                disabled={transcribing}
+                className={`w-16 h-16 rounded-full flex items-center justify-center transition-all disabled:opacity-50 ${
+                  recording
                     ? 'bg-destructive text-destructive-foreground animate-pulse'
                     : 'bg-primary text-primary-foreground'
                 }`}
               >
-                {listening ? <MicOff className="w-7 h-7" /> : <Mic className="w-7 h-7" />}
+                {recording ? <MicOff className="w-7 h-7" /> : <Mic className="w-7 h-7" />}
               </button>
               <p className="text-xs text-muted-foreground">
-                {listening ? t('listening') : t('tapToRecord')}
+                {transcribing
+                  ? t('transcribing')
+                  : recording
+                  ? t('listening')
+                  : t('tapToRecord')}
               </p>
+              {transcribing && <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />}
+
+              {(transcript || origTranscript) && !transcribing && (
+                <div className="w-full space-y-2">
+                  <p className="text-xs font-medium text-muted-foreground">
+                    {t('transcriptHeading')}
+                  </p>
+                  <Textarea
+                    value={transcript}
+                    onChange={(e) => setTranscript(e.target.value)}
+                    placeholder={t('editTranscript')}
+                    className="min-h-[72px] text-sm"
+                  />
+                  <Button
+                    onClick={confirmTranscript}
+                    variant="outline"
+                    className="w-full h-10 gap-2"
+                  >
+                    <Check className="w-4 h-4" />
+                    {t('confirmTranscript')}
+                  </Button>
+                </div>
+              )}
+
               <Input
                 type="number"
                 inputMode="numeric"

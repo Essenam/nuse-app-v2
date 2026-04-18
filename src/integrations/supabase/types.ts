@@ -173,6 +173,36 @@ export type Database = {
         }
         Relationships: []
       }
+      voice_corrections: {
+        Row: {
+          audio_path: string | null
+          corrected_transcript: string
+          created_at: string
+          id: string
+          language: string
+          original_transcript: string
+          user_id: string
+        }
+        Insert: {
+          audio_path?: string | null
+          corrected_transcript: string
+          created_at?: string
+          id?: string
+          language: string
+          original_transcript?: string
+          user_id: string
+        }
+        Update: {
+          audio_path?: string | null
+          corrected_transcript?: string
+          created_at?: string
+          id?: string
+          language?: string
+          original_transcript?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
