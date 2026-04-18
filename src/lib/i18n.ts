@@ -301,9 +301,11 @@ const translations: Record<string, Record<string, string>> = {
     noTransactions: 'Aucune transaction. Commencez à enregistrer !',
     offline: 'Vous êtes hors ligne',
     syncing: 'Synchronisation...',
+    pendingSync: 'en attente',
     history: 'Historique',
     recentTransactions: 'Transactions récentes',
     seeAll: 'Tout voir',
+    pendingTx: 'Sync en attente',
     // Categories & onboarding
     vegetables_fruits: 'Légumes & Fruits',
     fabric: 'Tissu / Pagne',
@@ -542,9 +544,11 @@ const translations: Record<string, Record<string, string>> = {
     noTransactions: 'Transaction aɖeke meli o. Dze egɔme!',
     offline: 'Mele internet dzi o',
     syncing: 'Ɖo ɖiɖi...',
+    pendingSync: 'le lalã',
     history: 'Xoxo',
     recentTransactions: 'Ga ŋlɔ yeyetɔwo',
     seeAll: 'Kpɔ wo katã',
+    pendingTx: 'Ele lalã',
     // Categories & onboarding
     vegetables_fruits: 'Legume kple Fututu',
     fabric: 'Avo / Kente',
