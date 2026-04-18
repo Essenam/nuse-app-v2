@@ -221,62 +221,66 @@ const LineScene: React.FC<{
     { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
   );
 
+  const hasText = text.trim().length > 0;
+
   return (
     <AbsoluteFill style={{ opacity: exit }}>
       <Audio src={staticFile(audioFile)} />
 
-      <div
-        style={{
-          position: "absolute",
-          top: 180,
-          left: 60,
-          right: 60,
-          display: "flex",
-          justifyContent: "center",
-          transform: `scale(${bubbleScale})`,
-          opacity: bubbleOp,
-          transformOrigin: "center bottom",
-        }}
-      >
+      {hasText && (
         <div
           style={{
-            background: COLORS.white,
-            borderRadius: 48,
-            padding: "56px 56px",
-            maxWidth: 920,
-            boxShadow: "0 24px 60px rgba(61, 40, 23, 0.18)",
-            border: `3px solid ${COLORS.gold}`,
-            position: "relative",
+            position: "absolute",
+            top: 180,
+            left: 60,
+            right: 60,
+            display: "flex",
+            justifyContent: "center",
+            transform: `scale(${bubbleScale})`,
+            opacity: bubbleOp,
+            transformOrigin: "center bottom",
           }}
         >
           <div
             style={{
-              fontFamily: displayFont,
-              fontWeight: 700,
-              fontSize: 56,
-              lineHeight: 1.25,
-              color: COLORS.brown,
-              textAlign: "center",
-              letterSpacing: "-0.01em",
+              background: COLORS.white,
+              borderRadius: 48,
+              padding: "56px 56px",
+              maxWidth: 920,
+              boxShadow: "0 24px 60px rgba(61, 40, 23, 0.18)",
+              border: `3px solid ${COLORS.gold}`,
+              position: "relative",
             }}
           >
-            {text}
+            <div
+              style={{
+                fontFamily: displayFont,
+                fontWeight: 700,
+                fontSize: 56,
+                lineHeight: 1.25,
+                color: COLORS.brown,
+                textAlign: "center",
+                letterSpacing: "-0.01em",
+              }}
+            >
+              {text}
+            </div>
+            <div
+              style={{
+                position: "absolute",
+                bottom: -28,
+                left: "50%",
+                transform: "translateX(-50%) rotate(45deg)",
+                width: 48,
+                height: 48,
+                background: COLORS.white,
+                borderRight: `3px solid ${COLORS.gold}`,
+                borderBottom: `3px solid ${COLORS.gold}`,
+              }}
+            />
           </div>
-          <div
-            style={{
-              position: "absolute",
-              bottom: -28,
-              left: "50%",
-              transform: "translateX(-50%) rotate(45deg)",
-              width: 48,
-              height: 48,
-              background: COLORS.white,
-              borderRight: `3px solid ${COLORS.gold}`,
-              borderBottom: `3px solid ${COLORS.gold}`,
-            }}
-          />
         </div>
-      </div>
+      )}
 
       <div
         style={{
