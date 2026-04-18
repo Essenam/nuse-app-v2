@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent } from '@/components/ui/card';
 import {
   Dialog,
@@ -23,6 +24,7 @@ import {
   ChevronRight,
   CalendarDays,
   ArrowLeft,
+  Check,
 } from 'lucide-react';
 import { saveTransaction, getTransactions } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
@@ -32,6 +34,7 @@ import { t } from '@/lib/i18n';
 import { useLanguage } from '@/lib/LanguageContext';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
+import { getHelpImproveEwe } from '@/lib/voiceSettings';
 
 type InputMethod = 'manual' | 'voice' | 'photo';
 type TxType = 'income' | 'expense';
