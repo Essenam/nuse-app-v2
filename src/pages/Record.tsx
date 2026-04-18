@@ -489,18 +489,47 @@ function EntrySheet({
           {method === 'voice' && (
             <div className="flex flex-col items-center gap-3 py-2">
               <button
-                onClick={listening ? stopVoice : startVoice}
-                className={`w-16 h-16 rounded-full flex items-center justify-center transition-all ${
-                  listening
+                onClick={recording ? stopVoice : startVoice}
+                disabled={transcribing}
+                className={`w-16 h-16 rounded-full flex items-center justify-center transition-all disabled:opacity-50 ${
+                  recording
                     ? 'bg-destructive text-destructive-foreground animate-pulse'
                     : 'bg-primary text-primary-foreground'
                 }`}
               >
-                {listening ? <MicOff className="w-7 h-7" /> : <Mic className="w-7 h-7" />}
+                {recording ? <MicOff className="w-7 h-7" /> : <Mic className="w-7 h-7" />}
               </button>
               <p className="text-xs text-muted-foreground">
-                {listening ? t('listening') : t('tapToRecord')}
+                {transcribing
+                  ? t('transcribing')
+                  : recording
+                  ? t('listening')
+                  : t('tapToRecord')}
               </p>
+              {transcribing && <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />}
+
+              {(transcript || origTranscript) && !transcribing && (
+                <div className="w-full space-y-2">
+                  <p className="text-xs font-medium text-muted-foreground">
+                    {t('transcriptHeading')}
+                  </p>
+                  <Textarea
+                    value={transcript}
+                    onChange={(e) => setTranscript(e.target.value)}
+                    placeholder={t('editTranscript')}
+                    className="min-h-[72px] text-sm"
+                  />
+                  <Button
+                    onClick={confirmTranscript}
+                    variant="outline"
+                    className="w-full h-10 gap-2"
+                  >
+                    <Check className="w-4 h-4" />
+                    {t('confirmTranscript')}
+                  </Button>
+                </div>
+              )}
+
               <Input
                 type="number"
                 inputMode="numeric"
