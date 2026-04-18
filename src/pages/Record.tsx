@@ -823,6 +823,17 @@ export default function Record() {
         onOpenChange={setAddOpenExpense}
         onAdd={handleAddCategory('expense')}
       />
+      <AddCategoryDialog
+        open={addOpenArticle}
+        onOpenChange={setAddOpenArticle}
+        onAdd={handleAddCategory('income')}
+      />
+
+      <ArticleAmountSheet
+        article={selectedArticle}
+        date={date}
+        onClose={() => setSelectedArticle(null)}
+      />
     </div>
   );
 }
