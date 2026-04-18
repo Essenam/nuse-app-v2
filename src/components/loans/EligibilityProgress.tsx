@@ -1,17 +1,22 @@
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Calculator, BookOpen, PenSquare, Sparkles, Lock } from 'lucide-react';
+import { Calculator, PenSquare, Sparkles, Lock, MessageCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import { t } from '@/lib/i18n';
 import CircularProgress from './CircularProgress';
 import LockedLenderPreview from './LockedLenderPreview';
 import { getLenders } from '@/lib/loansApi';
+import { getSetting, SETTING_ADMIN_WHATSAPP } from '@/lib/appSettings';
+import { openWhatsApp } from '@/lib/whatsapp';
+import { useAuth } from '@/hooks/useAuth';
 import type { NuseScoreResult } from '@/lib/nuseScore';
 import { tierColor } from '@/lib/nuseScore';
 
 export default function EligibilityProgress({ score }: { score: NuseScoreResult }) {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const daysTracked = score.daysTracked;
   const daysRemaining = Math.max(0, 90 - daysTracked);
   const pct = Math.min(100, (daysTracked / 90) * 100);
@@ -20,6 +25,23 @@ export default function EligibilityProgress({ score }: { score: NuseScoreResult 
     queryKey: ['lenders'],
     queryFn: getLenders,
   });
+
+  const { data: adminWhatsApp } = useQuery({
+    queryKey: ['admin-whatsapp'],
+    queryFn: () => getSetting(SETTING_ADMIN_WHATSAPP),
+  });
+
+  const handleContactAdmin = () => {
+    if (!adminWhatsApp) {
+      toast.error(t('contactUnavailable'));
+      return;
+    }
+    const userName = user?.user_metadata?.name || '';
+    const msg = t('contactAdminMessage')
+      .replace('{name}', userName)
+      .replace('{days}', String(daysTracked));
+    openWhatsApp(adminWhatsApp, msg);
+  };
 
   return (
     <div className="space-y-4 animate-fade-in">
