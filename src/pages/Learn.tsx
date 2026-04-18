@@ -56,7 +56,7 @@ export default function Learn() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [activeLesson, setActiveLesson] = useState<Lesson | null>(null);
-  const [videoLang, setVideoLang] = useState<'fr' | 'ew'>('fr');
+  const [videoLang, setVideoLang] = useState<'fr' | 'ew' | 'en'>('fr');
   const [quizMode, setQuizMode] = useState(false);
   const [quizIndex, setQuizIndex] = useState(0);
   const [quizScore, setQuizScore] = useState(0);
@@ -136,9 +136,9 @@ export default function Learn() {
   if (activeLesson) {
     const baseUrl = activeLesson.videoUrl;
     const videoSrc = baseUrl
-      ? videoLang === 'ew'
-        ? baseUrl.replace(/\.mp4$/, '-ew.mp4')
-        : baseUrl
+      ? videoLang === 'fr'
+        ? baseUrl
+        : baseUrl.replace(/\.mp4$/, `-${videoLang}.mp4`)
       : undefined;
     return (
       <div className="pb-20 px-4 pt-4 max-w-lg mx-auto">
@@ -147,18 +147,18 @@ export default function Learn() {
         <p className="text-muted-foreground mb-4">{t(activeLesson.descKey)}</p>
 
         <div className="inline-flex rounded-lg border border-border p-1 mb-3 bg-muted/40">
-          {(['fr', 'ew'] as const).map((lang) => (
+          {(['fr', 'ew', 'en'] as const).map((lang) => (
             <button
               key={lang}
               onClick={() => setVideoLang(lang)}
               className={cn(
-                'px-4 h-9 rounded-md text-sm font-medium transition-colors min-w-[64px]',
+                'px-4 h-9 rounded-md text-sm font-medium transition-colors min-w-[56px]',
                 videoLang === lang
                   ? 'bg-primary text-primary-foreground'
                   : 'text-muted-foreground hover:text-foreground'
               )}
             >
-              {lang === 'fr' ? 'FR' : 'EW'}
+              {lang.toUpperCase()}
             </button>
           ))}
         </div>

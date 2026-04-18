@@ -1,23 +1,40 @@
 import { Composition } from "remotion";
 import { MainVideo, lessonSchema, getLessonDurationFrames } from "./MainVideo";
-import manifest from "../public/audio/manifest.json";
+import manifestFr from "../public/audio/manifest.json";
+import manifestEn from "../public/audio/manifest.en.json";
 
 const FPS = 30;
 
 export const RemotionRoot = () => {
   return (
     <>
-      {Object.keys(manifest).map((id) => (
+      {/* French (default) — composition IDs match lesson keys, e.g. "lesson-1" */}
+      {Object.keys(manifestFr).map((id) => (
         <Composition
           key={id}
           id={id}
           component={MainVideo}
-          durationInFrames={getLessonDurationFrames(id)}
+          durationInFrames={getLessonDurationFrames(id, "fr")}
           fps={FPS}
           width={1080}
           height={1920}
           schema={lessonSchema}
-          defaultProps={{ lessonId: id }}
+          defaultProps={{ lessonId: id, lang: "fr" as const }}
+        />
+      ))}
+
+      {/* English — composition IDs are suffixed, e.g. "lesson-1-en" */}
+      {Object.keys(manifestEn).map((id) => (
+        <Composition
+          key={`${id}-en`}
+          id={`${id}-en`}
+          component={MainVideo}
+          durationInFrames={getLessonDurationFrames(id, "en")}
+          fps={FPS}
+          width={1080}
+          height={1920}
+          schema={lessonSchema}
+          defaultProps={{ lessonId: id, lang: "en" as const }}
         />
       ))}
     </>

@@ -1,13 +1,30 @@
-// Generate French voiceovers via the tts-elevenlabs edge function.
-// Output: remotion/public/audio/<lesson>/line-N.mp3 + manifest.json with durations.
+// Generate voiceovers via the tts-elevenlabs edge function.
+// Usage:
+//   node tts.mjs            -> French (default), reads scripts.json, writes audio/<lesson>/...
+//   node tts.mjs --lang en  -> English, reads scripts.en.json, writes audio/en/<lesson>/...
+// Output: <audioDir>/<lesson>/line-N.mp3 + manifest[.<lang>].json with durations.
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import { spawnSync } from "child_process";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const SCRIPTS = JSON.parse(fs.readFileSync(path.join(__dirname, "scripts.json"), "utf8"));
-const OUT_ROOT = path.resolve(__dirname, "../public/audio");
+
+// Parse --lang arg
+const langIdx = process.argv.indexOf("--lang");
+const LANG = langIdx >= 0 ? process.argv[langIdx + 1] : "fr";
+
+const scriptsFile = LANG === "fr" ? "scripts.json" : `scripts.${LANG}.json`;
+const SCRIPTS = JSON.parse(fs.readFileSync(path.join(__dirname, scriptsFile), "utf8"));
+
+// FR keeps the original layout (audio/lesson-N/...); other langs go under audio/<lang>/lesson-N/...
+const AUDIO_ROOT = path.resolve(__dirname, "../public/audio");
+const OUT_ROOT = LANG === "fr" ? AUDIO_ROOT : path.join(AUDIO_ROOT, LANG);
+const FILE_PREFIX = LANG === "fr" ? "audio" : `audio/${LANG}`;
+const MANIFEST_PATH = LANG === "fr"
+  ? path.join(AUDIO_ROOT, "manifest.json")
+  : path.join(AUDIO_ROOT, `manifest.${LANG}.json`);
+
 fs.mkdirSync(OUT_ROOT, { recursive: true });
 
 const TTS_URL = "https://pvnbhyjzfpkqupohftgn.supabase.co/functions/v1/tts-elevenlabs";
@@ -34,6 +51,10 @@ async function tts(text, outPath) {
   fs.writeFileSync(outPath, buf);
 }
 
+console.log(`Generating audio for lang="${LANG}" from ${scriptsFile}`);
+console.log(`Output: ${OUT_ROOT}`);
+console.log(`Manifest: ${MANIFEST_PATH}\n`);
+
 const manifest = {};
 for (const [lessonId, lesson] of Object.entries(SCRIPTS)) {
   const dir = path.join(OUT_ROOT, lessonId);
@@ -45,10 +66,10 @@ for (const [lessonId, lesson] of Object.entries(SCRIPTS)) {
     console.log(`[${lessonId}] line ${i}: "${line.text.slice(0, 50)}..."`);
     await tts(line.text, file);
     const dur = probeDuration(file);
-    entries.push({ pose: line.pose, text: line.text, file: `audio/${lessonId}/line-${i}.mp3`, duration: dur });
+    entries.push({ pose: line.pose, text: line.text, file: `${FILE_PREFIX}/${lessonId}/line-${i}.mp3`, duration: dur });
     console.log(`  -> ${dur.toFixed(2)}s`);
   }
   manifest[lessonId] = { title: lesson.title, lines: entries };
 }
-fs.writeFileSync(path.join(OUT_ROOT, "manifest.json"), JSON.stringify(manifest, null, 2));
-console.log("\nDone. Manifest written.");
+fs.writeFileSync(MANIFEST_PATH, JSON.stringify(manifest, null, 2));
+console.log(`\nDone. Manifest written to ${MANIFEST_PATH}`);
