@@ -425,6 +425,8 @@ const translations: Record<string, Record<string, string>> = {
     editCategory: 'Modifier catégorie',
     deleteCategory: 'Supprimer catégorie',
     startQuiz: 'Commencer le quiz',
+    listen: 'Écouter',
+    choose: 'Choisir',
     completed: 'terminé(s)',
     perfect: 'Parfait !',
     wellDone: 'Bien joué !',
