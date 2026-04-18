@@ -105,6 +105,15 @@ export default function Learn() {
     }
   }, [quizDone, activeLesson, quizScore]);
 
+  // Auto-play question audio whenever a new quiz question is shown.
+  useEffect(() => {
+    if (activeLesson && quizMode && !quizDone) {
+      const q = activeLesson.quiz[quizIndex];
+      playQuizAudio(audioLang, q.questionKey, t(q.questionKey));
+    }
+    return () => stopQuizAudio();
+  }, [activeLesson, quizMode, quizIndex, quizDone, audioLang]);
+
   if (activeLesson && quizDone) {
     const total = activeLesson.quiz.length;
     const isPerfect = quizScore === total;
