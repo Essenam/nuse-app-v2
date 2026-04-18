@@ -50,7 +50,7 @@ export default function Loans() {
       </div>
 
       {!eligible ? (
-        <EligibilityProgress daysTracked={score.daysTracked} />
+        <EligibilityProgress score={score} />
       ) : (
         <>
           <NuseScoreCard result={score} />
