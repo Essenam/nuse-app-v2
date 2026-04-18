@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
-import { PlayCircle, CheckCircle2, ArrowLeft } from 'lucide-react';
+import { PlayCircle, CheckCircle2, ArrowLeft, Volume2 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { cn } from '@/lib/utils';
 import { getLessonProgress, saveLessonProgress } from '@/lib/api';
@@ -10,6 +10,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { t } from '@/lib/i18n';
 import { useLanguage } from '@/lib/LanguageContext';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { playQuizAudio, stopQuizAudio } from '@/lib/quizAudio';
 
 interface Lesson {
   id: string;
