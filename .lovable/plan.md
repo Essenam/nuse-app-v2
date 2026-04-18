@@ -1,56 +1,58 @@
 
-The user is asking about the **speech-to-text** (STT) functionality for **Ewe**, not the TTS for video lessons. Let me clarify and answer.
+The user wants documentation, not code changes. I have enough context across pages, auth, edge functions, schema, and roles to write a complete platform overview. I'll output it as a downloadable Markdown document so they can use it directly. This is a non-build artifact task — I'll generate the doc in `/mnt/documents/` once approved.
 
-Looking at the codebase: Voice recording lives in `Record.tsx` (Voice tab). Need to check what STT provider is used and whether Ewe is supported.
+## Plan
 
-From context: the project uses ElevenLabs for TTS. For STT, ElevenLabs Scribe (`scribe_v2`) supports 99+ languages. I should verify what's actually wired up in Nuse for the Voice tab.
+**Goal**: Produce a complete written overview of the Nuse platform — purpose, users, roles, features, data model, integrations, offline behavior, languages, and admin tooling — formatted for documentation use.
 
-## Answer
+**Deliverable**: A single Markdown file `nuse-platform-overview.md` in `/mnt/documents/`, downloadable as an artifact. Contents will cover:
 
-### Is the Ewe speech-to-text usable?
+1. **Product summary** — What Nuse is, who it's for (women entrepreneurs in West Africa), CFA currency, light-mode warm palette, PWA installable on iOS/Android with custom splash screens.
 
-**Partially — it depends on which engine you've wired up.**
+2. **User roles** — Three roles backed by the `user_roles` table + `has_role` / `is_super_admin` security-definer functions:
+   - **Borrower (default user)** — phone + 4-digit PIN auth (phone → `<digits>@nuse.local`, PIN → `nuse_<pin>` password). Sees the borrower shell with bottom nav.
+   - **Admin** — created by super admin; manages users, categories, voice data, settings.
+   - **Super admin** — additionally can delete categories/roles/settings.
 
-ElevenLabs **Scribe v2** (their STT model) officially supports **99+ languages including Ewe (`ewe`)**. This is very different from their TTS side, which does NOT support Ewe. So:
+3. **Authentication flow** — Login vs Signup, separate `/admin/login` route, forgot-PIN flow via WhatsApp to admin, `must_change_pin` flag forces PIN change after admin reset.
 
-- If your Voice tab sends audio to ElevenLabs Scribe with `language_code: "ewe"`, transcription **will work** and is generally usable for short, clear utterances like "I sold 2000 CFA of bananas."
-- Accuracy on Ewe is **lower than on English/French** because Scribe was trained on much less Ewe data. Expect:
-  - Good: numbers, common nouns (money, market, names of staples)
-  - Mediocre: tonal distinctions, code-switching (Ewe ↔ French), long sentences
-  - Poor: regional dialects (Anlo vs. Ewedome vs. Mina), background noise, fast speech
+4. **Borrower features** (per page):
+   - **Home (`/`)** — greeting, streak chip, today's income/expense/profit/days-tracked stat cards, weekly bar chart, profit health %, 90-day loan-ready milestone, recent transactions, welcome-back dialog.
+   - **Record (`/record`)** — 3 input methods: Manual (custom CFA keypad), Voice (MediaRecorder → ElevenLabs Scribe v2 with biased keywords + editable transcript), Photo (Lovable AI Gemini receipt scan). Category grid with custom-add.
+   - **History (`/history`)** — list, edit, delete, pending-sync indicator for offline queue.
+   - **Learn (`/learn`)** — 6 financial-literacy lessons with FR/EW/EN video tracks, 3-question quiz each, confetti on perfect score, progress bar.
+   - **You (`/you`)** — profile (name + language), achievements card with 11 badges, "Help improve Ewe" opt-in toggle, CSV export, logout.
+   - **Onboarding** — 2-step (business types multi-select, work location single-select).
 
-For Nuse's use case (short transactional phrases: amount + item + category), it's **usable in practice**, but you should:
-1. Always show the transcript to the user before saving
-2. Let them edit it
-3. Keep the manual entry as the primary fallback
+5. **Gamification** — streaks (current + best), 11 badges (first_entry, streak_3/7/30, cfa_100k, cfa_1m, all_lessons, loan_ready 90 days, etc.), welcome-back dialog throttled to once per day.
 
-### Can you train / improve it?
+6. **Languages** — English, French, Eʋegbe (Ewe). i18n via `t()` helper, language stored on profile.
 
-**ElevenLabs Scribe is a closed model — you cannot fine-tune it directly.** But you have several practical paths to improve Ewe accuracy:
+7. **Offline-first** — IndexedDB queue (`idb-keyval`) for insert/update/delete, React Query persisted to localStorage for 7 days, OfflineBanner, auto-retry on reconnect.
 
-1. **Prompt biasing (free, easy, immediate)** — Scribe accepts a `biased_keywords` parameter. Pass your common Ewe words (numbers, market items: akɔɖu/banana, lã/meat, etc.) so the model favors them. This alone usually adds 5–15% accuracy on a niche vocabulary.
+8. **AI integrations**:
+   - `transcribe-voice` edge function → ElevenLabs Scribe v2 (Ewe `ewe`, French `fra`, English `eng`) with `biased_keywords` for category names.
+   - `scan-receipt` edge function → Lovable AI Gateway (Gemini) for OCR + amount/category suggestion.
+   - `tts-elevenlabs` edge function → used by Remotion video pipeline for lesson narration.
 
-2. **Custom vocabulary per user** — Build the bias list from each user's article catalog (you already have it). High win, low effort.
+9. **Admin features** (per tab):
+   - **Users** — create user (auto 4-digit PIN), reset PIN, send PIN via WhatsApp.
+   - **Categories** — manage business_type / income / expense / work_location custom categories.
+   - **Stats** — total users/transactions, income/expense totals, category breakdown.
+   - **Content** — lesson completion stats and average quiz scores.
+   - **Voice** — browse/filter `voice_corrections`, audio playback via signed URLs, manual sample creation (record or upload), ZIP/CSV dataset export for fine-tuning.
+   - **Settings** — admin WhatsApp number for forgot-PIN routing.
 
-3. **Switch to a fine-tunable provider for Ewe** — Open-source options that you can train:
-   - **Meta MMS-ASR** (`facebook/mms-1b-all`) — supports Ewe out of the box, fine-tunable on Hugging Face with as little as 1–5 hours of labelled audio
-   - **OpenAI Whisper** (large-v3) — has some Ewe in training data, fully fine-tunable
-   - Both require: labelled Ewe audio (audio + correct transcript pairs), GPU for training, and an inference endpoint
-   
-4. **Crowdsource training data inside Nuse** — Add an opt-in "help us improve Ewe" toggle. When users correct a transcript, save the audio + corrected text to Lovable Cloud storage. Once you have ~5–10 hours of corrected pairs from real users, fine-tune Whisper or MMS on it. This is the highest-quality long-term path because the data matches your exact use case (West African women, market vocabulary, phone microphones).
+10. **Database schema** — table-by-table summary of `profiles`, `transactions`, `lesson_progress`, `custom_categories`, `user_roles`, `voice_corrections`, `app_settings`, plus RLS posture (own-rows for users, admin-read-all, super-admin delete) and storage bucket `voice-corrections` (private).
 
-### My recommendation
+11. **Tech stack** — React 18 + Vite + TS + Tailwind, shadcn/ui, React Query w/ persistence, Recharts, Remotion (video lesson rendering pipeline lives in `/remotion`), Supabase via Lovable Cloud, ElevenLabs, Lovable AI Gateway.
 
-I need to first check what your Voice tab actually does today — whether it uses ElevenLabs Scribe, browser Web Speech API, or something else — before recommending a specific change. Once approved, I'll:
+12. **PWA** — manifest, custom icons (purple N + peach), iOS splash screens for 14 device sizes, standalone display, works offline.
 
-1. **Inspect** `src/pages/Record.tsx` and any STT edge function to see the current implementation
-2. **Add language + biased keywords** — pass `language_code: "ewe"` (when user's language is Ewe) plus their article catalog as `biased_keywords` to Scribe
-3. **Add a "correct this transcript" UI** in the Voice flow so users can fix mistakes before saving
-4. **Optionally** add an opt-in toggle in You/Settings: "Help improve Ewe recognition" — saves corrected audio+text pairs to a new `voice_corrections` table for future fine-tuning
+**Steps**:
+1. Switch to default mode.
+2. Write the Markdown content with `code--exec` heredoc to `/mnt/documents/nuse-platform-overview.md`.
+3. Emit `<lov-artifact>` so the user can download it.
+4. No code in the app changes.
 
-### What I will NOT do without your approval
-
-- Switch STT providers (would change cost + latency)
-- Set up a fine-tuning pipeline (needs significant data first — let's collect it before building it)
-
-Want me to proceed with steps 1–3 (inspect + add Ewe language code + biased keywords + correction UI), and add the opt-in data collection toggle as step 4?
+**Optional follow-up offer**: also produce a PDF version if user wants something more shareable.
