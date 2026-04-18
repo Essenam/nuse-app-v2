@@ -1,4 +1,6 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient } from '@tanstack/react-query';
+import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
+import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persister';
 import { BrowserRouter, Route, Routes, Navigate } from 'react-router-dom';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -19,7 +21,22 @@ import You from '@/pages/You';
 import Admin from '@/pages/Admin';
 import NotFound from '@/pages/NotFound';
 
-const queryClient = new QueryClient();
+// Persisted React Query cache so the app loads with last-known data when offline.
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      gcTime: 1000 * 60 * 60 * 24 * 7, // 7 days — required for persistence to retain data
+      staleTime: 1000 * 30,
+      refetchOnWindowFocus: false,
+    },
+  },
+});
+
+const persister = createSyncStoragePersister({
+  storage: typeof window !== 'undefined' ? window.localStorage : undefined,
+  key: 'nuse_rq_cache',
+  throttleTime: 1000,
+});
 
 function AppRoutes() {
   const { user, profile, isAdmin, loading } = useAuth();
@@ -83,7 +100,14 @@ function AppRoutes() {
 }
 
 const App = () => (
-  <QueryClientProvider client={queryClient}>
+  <PersistQueryClientProvider
+    client={queryClient}
+    persistOptions={{
+      persister,
+      maxAge: 1000 * 60 * 60 * 24 * 7,
+      buster: 'v1',
+    }}
+  >
     <LanguageProvider>
       <AuthProvider>
         <TooltipProvider>
@@ -92,7 +116,7 @@ const App = () => (
         </TooltipProvider>
       </AuthProvider>
     </LanguageProvider>
-  </QueryClientProvider>
+  </PersistQueryClientProvider>
 );
 
 export default App;

@@ -58,9 +58,11 @@ const translations: Record<string, Record<string, string>> = {
     noTransactions: 'No transactions yet. Start recording!',
     offline: 'You are offline',
     syncing: 'Syncing...',
+    pendingSync: 'pending',
     history: 'History',
     recentTransactions: 'Recent transactions',
     seeAll: 'See all',
+    pendingTx: 'Pending sync',
     // Categories & onboarding
     vegetables_fruits: 'Vegetables & Fruits',
     fabric: 'Fabric / Clothing',
