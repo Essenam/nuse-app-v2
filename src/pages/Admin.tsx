@@ -4,7 +4,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { UserPlus, Trash2, Plus, KeyRound, MessageCircle, LogOut } from 'lucide-react';
+import { UserPlus, Trash2, Plus, KeyRound, LogOut } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import {
   getAllProfiles, getAllTransactions, getCustomCategories, addCustomCategory,
@@ -98,9 +98,6 @@ function UsersTab({ queryClient, toast }: { queryClient: any; toast: any }) {
     }
   };
 
-  const handleSendExisting = (pin: string, phone: string | null) => {
-    setPinDialog({ pin, phone, title: t('pendingPin') });
-  };
 
   return (
     <div className="space-y-4">
@@ -132,7 +129,7 @@ function UsersTab({ queryClient, toast }: { queryClient: any; toast: any }) {
               </TableHeader>
               <TableBody>
                 {profiles.map((p: any) => {
-                  const pending = p.must_change_pin && p.initial_pin;
+                  const pending = p.must_change_pin;
                   return (
                     <TableRow key={p.id}>
                       <TableCell className="font-medium">{p.name || '—'}</TableCell>
@@ -151,16 +148,6 @@ function UsersTab({ queryClient, toast }: { queryClient: any; toast: any }) {
                       <TableCell>{new Date(p.created_at).toLocaleDateString()}</TableCell>
                       <TableCell>
                         <div className="flex gap-1 flex-wrap">
-                          {pending && (
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => handleSendExisting(p.initial_pin, p.phone)}
-                              className="gap-1 h-7"
-                            >
-                              <MessageCircle className="w-3 h-3" /> {t('sendPin')}
-                            </Button>
-                          )}
                           <Button size="sm" variant="outline" onClick={() => handleResetPin(p.id, p.phone)} className="gap-1 h-7">
                             <KeyRound className="w-3 h-3" /> {t('resetPin')}
                           </Button>
