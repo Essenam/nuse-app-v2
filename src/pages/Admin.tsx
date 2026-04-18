@@ -18,6 +18,7 @@ import SendPinDialog from '@/components/SendPinDialog';
 import { getSetting, setSetting, SETTING_ADMIN_WHATSAPP } from '@/lib/appSettings';
 import { supabase } from '@/integrations/supabase/client';
 import VoiceCorrectionsTab from '@/components/admin/VoiceCorrectionsTab';
+import LoansTab from '@/components/admin/LoansTab';
 
 export default function Admin() {
   useLanguage();
@@ -52,6 +53,7 @@ export default function Admin() {
           <TabsTrigger value="stats" className="flex-1">{t('stats')}</TabsTrigger>
           <TabsTrigger value="content" className="flex-1">{t('content')}</TabsTrigger>
           <TabsTrigger value="voice" className="flex-1">Voice</TabsTrigger>
+          <TabsTrigger value="loans" className="flex-1">Loans</TabsTrigger>
           <TabsTrigger value="settings" className="flex-1">{t('settings')}</TabsTrigger>
         </TabsList>
 
@@ -60,6 +62,7 @@ export default function Admin() {
         <TabsContent value="stats"><StatsTab /></TabsContent>
         <TabsContent value="content"><ContentTab /></TabsContent>
         <TabsContent value="voice"><VoiceCorrectionsTab toast={toast} /></TabsContent>
+        <TabsContent value="loans"><LoansTab toast={toast} /></TabsContent>
         <TabsContent value="settings"><SettingsTab toast={toast} /></TabsContent>
       </Tabs>
     </div>
