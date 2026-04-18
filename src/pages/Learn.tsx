@@ -146,29 +146,46 @@ export default function Learn() {
             <Volume2 className="w-5 h-5" />
           </button>
         </div>
-        <div className="space-y-3">
+        <div className="space-y-4">
           {q.optionKeys.map((optKey, i) => {
-            let bg = '';
+            let state = '';
             if (selectedAnswer !== null) {
-              if (i === q.correct) bg = 'bg-success/20 border-success';
-              else if (i === selectedAnswer) bg = 'bg-destructive/20 border-destructive';
+              if (i === q.correct) state = 'bg-success/10 border-success';
+              else if (i === selectedAnswer) state = 'bg-destructive/10 border-destructive';
             }
+            const letter = String.fromCharCode(65 + i); // A, B, C, D
             return (
-              <div key={i} className={`flex items-stretch rounded-lg border overflow-hidden ${bg || 'hover:bg-accent'}`}>
-                <button
-                  onClick={() => handleAnswer(i)}
-                  className="flex-1 text-left p-4 min-h-[48px] transition-colors"
-                >
-                  {t(optKey)}
-                </button>
-                <button
-                  type="button"
-                  onClick={(e) => { e.stopPropagation(); playQuizAudio(audioLang, optKey, t(optKey)); }}
-                  aria-label="Listen to option"
-                  className="px-3 border-l border-border text-muted-foreground hover:text-primary hover:bg-primary/5 transition-colors"
-                >
-                  <Volume2 className="w-5 h-5" />
-                </button>
+              <div
+                key={i}
+                className={cn(
+                  'rounded-xl border-2 p-3 transition-colors',
+                  state || 'border-border bg-card'
+                )}
+              >
+                <div className="flex items-start gap-3 mb-3">
+                  <div className="shrink-0 w-9 h-9 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold">
+                    {letter}
+                  </div>
+                  <p className="flex-1 text-base leading-snug pt-1">{t(optKey)}</p>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => playQuizAudio(audioLang, optKey, t(optKey))}
+                    className="flex items-center justify-center gap-2 h-12 rounded-lg border border-border bg-muted/40 text-foreground hover:bg-muted transition-colors font-medium"
+                  >
+                    <Volume2 className="w-5 h-5" />
+                    {t('listen')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleAnswer(i)}
+                    disabled={selectedAnswer !== null}
+                    className="flex items-center justify-center gap-2 h-12 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors font-semibold disabled:opacity-60"
+                  >
+                    {t('choose')}
+                  </button>
+                </div>
               </div>
             );
           })}
