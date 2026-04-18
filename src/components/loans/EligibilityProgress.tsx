@@ -1,17 +1,22 @@
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Calculator, BookOpen, PenSquare, Sparkles, Lock } from 'lucide-react';
+import { Calculator, PenSquare, Sparkles, Lock, MessageCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import { t } from '@/lib/i18n';
 import CircularProgress from './CircularProgress';
 import LockedLenderPreview from './LockedLenderPreview';
 import { getLenders } from '@/lib/loansApi';
+import { getSetting, SETTING_ADMIN_WHATSAPP } from '@/lib/appSettings';
+import { openWhatsApp } from '@/lib/whatsapp';
+import { useAuth } from '@/hooks/useAuth';
 import type { NuseScoreResult } from '@/lib/nuseScore';
 import { tierColor } from '@/lib/nuseScore';
 
 export default function EligibilityProgress({ score }: { score: NuseScoreResult }) {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const daysTracked = score.daysTracked;
   const daysRemaining = Math.max(0, 90 - daysTracked);
   const pct = Math.min(100, (daysTracked / 90) * 100);
@@ -20,6 +25,23 @@ export default function EligibilityProgress({ score }: { score: NuseScoreResult 
     queryKey: ['lenders'],
     queryFn: getLenders,
   });
+
+  const { data: adminWhatsApp } = useQuery({
+    queryKey: ['admin-whatsapp'],
+    queryFn: () => getSetting(SETTING_ADMIN_WHATSAPP),
+  });
+
+  const handleContactAdmin = () => {
+    if (!adminWhatsApp) {
+      toast.error(t('contactUnavailable'));
+      return;
+    }
+    const userName = user?.user_metadata?.name || '';
+    const msg = t('loanInquiryMessage')
+      .replace('{name}', userName)
+      .replace('{days}', String(daysTracked));
+    openWhatsApp(adminWhatsApp, msg);
+  };
 
   return (
     <div className="space-y-4 animate-fade-in">
@@ -107,39 +129,23 @@ export default function EligibilityProgress({ score }: { score: NuseScoreResult 
       )}
 
       {/* Learn about loans */}
-      <div>
-        <h2 className="font-semibold text-sm mb-2 px-1">{t('learnAboutLoans')}</h2>
-        <div className="grid grid-cols-1 gap-2">
-          <Card
-            className="cursor-pointer hover:border-primary/40 transition-colors"
-            onClick={() => navigate('/learn')}
-          >
-            <CardContent className="py-3 flex items-center gap-3">
-              <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-                <BookOpen className="w-4 h-4 text-primary" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-sm font-medium">{t('learnTitle1')}</p>
-                <p className="text-xs text-muted-foreground line-clamp-1">{t('learnBody1')}</p>
-              </div>
-            </CardContent>
-          </Card>
-          <Card
-            className="cursor-pointer hover:border-primary/40 transition-colors"
-            onClick={() => navigate('/learn')}
-          >
-            <CardContent className="py-3 flex items-center gap-3">
-              <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-                <BookOpen className="w-4 h-4 text-primary" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-sm font-medium">{t('learnTitle2')}</p>
-                <p className="text-xs text-muted-foreground line-clamp-1">{t('learnBody2')}</p>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
+      <Card className="bg-gradient-to-br from-secondary/10 to-primary/5 border-primary/20">
+        <CardContent className="py-4 space-y-3">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-full bg-primary/15 flex items-center justify-center shrink-0">
+              <MessageCircle className="w-5 h-5 text-primary" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-semibold">{t('talkToUsTitle')}</p>
+              <p className="text-xs text-muted-foreground mt-0.5">{t('talkToUsBody')}</p>
+            </div>
+          </div>
+          <Button onClick={handleContactAdmin} className="w-full gap-2" disabled={!adminWhatsApp}>
+            <MessageCircle className="w-4 h-4" />
+            {t('talkToUsButton')}
+          </Button>
+        </CardContent>
+      </Card>
     </div>
   );
 }
