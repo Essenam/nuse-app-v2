@@ -699,6 +699,8 @@ const translations: Record<string, Record<string, string>> = {
     editCategory: 'Trɔ asi le xexlẽ',
     deleteCategory: 'Tutui xexlẽ',
     startQuiz: 'Dze nubibli gɔme',
+    listen: 'Ɖo to',
+    choose: 'Tia',
     completed: 'vɔ',
     perfect: 'Nyuie ŋutɔ!',
     wellDone: 'Wòwɔ nyuie!',
