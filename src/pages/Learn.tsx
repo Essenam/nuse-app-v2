@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { PlayCircle, CheckCircle2, ArrowLeft } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import { getLessonProgress, saveLessonProgress } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 import { t } from '@/lib/i18n';
@@ -55,6 +56,7 @@ export default function Learn() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [activeLesson, setActiveLesson] = useState<Lesson | null>(null);
+  const [videoLang, setVideoLang] = useState<'fr' | 'ew'>('fr');
   const [quizMode, setQuizMode] = useState(false);
   const [quizIndex, setQuizIndex] = useState(0);
   const [quizScore, setQuizScore] = useState(0);
@@ -132,14 +134,38 @@ export default function Learn() {
   }
 
   if (activeLesson) {
+    const baseUrl = activeLesson.videoUrl;
+    const videoSrc = baseUrl
+      ? videoLang === 'ew'
+        ? baseUrl.replace(/\.mp4$/, '-ew.mp4')
+        : baseUrl
+      : undefined;
     return (
       <div className="pb-20 px-4 pt-4 max-w-lg mx-auto">
         <button onClick={backToList} className="flex items-center gap-1 text-muted-foreground mb-4 min-h-[44px]"><ArrowLeft className="w-5 h-5" /> {t('lessons')}</button>
         <h2 className="text-xl font-bold mb-2">{t(activeLesson.titleKey)}</h2>
         <p className="text-muted-foreground mb-4">{t(activeLesson.descKey)}</p>
+
+        <div className="inline-flex rounded-lg border border-border p-1 mb-3 bg-muted/40">
+          {(['fr', 'ew'] as const).map((lang) => (
+            <button
+              key={lang}
+              onClick={() => setVideoLang(lang)}
+              className={cn(
+                'px-4 h-9 rounded-md text-sm font-medium transition-colors min-w-[64px]',
+                videoLang === lang
+                  ? 'bg-primary text-primary-foreground'
+                  : 'text-muted-foreground hover:text-foreground'
+              )}
+            >
+              {lang === 'fr' ? 'FR' : 'EW'}
+            </button>
+          ))}
+        </div>
+
         <div className="bg-muted rounded-lg aspect-video flex items-center justify-center mb-6">
-          {activeLesson.videoUrl ? (
-            <video src={activeLesson.videoUrl} controls className="w-full h-full rounded-lg" />
+          {videoSrc ? (
+            <video key={videoSrc} src={videoSrc} controls className="w-full h-full rounded-lg" />
           ) : (
             <div className="text-center text-muted-foreground"><PlayCircle className="w-12 h-12 mx-auto mb-2" /><p className="text-sm">{t('videoComingSoon')}</p></div>
           )}
