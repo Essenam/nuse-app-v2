@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import { enqueue, makePendingId, isOffline, isPending } from '@/lib/offlineQueue';
 
 // Profile
 export async function getProfile(userId: string) {
@@ -38,16 +39,27 @@ export async function getTransactions(userId: string) {
   return data || [];
 }
 
-export async function saveTransaction(tx: {
+export type NewTx = {
   user_id: string;
   type: string;
   amount: number;
   description: string;
   category: string;
   date: string;
-}) {
-  const { error } = await supabase.from('transactions').insert(tx);
-  if (error) throw error;
+};
+
+export async function saveTransaction(tx: NewTx) {
+  if (isOffline()) {
+    await enqueue({ id: makePendingId(), kind: 'insert', payload: tx, createdAt: Date.now() });
+    return;
+  }
+  try {
+    const { error } = await supabase.from('transactions').insert(tx);
+    if (error) throw error;
+  } catch (e) {
+    // Network failure → queue for retry
+    await enqueue({ id: makePendingId(), kind: 'insert', payload: tx, createdAt: Date.now() });
+  }
 }
 
 export async function updateTransaction(id: string, updates: {
@@ -55,19 +67,40 @@ export async function updateTransaction(id: string, updates: {
   description?: string;
   category?: string;
 }) {
-  const { error } = await supabase
-    .from('transactions')
-    .update(updates)
-    .eq('id', id);
-  if (error) throw error;
+  if (isPending(id)) {
+    // Row only exists locally — nothing to update server-side yet
+    return;
+  }
+  if (isOffline()) {
+    await enqueue({ id: makePendingId(), kind: 'update', rowId: id, payload: updates, createdAt: Date.now() });
+    return;
+  }
+  try {
+    const { error } = await supabase
+      .from('transactions')
+      .update(updates)
+      .eq('id', id);
+    if (error) throw error;
+  } catch (e) {
+    await enqueue({ id: makePendingId(), kind: 'update', rowId: id, payload: updates, createdAt: Date.now() });
+  }
 }
 
 export async function deleteTransaction(id: string) {
-  const { error } = await supabase
-    .from('transactions')
-    .delete()
-    .eq('id', id);
-  if (error) throw error;
+  if (isPending(id)) return; // local-only row, caller removes from cache
+  if (isOffline()) {
+    await enqueue({ id: makePendingId(), kind: 'delete', rowId: id, createdAt: Date.now() });
+    return;
+  }
+  try {
+    const { error } = await supabase
+      .from('transactions')
+      .delete()
+      .eq('id', id);
+    if (error) throw error;
+  } catch (e) {
+    await enqueue({ id: makePendingId(), kind: 'delete', rowId: id, createdAt: Date.now() });
+  }
 }
 
 // Lesson Progress
