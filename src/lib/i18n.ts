@@ -59,6 +59,8 @@ const translations: Record<string, Record<string, string>> = {
     offline: 'You are offline',
     syncing: 'Syncing...',
     history: 'History',
+    recentTransactions: 'Recent transactions',
+    seeAll: 'See all',
     // Categories & onboarding
     vegetables_fruits: 'Vegetables & Fruits',
     fabric: 'Fabric / Clothing',
@@ -298,6 +300,8 @@ const translations: Record<string, Record<string, string>> = {
     offline: 'Vous êtes hors ligne',
     syncing: 'Synchronisation...',
     history: 'Historique',
+    recentTransactions: 'Transactions récentes',
+    seeAll: 'Tout voir',
     // Categories & onboarding
     vegetables_fruits: 'Légumes & Fruits',
     fabric: 'Tissu / Pagne',
@@ -537,6 +541,8 @@ const translations: Record<string, Record<string, string>> = {
     offline: 'Mele internet dzi o',
     syncing: 'Ɖo ɖiɖi...',
     history: 'Xoxo',
+    recentTransactions: 'Ga ŋlɔ yeyetɔwo',
+    seeAll: 'Kpɔ wo katã',
     // Categories & onboarding
     vegetables_fruits: 'Legume kple Fututu',
     fabric: 'Avo / Kente',
