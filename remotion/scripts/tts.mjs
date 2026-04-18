@@ -85,9 +85,10 @@ for (const [lessonId, lesson] of Object.entries(SCRIPTS)) {
     const file = path.join(dir, `line-${i}.mp3`);
     console.log(`[${lessonId}] line ${i}: "${line.text.slice(0, 50)}..."`);
     await tts(line.text, file);
+    normalizeLoudness(file);
     const dur = probeDuration(file);
     entries.push({ pose: line.pose, text: line.text, file: `${FILE_PREFIX}/${lessonId}/line-${i}.mp3`, duration: dur });
-    console.log(`  -> ${dur.toFixed(2)}s`);
+    console.log(`  -> ${dur.toFixed(2)}s (normalized to -16 LUFS)`);
   }
   manifest[lessonId] = { title: lesson.title, lines: entries };
 }
