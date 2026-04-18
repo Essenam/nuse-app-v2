@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { LogOut, Download, User, Globe } from 'lucide-react';
+import { LogOut, Download, User, Globe, Mic } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { updateProfile, getTransactions, getLessonProgress } from '@/lib/api';
 import { supabase } from '@/integrations/supabase/client';
@@ -11,6 +12,7 @@ import { t } from '@/lib/i18n';
 import { useLanguage } from '@/lib/LanguageContext';
 import { useQuery } from '@tanstack/react-query';
 import { AchievementsCard } from '@/components/AchievementsCard';
+import { getHelpImproveEwe, setHelpImproveEwe } from '@/lib/voiceSettings';
 
 export default function You() {
   const { language, changeLanguage } = useLanguage();
@@ -18,6 +20,7 @@ export default function You() {
   const [name, setName] = useState(profile?.name || '');
   const [lang, setLang] = useState<'en' | 'fr' | 'ewe'>(language);
   const [saved, setSaved] = useState(false);
+  const [helpEwe, setHelpEwe] = useState(() => getHelpImproveEwe(user?.id));
 
   const { data: transactions = [] } = useQuery({
     queryKey: ['transactions', user?.id],
