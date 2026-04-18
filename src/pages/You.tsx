@@ -92,6 +92,28 @@ export default function You() {
 
       <Card className="mb-4">
         <CardContent className="pt-4">
+          <div className="flex items-start gap-3">
+            <Mic className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-sm font-medium">{t('helpImproveEwe')}</label>
+                <Switch
+                  checked={helpEwe}
+                  onCheckedChange={(v) => {
+                    if (!user) return;
+                    setHelpEwe(v);
+                    setHelpImproveEwe(user.id, v);
+                  }}
+                />
+              </div>
+              <p className="text-xs text-muted-foreground mt-1">{t('helpImproveEweDesc')}</p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card className="mb-4">
+        <CardContent className="pt-4">
           <Button onClick={handleExport} variant="outline" className="w-full h-12 text-base gap-2">
             <Download className="w-5 h-5" />{t('exportData')}
           </Button>
