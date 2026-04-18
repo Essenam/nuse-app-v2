@@ -33,7 +33,12 @@ export default function History() {
   });
 
   const handleDelete = async (id: string) => {
-    await deleteTransaction(id);
+    if (isPending(id)) {
+      const { removeFromQueue } = await import('@/lib/offlineQueue');
+      await removeFromQueue(id);
+    } else {
+      await deleteTransaction(id);
+    }
     queryClient.invalidateQueries({ queryKey: ['transactions'] });
     setDeleteId(null);
     toast({ title: t('deleted'), duration: 2000 });
