@@ -105,7 +105,6 @@ Deno.serve(async (req) => {
             name,
             phone: cleaned,
             must_change_pin: true,
-            initial_pin: pin,
           },
         });
       if (createErr) {
