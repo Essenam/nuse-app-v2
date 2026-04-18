@@ -129,39 +129,23 @@ export default function EligibilityProgress({ score }: { score: NuseScoreResult 
       )}
 
       {/* Learn about loans */}
-      <div>
-        <h2 className="font-semibold text-sm mb-2 px-1">{t('learnAboutLoans')}</h2>
-        <div className="grid grid-cols-1 gap-2">
-          <Card
-            className="cursor-pointer hover:border-primary/40 transition-colors"
-            onClick={() => navigate('/learn')}
-          >
-            <CardContent className="py-3 flex items-center gap-3">
-              <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-                <BookOpen className="w-4 h-4 text-primary" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-sm font-medium">{t('learnTitle1')}</p>
-                <p className="text-xs text-muted-foreground line-clamp-1">{t('learnBody1')}</p>
-              </div>
-            </CardContent>
-          </Card>
-          <Card
-            className="cursor-pointer hover:border-primary/40 transition-colors"
-            onClick={() => navigate('/learn')}
-          >
-            <CardContent className="py-3 flex items-center gap-3">
-              <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
-                <BookOpen className="w-4 h-4 text-primary" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-sm font-medium">{t('learnTitle2')}</p>
-                <p className="text-xs text-muted-foreground line-clamp-1">{t('learnBody2')}</p>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
+      <Card className="bg-gradient-to-br from-secondary/10 to-primary/5 border-primary/20">
+        <CardContent className="py-4 space-y-3">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-full bg-primary/15 flex items-center justify-center shrink-0">
+              <MessageCircle className="w-5 h-5 text-primary" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-semibold">{t('talkToUsTitle')}</p>
+              <p className="text-xs text-muted-foreground mt-0.5">{t('talkToUsBody')}</p>
+            </div>
+          </div>
+          <Button onClick={handleContactAdmin} className="w-full gap-2" disabled={!adminWhatsApp}>
+            <MessageCircle className="w-4 h-4" />
+            {t('talkToUsButton')}
+          </Button>
+        </CardContent>
+      </Card>
     </div>
   );
 }
