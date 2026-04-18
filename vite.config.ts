@@ -67,6 +67,24 @@ export default defineConfig(({ mode }) => ({
     alias: {
       "@": path.resolve(__dirname, "./src"),
     },
-    dedupe: ["react", "react-dom", "react/jsx-runtime", "react/jsx-dev-runtime", "@tanstack/react-query", "@tanstack/query-core"],
+    dedupe: [
+      "react",
+      "react-dom",
+      "react/jsx-runtime",
+      "react/jsx-dev-runtime",
+      "@tanstack/react-query",
+      "@tanstack/query-core",
+      "@tanstack/react-query-persist-client",
+      "@tanstack/query-sync-storage-persister",
+      "@tanstack/query-persist-client-core",
+    ],
+  },
+  optimizeDeps: {
+    include: [
+      "@tanstack/react-query",
+      "@tanstack/react-query-persist-client",
+      "@tanstack/query-sync-storage-persister",
+      "@tanstack/query-persist-client-core",
+    ],
   },
 }));
