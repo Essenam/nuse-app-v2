@@ -86,6 +86,8 @@ const translations: Record<string, Record<string, string>> = {
     back: 'Back',
     finish: 'Finish',
     skipCategory: 'optional',
+    specifyOther: 'Please specify',
+    specifyOtherPlace: 'Describe the place',
     // New keys
     friend: 'Friend',
     profitTipHealthy: 'Great! Your profit margin is healthy.',
@@ -329,6 +331,8 @@ const translations: Record<string, Record<string, string>> = {
     back: 'Retour',
     finish: 'Terminer',
     skipCategory: 'optionnel',
+    specifyOther: 'Veuillez préciser',
+    specifyOtherPlace: 'Décrivez le lieu',
     // New keys
     friend: 'Ami(e)',
     profitTipHealthy: 'Super ! Votre marge bénéficiaire est saine.',
@@ -572,6 +576,8 @@ const translations: Record<string, Record<string, string>> = {
     back: 'Megbe',
     finish: 'Vɔ',
     skipCategory: 'mele dahame o',
+    specifyOther: 'Ŋlɔ nu si nèdzrana',
+    specifyOtherPlace: 'Ŋlɔ teƒea ŋkɔ',
     // New keys
     friend: 'Xɔlɔ̃',
     profitTipHealthy: 'Nyuie! Wò viɖe li dzɔdzɔe.',
