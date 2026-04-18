@@ -24,7 +24,7 @@ export default function ChangePinDialog({ open, onOpenChange }: { open: boolean;
       if (error) throw error;
       const { error: pErr } = await supabase
         .from('profiles')
-        .update({ must_change_pin: false, initial_pin: null })
+        .update({ must_change_pin: false })
         .eq('id', user.id);
       if (pErr) throw pErr;
       await refreshProfile();

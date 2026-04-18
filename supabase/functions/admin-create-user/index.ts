@@ -105,13 +105,13 @@ Deno.serve(async (req) => {
             name,
             phone: cleaned,
             must_change_pin: true,
-            initial_pin: pin,
           },
         });
       if (createErr) {
+        console.error("admin createUser error:", createErr);
         const msg = createErr.message?.toLowerCase().includes("already")
           ? "A user with this phone already exists"
-          : createErr.message;
+          : "create_failed";
         return new Response(JSON.stringify({ error: msg }), {
           status: 400,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -141,7 +141,8 @@ Deno.serve(async (req) => {
         { password },
       );
       if (updErr) {
-        return new Response(JSON.stringify({ error: updErr.message }), {
+        console.error("admin updateUser error:", updErr);
+        return new Response(JSON.stringify({ error: "reset_failed" }), {
           status: 400,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
@@ -149,10 +150,11 @@ Deno.serve(async (req) => {
 
       const { error: profErr } = await admin
         .from("profiles")
-        .update({ must_change_pin: true, initial_pin: pin })
+        .update({ must_change_pin: true })
         .eq("id", targetUserId);
       if (profErr) {
-        return new Response(JSON.stringify({ error: profErr.message }), {
+        console.error("admin profile update error:", profErr);
+        return new Response(JSON.stringify({ error: "reset_failed" }), {
           status: 400,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
@@ -168,7 +170,8 @@ Deno.serve(async (req) => {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (e) {
-    return new Response(JSON.stringify({ error: String(e) }), {
+    console.error("admin-create-user error:", e);
+    return new Response(JSON.stringify({ error: "internal_error" }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });

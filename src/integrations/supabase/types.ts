@@ -91,7 +91,6 @@ export type Database = {
           business_types: string[] | null
           created_at: string
           id: string
-          initial_pin: string | null
           language: string
           must_change_pin: boolean
           name: string
@@ -103,7 +102,6 @@ export type Database = {
           business_types?: string[] | null
           created_at?: string
           id: string
-          initial_pin?: string | null
           language?: string
           must_change_pin?: boolean
           name?: string
@@ -115,7 +113,6 @@ export type Database = {
           business_types?: string[] | null
           created_at?: string
           id?: string
-          initial_pin?: string | null
           language?: string
           must_change_pin?: boolean
           name?: string
