@@ -17,6 +17,7 @@ import { useToast } from '@/hooks/use-toast';
 import SendPinDialog from '@/components/SendPinDialog';
 import { getSetting, setSetting, SETTING_ADMIN_WHATSAPP } from '@/lib/appSettings';
 import { supabase } from '@/integrations/supabase/client';
+import VoiceCorrectionsTab from '@/components/admin/VoiceCorrectionsTab';
 
 export default function Admin() {
   useLanguage();
@@ -45,11 +46,12 @@ export default function Admin() {
       </div>
 
       <Tabs defaultValue="users">
-        <TabsList className="w-full mb-4">
+        <TabsList className="w-full mb-4 flex flex-wrap h-auto">
           <TabsTrigger value="users" className="flex-1">{t('users')}</TabsTrigger>
           <TabsTrigger value="categories" className="flex-1">{t('categories')}</TabsTrigger>
           <TabsTrigger value="stats" className="flex-1">{t('stats')}</TabsTrigger>
           <TabsTrigger value="content" className="flex-1">{t('content')}</TabsTrigger>
+          <TabsTrigger value="voice" className="flex-1">Voice</TabsTrigger>
           <TabsTrigger value="settings" className="flex-1">{t('settings')}</TabsTrigger>
         </TabsList>
 
@@ -57,6 +59,7 @@ export default function Admin() {
         <TabsContent value="categories"><CategoriesTab queryClient={queryClient} toast={toast} isSuperAdmin={isSuperAdmin} /></TabsContent>
         <TabsContent value="stats"><StatsTab /></TabsContent>
         <TabsContent value="content"><ContentTab /></TabsContent>
+        <TabsContent value="voice"><VoiceCorrectionsTab toast={toast} /></TabsContent>
         <TabsContent value="settings"><SettingsTab toast={toast} /></TabsContent>
       </Tabs>
     </div>
