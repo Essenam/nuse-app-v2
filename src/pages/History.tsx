@@ -93,7 +93,14 @@ export default function History() {
                       {tx.type === 'income' ? <TrendingUp className="w-4 h-4 text-success" /> : <TrendingDown className="w-4 h-4 text-destructive" />}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="font-medium text-sm truncate">{tx.description || t(tx.category || 'other')}</p>
+                      <p className="font-medium text-sm truncate flex items-center gap-1.5">
+                        {tx.description || t(tx.category || 'other')}
+                        {isPending(tx.id) && (
+                          <span title={t('pendingTx')} className="inline-flex items-center text-primary">
+                            <CloudUpload className="w-3.5 h-3.5" />
+                          </span>
+                        )}
+                      </p>
                       <p className="text-xs text-muted-foreground">{new Date(tx.date).toLocaleDateString()} · {t(tx.category || 'other')}</p>
                     </div>
                   </div>
@@ -101,7 +108,9 @@ export default function History() {
                     <span className={`font-bold text-sm whitespace-nowrap ${tx.type === 'income' ? 'text-success' : 'text-destructive'}`}>
                       {tx.type === 'income' ? '+' : '-'}{Number(tx.amount).toLocaleString()} CFA
                     </span>
-                    <button onClick={() => startEdit(tx)} className="p-2 text-muted-foreground hover:text-foreground min-h-[44px]"><Pencil className="w-4 h-4" /></button>
+                    {!isPending(tx.id) && (
+                      <button onClick={() => startEdit(tx)} className="p-2 text-muted-foreground hover:text-foreground min-h-[44px]"><Pencil className="w-4 h-4" /></button>
+                    )}
                     <button onClick={() => setDeleteId(tx.id)} className="p-2 text-muted-foreground hover:text-destructive min-h-[44px]"><Trash2 className="w-4 h-4" /></button>
                   </div>
                 </div>
