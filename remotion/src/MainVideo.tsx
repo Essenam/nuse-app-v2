@@ -15,6 +15,7 @@ import { loadFont as loadFraunces } from "@remotion/google-fonts/Fraunces";
 import { loadFont as loadInter } from "@remotion/google-fonts/Inter";
 import manifestFr from "../public/audio/manifest.json";
 import manifestEn from "../public/audio/manifest.en.json";
+import manifestEw from "../public/audio/manifest.ew.json";
 
 const { fontFamily: displayFont } = loadFraunces("normal", {
   weights: ["700", "900"],
@@ -41,11 +42,11 @@ const FPS = 30;
 const TITLE_SECONDS = 2;
 const OUTRO_SECONDS = 1.8;
 
-export type Lang = "fr" | "en";
+export type Lang = "fr" | "en" | "ew";
 
 export const lessonSchema = z.object({
   lessonId: z.string(),
-  lang: z.enum(["fr", "en"]).default("fr"),
+  lang: z.enum(["fr", "en", "ew"]).default("fr"),
 });
 
 type Manifest = Record<
@@ -56,16 +57,19 @@ type Manifest = Record<
 const MANIFESTS: Record<Lang, Manifest> = {
   fr: manifestFr as Manifest,
   en: manifestEn as Manifest,
+  ew: manifestEw as Manifest,
 };
 
 const LESSON_LABEL: Record<Lang, string> = {
   fr: "Nuse · LEÇON",
   en: "Nuse · LESSON",
+  ew: "Nuse · NUSƆSRƆ̃",
 };
 
 const TAGLINE: Record<Lang, string> = {
   fr: "Votre business, vos chiffres.",
   en: "Your business, your numbers.",
+  ew: "Wò asitsatsa, wò akɔntabubu.",
 };
 
 export const getLessonDurationFrames = (lessonId: string, lang: Lang = "fr") => {

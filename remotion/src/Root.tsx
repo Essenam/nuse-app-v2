@@ -2,6 +2,7 @@ import { Composition } from "remotion";
 import { MainVideo, lessonSchema, getLessonDurationFrames } from "./MainVideo";
 import manifestFr from "../public/audio/manifest.json";
 import manifestEn from "../public/audio/manifest.en.json";
+import manifestEw from "../public/audio/manifest.ew.json";
 
 const FPS = 30;
 
@@ -35,6 +36,21 @@ export const RemotionRoot = () => {
           height={1920}
           schema={lessonSchema}
           defaultProps={{ lessonId: id, lang: "en" as const }}
+        />
+      ))}
+
+      {/* Ewe — composition IDs are suffixed, e.g. "lesson-1-ew" */}
+      {Object.keys(manifestEw).map((id) => (
+        <Composition
+          key={`${id}-ew`}
+          id={`${id}-ew`}
+          component={MainVideo}
+          durationInFrames={getLessonDurationFrames(id, "ew")}
+          fps={FPS}
+          width={1080}
+          height={1920}
+          schema={lessonSchema}
+          defaultProps={{ lessonId: id, lang: "ew" as const }}
         />
       ))}
     </>
