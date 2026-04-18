@@ -1,77 +1,56 @@
 
+The user is asking about the **speech-to-text** (STT) functionality for **Ewe**, not the TTS for video lessons. Let me clarify and answer.
 
-## Plan: Free WhatsApp PIN delivery via `wa.me` + admin/borrower separation (no hardcoding)
+Looking at the codebase: Voice recording lives in `Record.tsx` (Voice tab). Need to check what STT provider is used and whether Ewe is supported.
 
-### Principle
-Zero hardcoded numbers, messages, or config. Everything configurable via DB settings or i18n.
+From context: the project uses ElevenLabs for TTS. For STT, ElevenLabs Scribe (`scribe_v2`) supports 99+ languages. I should verify what's actually wired up in Nuse for the Voice tab.
 
-### 1. Configurable admin contact (DB, not code)
-New table `app_settings` (key/value):
-- `admin_whatsapp` — number borrowers contact for PIN reset
-- Editable from a new **Settings** sub-section in the Admin panel
-- RLS: anyone authenticated can read; only admins can write
-- Borrower "Forgot PIN" view reads this; if empty, shows generic "contact your administrator" text only
+## Answer
 
-### 2. WhatsApp helper (`src/lib/whatsapp.ts` — new)
-- `buildWhatsAppLink(phone, message)` → `https://wa.me/{digits}?text={encoded}`
-- `openWhatsApp(phone, message)` → `window.open(link, '_blank')`
-- No hardcoded numbers or messages — both passed in by caller
+### Is the Ewe speech-to-text usable?
 
-### 3. Localized PIN message (i18n, not hardcoded)
-Add `pinWhatsappMessage` to `src/lib/i18n.ts` in EN/FR/EW with `{pin}` placeholder:
-- EN: `"Your NUSE PIN is: {pin}. Keep it safe."`
-- FR: `"Votre code PIN NUSE est : {pin}. Gardez-le en sécurité."`
-- EW: Ewe translation
-Caller substitutes `{pin}` at send time. Language picked from current `LanguageContext`.
+**Partially — it depends on which engine you've wired up.**
 
-### 4. Admin: Create User flow (`src/pages/Admin.tsx`)
-After creation, open new `SendPinDialog`:
-- Shows PIN (copyable) + phone
-- **"Send via WhatsApp"** button → builds localized message + opens `wa.me`
-- **"Copy PIN"** fallback
+ElevenLabs **Scribe v2** (their STT model) officially supports **99+ languages including Ewe (`ewe`)**. This is very different from their TTS side, which does NOT support Ewe. So:
 
-### 5. Admin: per-row actions
-Replace current Reset button with:
-- **"Send PIN"** (visible when `initial_pin` not null) → opens dialog with existing PIN, no regeneration
-- **"Reset PIN"** → regenerates, then opens dialog
-- New **Status** column: "PIN pending" / "Active" (i18n strings)
+- If your Voice tab sends audio to ElevenLabs Scribe with `language_code: "ewe"`, transcription **will work** and is generally usable for short, clear utterances like "I sold 2000 CFA of bananas."
+- Accuracy on Ewe is **lower than on English/French** because Scribe was trained on much less Ewe data. Expect:
+  - Good: numbers, common nouns (money, market, names of staples)
+  - Mediocre: tonal distinctions, code-switching (Ewe ↔ French), long sentences
+  - Poor: regional dialects (Anlo vs. Ewedome vs. Mina), background noise, fast speech
 
-### 6. Borrower: Forgot PIN (`src/pages/Login.tsx`)
-- Add **"Forgot your PIN?"** link below PIN input (i18n)
-- Inline view explains admin-mediated reset (i18n string)
-- If `app_settings.admin_whatsapp` is set, show **"Contact admin via WhatsApp"** button using that DB value
-- No hardcoded number anywhere
+For Nuse's use case (short transactional phrases: amount + item + category), it's **usable in practice**, but you should:
+1. Always show the transcript to the user before saving
+2. Let them edit it
+3. Keep the manual entry as the primary fallback
 
-### 7. Separated admin / borrower shells
-- New route `/admin/login` → `src/pages/AdminLogin.tsx` (email + password)
-- `/` → existing borrower Login (phone + PIN). Remove the small "🛡️ Admin" toggle button at bottom
-- `App.tsx`:
-  - `isAdmin` → render only `<Admin />` (no BottomNav, no borrower routes)
-  - borrower → existing borrower shell
-  - logged-out on `/admin/login` → AdminLogin; elsewhere → borrower Login
-- Admin logout → `/admin/login`; borrower logout → `/`
+### Can you train / improve it?
 
-### 8. Admin panel cleanup
-- Remove "Make Admin / Remove Admin" buttons from borrower rows (clean separation)
-- Add Settings sub-section for `admin_whatsapp`
+**ElevenLabs Scribe is a closed model — you cannot fine-tune it directly.** But you have several practical paths to improve Ewe accuracy:
 
-### Files
+1. **Prompt biasing (free, easy, immediate)** — Scribe accepts a `biased_keywords` parameter. Pass your common Ewe words (numbers, market items: akɔɖu/banana, lã/meat, etc.) so the model favors them. This alone usually adds 5–15% accuracy on a niche vocabulary.
 
-**New:**
-- `src/lib/whatsapp.ts`
-- `src/pages/AdminLogin.tsx`
-- `src/components/SendPinDialog.tsx`
-- Migration: create `app_settings` table + RLS
+2. **Custom vocabulary per user** — Build the bias list from each user's article catalog (you already have it). High win, low effort.
 
-**Edited:**
-- `src/App.tsx` — split shells, `/admin/login` route
-- `src/pages/Login.tsx` — remove admin toggle, add Forgot PIN view
-- `src/pages/Admin.tsx` — wire SendPinDialog, Send/Reset buttons, Status column, remove Make Admin, add Settings card
-- `src/lib/i18n.ts` — `forgotPin`, `forgotPinHelp`, `sendViaWhatsapp`, `sendPin`, `resetPin`, `copyPin`, `pinPending`, `active`, `pinWhatsappMessage`, `contactAdmin`, `adminWhatsappSetting` (EN/FR/EW)
+3. **Switch to a fine-tunable provider for Ewe** — Open-source options that you can train:
+   - **Meta MMS-ASR** (`facebook/mms-1b-all`) — supports Ewe out of the box, fine-tunable on Hugging Face with as little as 1–5 hours of labelled audio
+   - **OpenAI Whisper** (large-v3) — has some Ewe in training data, fully fine-tunable
+   - Both require: labelled Ewe audio (audio + correct transcript pairs), GPU for training, and an inference endpoint
+   
+4. **Crowdsource training data inside Nuse** — Add an opt-in "help us improve Ewe" toggle. When users correct a transcript, save the audio + corrected text to Lovable Cloud storage. Once you have ~5–10 hours of corrected pairs from real users, fine-tune Whisper or MMS on it. This is the highest-quality long-term path because the data matches your exact use case (West African women, market vocabulary, phone microphones).
 
-**No edge function changes** — `admin-create-user` already returns the PIN; UI handles delivery.
+### My recommendation
 
-### Trade-offs
-- Forgot PIN is admin-mediated (no backend messaging = no self-service). Same `SendPinDialog` works later if you add Twilio.
-- One admin click per delivery. Free, $0 infrastructure.
+I need to first check what your Voice tab actually does today — whether it uses ElevenLabs Scribe, browser Web Speech API, or something else — before recommending a specific change. Once approved, I'll:
 
+1. **Inspect** `src/pages/Record.tsx` and any STT edge function to see the current implementation
+2. **Add language + biased keywords** — pass `language_code: "ewe"` (when user's language is Ewe) plus their article catalog as `biased_keywords` to Scribe
+3. **Add a "correct this transcript" UI** in the Voice flow so users can fix mistakes before saving
+4. **Optionally** add an opt-in toggle in You/Settings: "Help improve Ewe recognition" — saves corrected audio+text pairs to a new `voice_corrections` table for future fine-tuning
+
+### What I will NOT do without your approval
+
+- Switch STT providers (would change cost + latency)
+- Set up a fine-tuning pipeline (needs significant data first — let's collect it before building it)
+
+Want me to proceed with steps 1–3 (inspect + add Ewe language code + biased keywords + correction UI), and add the opt-in data collection toggle as step 4?
