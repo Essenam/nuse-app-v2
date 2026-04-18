@@ -56,6 +56,7 @@ export default function Learn() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [activeLesson, setActiveLesson] = useState<Lesson | null>(null);
+  const [videoLang, setVideoLang] = useState<'fr' | 'ew'>('fr');
   const [quizMode, setQuizMode] = useState(false);
   const [quizIndex, setQuizIndex] = useState(0);
   const [quizScore, setQuizScore] = useState(0);
