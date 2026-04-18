@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
-import { PlayCircle, CheckCircle2, ArrowLeft } from 'lucide-react';
+import { PlayCircle, CheckCircle2, ArrowLeft, Volume2 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { cn } from '@/lib/utils';
 import { getLessonProgress, saveLessonProgress } from '@/lib/api';
@@ -10,6 +10,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { t } from '@/lib/i18n';
 import { useLanguage } from '@/lib/LanguageContext';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { playQuizAudio, stopQuizAudio } from '@/lib/quizAudio';
 
 interface Lesson {
   id: string;
@@ -54,7 +55,8 @@ const lessons: Lesson[] = [
 ];
 
 export default function Learn() {
-  useLanguage();
+  const { language } = useLanguage();
+  const audioLang: 'fr' | 'ew' | 'en' = language === 'ewe' ? 'ew' : (language as 'fr' | 'en');
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [activeLesson, setActiveLesson] = useState<Lesson | null>(null);
@@ -103,6 +105,15 @@ export default function Learn() {
     }
   }, [quizDone, activeLesson, quizScore]);
 
+  // Auto-play question audio whenever a new quiz question is shown.
+  useEffect(() => {
+    if (activeLesson && quizMode && !quizDone) {
+      const q = activeLesson.quiz[quizIndex];
+      playQuizAudio(audioLang, q.questionKey, t(q.questionKey));
+    }
+    return () => stopQuizAudio();
+  }, [activeLesson, quizMode, quizIndex, quizDone, audioLang]);
+
   if (activeLesson && quizDone) {
     const total = activeLesson.quiz.length;
     const isPerfect = quizScore === total;
@@ -124,7 +135,17 @@ export default function Learn() {
       <div className="pb-20 px-4 pt-4 max-w-lg mx-auto">
         <button onClick={backToList} className="flex items-center gap-1 text-muted-foreground mb-4 min-h-[44px]"><ArrowLeft className="w-5 h-5" /> {t('lessons')}</button>
         <p className="text-sm text-muted-foreground mb-2">{t('quiz')} {quizIndex + 1}/{activeLesson.quiz.length}</p>
-        <h2 className="text-lg font-bold mb-4">{t(q.questionKey)}</h2>
+        <div className="flex items-start gap-2 mb-4">
+          <h2 className="text-lg font-bold flex-1">{t(q.questionKey)}</h2>
+          <button
+            type="button"
+            onClick={() => playQuizAudio(audioLang, q.questionKey, t(q.questionKey))}
+            aria-label="Listen"
+            className="shrink-0 w-11 h-11 rounded-full bg-primary/10 text-primary flex items-center justify-center hover:bg-primary/20 transition-colors"
+          >
+            <Volume2 className="w-5 h-5" />
+          </button>
+        </div>
         <div className="space-y-3">
           {q.optionKeys.map((optKey, i) => {
             let bg = '';
@@ -133,7 +154,22 @@ export default function Learn() {
               else if (i === selectedAnswer) bg = 'bg-destructive/20 border-destructive';
             }
             return (
-              <button key={i} onClick={() => handleAnswer(i)} className={`w-full text-left p-4 rounded-lg border min-h-[48px] transition-colors ${bg || 'hover:bg-accent'}`}>{t(optKey)}</button>
+              <div key={i} className={`flex items-stretch rounded-lg border overflow-hidden ${bg || 'hover:bg-accent'}`}>
+                <button
+                  onClick={() => handleAnswer(i)}
+                  className="flex-1 text-left p-4 min-h-[48px] transition-colors"
+                >
+                  {t(optKey)}
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => { e.stopPropagation(); playQuizAudio(audioLang, optKey, t(optKey)); }}
+                  aria-label="Listen to option"
+                  className="px-3 border-l border-border text-muted-foreground hover:text-primary hover:bg-primary/5 transition-colors"
+                >
+                  <Volume2 className="w-5 h-5" />
+                </button>
+              </div>
             );
           })}
         </div>

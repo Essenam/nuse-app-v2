@@ -50,6 +50,29 @@ Deno.serve(async (req) => {
       voiceId = body.voiceId;
     }
 
+    // Default voice settings — tuned for clarity and a calm, unhurried pace.
+    const defaultSettings = {
+      stability: 0.75,
+      similarity_boost: 0.85,
+      style: 0.15,
+      use_speaker_boost: true,
+      speed: 0.9,
+    };
+    // Allow caller to override individual fields, with safe clamping.
+    const clamp = (n: unknown, min: number, max: number, fallback: number) => {
+      const v = typeof n === "number" ? n : Number(n);
+      if (!Number.isFinite(v)) return fallback;
+      return Math.min(max, Math.max(min, v));
+    };
+    const incoming = (body.voiceSettings && typeof body.voiceSettings === "object") ? body.voiceSettings : {};
+    const voice_settings = {
+      stability: clamp(incoming.stability, 0, 1, defaultSettings.stability),
+      similarity_boost: clamp(incoming.similarity_boost, 0, 1, defaultSettings.similarity_boost),
+      style: clamp(incoming.style, 0, 1, defaultSettings.style),
+      use_speaker_boost: typeof incoming.use_speaker_boost === "boolean" ? incoming.use_speaker_boost : defaultSettings.use_speaker_boost,
+      speed: clamp(incoming.speed, 0.7, 1.2, defaultSettings.speed),
+    };
+
     const url = `https://api.elevenlabs.io/v1/text-to-speech/${voiceId}?output_format=mp3_44100_128`;
     const elRes = await fetch(url, {
       method: "POST",
@@ -60,13 +83,7 @@ Deno.serve(async (req) => {
       body: JSON.stringify({
         text: body.text,
         model_id: MODEL,
-        voice_settings: {
-          stability: 0.55,
-          similarity_boost: 0.75,
-          style: 0.35,
-          use_speaker_boost: true,
-          speed: 1.0,
-        },
+        voice_settings,
       }),
     });
 
