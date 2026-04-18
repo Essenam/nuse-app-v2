@@ -5,7 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { t } from '@/lib/i18n';
 import { useLanguage } from '@/lib/LanguageContext';
 import { getSetting, SETTING_ADMIN_WHATSAPP } from '@/lib/appSettings';
-import { openWhatsApp } from '@/lib/whatsapp';
+import { openWhatsApp, formatMessage } from '@/lib/whatsapp';
 import { MessageCircle } from 'lucide-react';
 import Brand from '@/components/Brand';
 
@@ -30,6 +30,8 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const [forgotOpen, setForgotOpen] = useState(false);
   const [adminWhatsapp, setAdminWhatsapp] = useState<string | null>(null);
+  const [resetName, setResetName] = useState('');
+  const [resetPhone, setResetPhone] = useState('');
 
   useEffect(() => {
     if (!forgotOpen) return;
@@ -77,6 +79,15 @@ export default function Login() {
   };
 
   if (forgotOpen) {
+    const canSend = resetName.trim().length > 0 && resetPhone.trim().length > 0;
+    const handleSendReset = () => {
+      if (!adminWhatsapp || !canSend) return;
+      const msg = formatMessage(t('contactAdminMessageFrom'), {
+        name: resetName.trim(),
+        phone: resetPhone.trim(),
+      });
+      openWhatsApp(adminWhatsapp, msg);
+    };
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center px-6">
         <div className="w-full max-w-sm">
@@ -85,15 +96,41 @@ export default function Login() {
             <p className="text-muted-foreground text-lg mt-2">{t('forgotPin')}</p>
           </div>
           <p className="text-sm text-foreground/80 text-center mb-6">{t('forgotPinHelp')}</p>
-          {adminWhatsapp && (
+
+          <div className="space-y-3 mb-4">
+            <Input
+              placeholder={t('yourName')}
+              value={resetName}
+              onChange={(e) => setResetName(e.target.value)}
+              className="h-12"
+              autoComplete="name"
+            />
+            <Input
+              type="tel"
+              placeholder={t('yourPhone')}
+              value={resetPhone}
+              onChange={(e) => setResetPhone(e.target.value)}
+              className="h-12"
+              autoComplete="tel"
+              inputMode="tel"
+            />
+          </div>
+
+          {adminWhatsapp ? (
             <Button
-              onClick={() => openWhatsApp(adminWhatsapp, t('contactAdminMessage'))}
+              onClick={handleSendReset}
+              disabled={!canSend}
               className="w-full h-12 gap-2 bg-success text-success-foreground hover:bg-success/90 mb-3"
             >
               <MessageCircle className="w-4 h-4" />
               {t('contactAdminWhatsapp')}
             </Button>
+          ) : (
+            <p className="text-sm text-muted-foreground text-center mb-3">
+              {t('adminNotConfigured')}
+            </p>
           )}
+
           <Button
             variant="outline"
             onClick={() => setForgotOpen(false)}
