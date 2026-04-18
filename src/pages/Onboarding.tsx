@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { businessTypes, workLocations, CategoryItem } from '@/lib/categories';
 import { updateProfile } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
@@ -10,7 +11,6 @@ function IconGrid({
   items,
   selected,
   onToggle,
-  multiSelect,
 }: {
   items: CategoryItem[];
   selected: string[];
@@ -48,6 +48,11 @@ export default function Onboarding() {
   const [step, setStep] = useState(0);
   const [selectedTypes, setSelectedTypes] = useState<string[]>([]);
   const [selectedLocation, setSelectedLocation] = useState<string>('');
+  const [otherTypeText, setOtherTypeText] = useState('');
+  const [otherLocationText, setOtherLocationText] = useState('');
+
+  const showOtherType = selectedTypes.includes('other');
+  const showOtherLocation = selectedLocation === 'other_place';
 
   const toggleType = (id: string) => {
     setSelectedTypes((prev) =>
@@ -59,11 +64,23 @@ export default function Onboarding() {
     setSelectedLocation(id);
   };
 
+  const canContinueStep0 =
+    selectedTypes.length > 0 && (!showOtherType || otherTypeText.trim().length > 0);
+  const canFinish =
+    !!selectedLocation && (!showOtherLocation || otherLocationText.trim().length > 0);
+
   const handleFinish = async () => {
     if (!user) return;
+    const types = selectedTypes.map((id) =>
+      id === 'other' && otherTypeText.trim() ? `other:${otherTypeText.trim().slice(0, 80)}` : id
+    );
+    const location =
+      selectedLocation === 'other_place' && otherLocationText.trim()
+        ? `other_place:${otherLocationText.trim().slice(0, 80)}`
+        : selectedLocation;
     await updateProfile(user.id, {
-      business_types: selectedTypes,
-      work_location: selectedLocation,
+      business_types: types,
+      work_location: location,
       onboarding_complete: true,
     });
     await refreshProfile();
@@ -89,8 +106,26 @@ export default function Onboarding() {
             <p className="text-muted-foreground mb-6">{t('selectActivities')}</p>
             <div className="flex-1 overflow-y-auto">
               <IconGrid items={businessTypes} selected={selectedTypes} onToggle={toggleType} multiSelect={true} />
+              {showOtherType && (
+                <div className="mt-4">
+                  <label className="text-sm font-medium text-foreground mb-2 block">
+                    {t('specifyOther')}
+                  </label>
+                  <Input
+                    value={otherTypeText}
+                    onChange={(e) => setOtherTypeText(e.target.value)}
+                    maxLength={80}
+                    placeholder="..."
+                    autoFocus
+                  />
+                </div>
+              )}
             </div>
-            <Button onClick={() => setStep(1)} className="w-full h-12 text-base font-semibold mt-6" disabled={selectedTypes.length === 0}>
+            <Button
+              onClick={() => setStep(1)}
+              className="w-full h-12 text-base font-semibold mt-6"
+              disabled={!canContinueStep0}
+            >
               {t('next')}
             </Button>
           </div>
@@ -102,10 +137,24 @@ export default function Onboarding() {
             <p className="text-muted-foreground mb-6">{t('selectLocation')}</p>
             <div className="flex-1 overflow-y-auto">
               <IconGrid items={workLocations} selected={selectedLocation ? [selectedLocation] : []} onToggle={toggleLocation} multiSelect={false} />
+              {showOtherLocation && (
+                <div className="mt-4">
+                  <label className="text-sm font-medium text-foreground mb-2 block">
+                    {t('specifyOtherPlace')}
+                  </label>
+                  <Input
+                    value={otherLocationText}
+                    onChange={(e) => setOtherLocationText(e.target.value)}
+                    maxLength={80}
+                    placeholder="..."
+                    autoFocus
+                  />
+                </div>
+              )}
             </div>
             <div className="flex gap-3 mt-6">
               <Button variant="outline" onClick={() => setStep(0)} className="flex-1 h-12 text-base">{t('back')}</Button>
-              <Button onClick={handleFinish} className="flex-1 h-12 text-base font-semibold" disabled={!selectedLocation}>{t('finish')}</Button>
+              <Button onClick={handleFinish} className="flex-1 h-12 text-base font-semibold" disabled={!canFinish}>{t('finish')}</Button>
             </div>
           </div>
         )}
