@@ -1,58 +1,45 @@
 
-The user wants documentation, not code changes. I have enough context across pages, auth, edge functions, schema, and roles to write a complete platform overview. I'll output it as a downloadable Markdown document so they can use it directly. This is a non-build artifact task — I'll generate the doc in `/mnt/documents/` once approved.
+User wants: (1) clear, smooth, not-too-fast TTS for quiz audio, and (2) ability to use their own pre-recorded Ewe audio files for quizzes instead of generated TTS.
 
 ## Plan
 
-**Goal**: Produce a complete written overview of the Nuse platform — purpose, users, roles, features, data model, integrations, offline behavior, languages, and admin tooling — formatted for documentation use.
+### 1. Tune TTS for clarity and pacing (FR + EN)
+In `supabase/functions/tts-elevenlabs/index.ts`, accept optional `voice_settings` overrides from the caller, and in `Learn.tsx` send slower/clearer settings for quiz audio:
+- `stability: 0.75` (more consistent, less variable)
+- `similarity_boost: 0.85`
+- `style: 0.15` (less stylized = clearer)
+- `speed: 0.9` (slightly slower)
+- `use_speaker_boost: true`
+- Model stays `eleven_multilingual_v2` (best for FR; we won't use it for Ewe)
 
-**Deliverable**: A single Markdown file `nuse-platform-overview.md` in `/mnt/documents/`, downloadable as an artifact. Contents will cover:
+Also pick clearer default voices per language (e.g. Sarah `EXAVITQu4vr4xnSDxMaL` for EN, Charlotte for FR — already default). Pass `voiceId` from client per language.
 
-1. **Product summary** — What Nuse is, who it's for (women entrepreneurs in West Africa), CFA currency, light-mode warm palette, PWA installable on iOS/Android with custom splash screens.
+### 2. Pre-recorded Ewe audio support
+Ewe is not supported by ElevenLabs TTS, so the user will provide MP3s. Plan:
 
-2. **User roles** — Three roles backed by the `user_roles` table + `has_role` / `is_super_admin` security-definer functions:
-   - **Borrower (default user)** — phone + 4-digit PIN auth (phone → `<digits>@nuse.local`, PIN → `nuse_<pin>` password). Sees the borrower shell with bottom nav.
-   - **Admin** — created by super admin; manages users, categories, voice data, settings.
-   - **Super admin** — additionally can delete categories/roles/settings.
+- **Storage**: place files under `public/audio/quiz/ew/lesson-{N}/` with a fixed naming convention:
+  - `q{questionIndex}-question.mp3` (e.g. `q0-question.mp3`)
+  - `q{questionIndex}-opt{optionIndex}.mp3` (e.g. `q0-opt2.mp3`)
+  - Plus `feedback-correct.mp3`, `feedback-wrong.mp3`, `wellDone.mp3`, `perfect.mp3`
+- **Manifest**: add `public/audio/quiz/manifest.ew.json` listing which files exist, so the app can fall back gracefully if a file is missing.
+- **Playback logic** in `Learn.tsx`: 
+  - if `language === 'ew'` AND the expected file exists in the manifest → play the static MP3 from `/audio/quiz/ew/...`
+  - else → call `tts-elevenlabs` (FR/EN path)
+- Same caching layer (in-memory Map) wraps both sources so behavior is identical.
 
-3. **Authentication flow** — Login vs Signup, separate `/admin/login` route, forgot-PIN flow via WhatsApp to admin, `must_change_pin` flag forces PIN change after admin reset.
+### 3. Admin upload helper (optional, lightweight)
+Add a small section in the existing **Admin → Voice** tab: a per-lesson uploader that lets the admin drop the Ewe MP3s. They get uploaded to a public Supabase storage bucket `quiz-audio` under `ew/lesson-{N}/...`, and the manifest is regenerated. This avoids the user having to manually place files in `/public`. 
 
-4. **Borrower features** (per page):
-   - **Home (`/`)** — greeting, streak chip, today's income/expense/profit/days-tracked stat cards, weekly bar chart, profit health %, 90-day loan-ready milestone, recent transactions, welcome-back dialog.
-   - **Record (`/record`)** — 3 input methods: Manual (custom CFA keypad), Voice (MediaRecorder → ElevenLabs Scribe v2 with biased keywords + editable transcript), Photo (Lovable AI Gemini receipt scan). Category grid with custom-add.
-   - **History (`/history`)** — list, edit, delete, pending-sync indicator for offline queue.
-   - **Learn (`/learn`)** — 6 financial-literacy lessons with FR/EW/EN video tracks, 3-question quiz each, confetti on perfect score, progress bar.
-   - **You (`/you`)** — profile (name + language), achievements card with 11 badges, "Help improve Ewe" opt-in toggle, CSV export, logout.
-   - **Onboarding** — 2-step (business types multi-select, work location single-select).
+If the user prefers to just hand me the files and I drop them into `/public`, we skip this step — quicker but less self-service.
 
-5. **Gamification** — streaks (current + best), 11 badges (first_entry, streak_3/7/30, cfa_100k, cfa_1m, all_lessons, loan_ready 90 days, etc.), welcome-back dialog throttled to once per day.
+### 4. Files touched
+- `supabase/functions/tts-elevenlabs/index.ts` — accept `voiceSettings` + `voiceId` from body
+- `src/pages/Learn.tsx` — slower TTS settings, language-aware audio source (pre-recorded for EW, TTS for FR/EN), per-language voice IDs
+- `public/audio/quiz/manifest.ew.json` — new (empty initially, filled when files arrive)
+- (optional) `src/components/admin/VoiceCorrectionsTab.tsx` or new `QuizAudioTab.tsx` for upload UI + new storage bucket migration
 
-6. **Languages** — English, French, Eʋegbe (Ewe). i18n via `t()` helper, language stored on profile.
+### Question for you (pick one)
+- **A**: I'll just send you the Ewe MP3s and you drop them into the project — no admin UI. Fastest.
+- **B**: Build the admin uploader with a `quiz-audio` storage bucket so I can manage Ewe (and future language) audio myself.
 
-7. **Offline-first** — IndexedDB queue (`idb-keyval`) for insert/update/delete, React Query persisted to localStorage for 7 days, OfflineBanner, auto-retry on reconnect.
-
-8. **AI integrations**:
-   - `transcribe-voice` edge function → ElevenLabs Scribe v2 (Ewe `ewe`, French `fra`, English `eng`) with `biased_keywords` for category names.
-   - `scan-receipt` edge function → Lovable AI Gateway (Gemini) for OCR + amount/category suggestion.
-   - `tts-elevenlabs` edge function → used by Remotion video pipeline for lesson narration.
-
-9. **Admin features** (per tab):
-   - **Users** — create user (auto 4-digit PIN), reset PIN, send PIN via WhatsApp.
-   - **Categories** — manage business_type / income / expense / work_location custom categories.
-   - **Stats** — total users/transactions, income/expense totals, category breakdown.
-   - **Content** — lesson completion stats and average quiz scores.
-   - **Voice** — browse/filter `voice_corrections`, audio playback via signed URLs, manual sample creation (record or upload), ZIP/CSV dataset export for fine-tuning.
-   - **Settings** — admin WhatsApp number for forgot-PIN routing.
-
-10. **Database schema** — table-by-table summary of `profiles`, `transactions`, `lesson_progress`, `custom_categories`, `user_roles`, `voice_corrections`, `app_settings`, plus RLS posture (own-rows for users, admin-read-all, super-admin delete) and storage bucket `voice-corrections` (private).
-
-11. **Tech stack** — React 18 + Vite + TS + Tailwind, shadcn/ui, React Query w/ persistence, Recharts, Remotion (video lesson rendering pipeline lives in `/remotion`), Supabase via Lovable Cloud, ElevenLabs, Lovable AI Gateway.
-
-12. **PWA** — manifest, custom icons (purple N + peach), iOS splash screens for 14 device sizes, standalone display, works offline.
-
-**Steps**:
-1. Switch to default mode.
-2. Write the Markdown content with `code--exec` heredoc to `/mnt/documents/nuse-platform-overview.md`.
-3. Emit `<lov-artifact>` so the user can download it.
-4. No code in the app changes.
-
-**Optional follow-up offer**: also produce a PDF version if user wants something more shareable.
+If you don't answer, I'll go with **A** since you said "I will send the ewe audios" — implies you're handing them over directly.
