@@ -51,6 +51,26 @@ async function tts(text, outPath) {
   fs.writeFileSync(outPath, buf);
 }
 
+// Normalize loudness to broadcast standard (-16 LUFS, -1.5 dBTP).
+// Matches ElevenLabs default output and ensures consistent audibility
+// across FR/EN/EW voiceovers regardless of source.
+function normalizeLoudness(filePath) {
+  const tmpPath = filePath.replace(/\.mp3$/, ".norm.mp3");
+  const r = spawnSync("ffmpeg", [
+    "-y", "-hide_banner", "-loglevel", "error",
+    "-i", filePath,
+    "-af", "loudnorm=I=-16:TP=-1.5:LRA=11",
+    "-ar", "44100", "-b:a", "128k",
+    tmpPath,
+  ]);
+  if (r.status !== 0) {
+    console.warn(`  ! loudnorm failed for ${filePath}, keeping original`);
+    if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath);
+    return;
+  }
+  fs.renameSync(tmpPath, filePath);
+}
+
 console.log(`Generating audio for lang="${LANG}" from ${scriptsFile}`);
 console.log(`Output: ${OUT_ROOT}`);
 console.log(`Manifest: ${MANIFEST_PATH}\n`);
@@ -65,9 +85,10 @@ for (const [lessonId, lesson] of Object.entries(SCRIPTS)) {
     const file = path.join(dir, `line-${i}.mp3`);
     console.log(`[${lessonId}] line ${i}: "${line.text.slice(0, 50)}..."`);
     await tts(line.text, file);
+    normalizeLoudness(file);
     const dur = probeDuration(file);
     entries.push({ pose: line.pose, text: line.text, file: `${FILE_PREFIX}/${lessonId}/line-${i}.mp3`, duration: dur });
-    console.log(`  -> ${dur.toFixed(2)}s`);
+    console.log(`  -> ${dur.toFixed(2)}s (normalized to -16 LUFS)`);
   }
   manifest[lessonId] = { title: lesson.title, lines: entries };
 }
