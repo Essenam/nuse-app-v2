@@ -37,7 +37,7 @@ export default function EligibilityProgress({ score }: { score: NuseScoreResult 
       return;
     }
     const userName = user?.user_metadata?.name || '';
-    const msg = t('contactAdminMessage')
+    const msg = t('loanInquiryMessage')
       .replace('{name}', userName)
       .replace('{days}', String(daysTracked));
     openWhatsApp(adminWhatsApp, msg);
