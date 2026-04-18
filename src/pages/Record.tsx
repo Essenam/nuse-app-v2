@@ -540,6 +540,79 @@ function SummaryCard({
 }
 
 /* -------------------------------------------------------------------------- */
+/*  Article amount sheet (tap an article → enter the amount)                  */
+/* -------------------------------------------------------------------------- */
+
+function ArticleAmountSheet({
+  article,
+  date,
+  onClose,
+}: {
+  article: CategoryItem | null;
+  date: string;
+  onClose: () => void;
+}) {
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [amount, setAmount] = useState('');
+
+  const open = !!article;
+
+  const handleClose = () => {
+    setAmount('');
+    onClose();
+  };
+
+  const handleSave = async () => {
+    const amt = parseFloat(amount);
+    if (!amt || amt <= 0 || !user || !article) return;
+    await saveTransaction({
+      user_id: user.id,
+      type: 'income',
+      amount: amt,
+      description: t(article.labelKey),
+      category: article.id,
+      date,
+    });
+    queryClient.invalidateQueries({ queryKey: ['transactions'] });
+    toast({ title: `✓ ${t(article.labelKey)} — ${amt.toLocaleString()} CFA`, duration: 2000 });
+    handleClose();
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => (o ? null : handleClose())}>
+      <DialogContent className="max-w-sm p-0 gap-0">
+        <DialogHeader className="px-4 pt-4 pb-2 border-b">
+          <DialogTitle className="flex items-center gap-3 text-base">
+            <span className="text-3xl">{article?.icon}</span>
+            <div className="flex-1 min-w-0 text-left">
+              <p className="font-bold truncate">{article ? t(article.labelKey) : ''}</p>
+              <p className="text-xs font-normal text-muted-foreground">{t('enterAmountFor')}</p>
+            </div>
+          </DialogTitle>
+        </DialogHeader>
+        <div className="p-4">
+          <AmountKeypad amount={amount} setAmount={setAmount} />
+        </div>
+        <DialogFooter className="px-4 pb-4 pt-2 border-t gap-2 sm:gap-2">
+          <Button variant="outline" onClick={handleClose} className="flex-1 h-11">
+            {t('cancel')}
+          </Button>
+          <Button
+            onClick={handleSave}
+            disabled={!amount}
+            className="flex-1 h-11 text-base font-semibold"
+          >
+            {t('save')}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
 /*  Main page                                                                 */
 /* -------------------------------------------------------------------------- */
 
