@@ -4,7 +4,6 @@ import {
   AbsoluteFill,
   Audio,
   Img,
-  Sequence,
   Series,
   staticFile,
   useCurrentFrame,
@@ -14,7 +13,8 @@ import {
 } from "remotion";
 import { loadFont as loadFraunces } from "@remotion/google-fonts/Fraunces";
 import { loadFont as loadInter } from "@remotion/google-fonts/Inter";
-import manifest from "../public/audio/manifest.json";
+import manifestFr from "../public/audio/manifest.json";
+import manifestEn from "../public/audio/manifest.en.json";
 
 const { fontFamily: displayFont } = loadFraunces("normal", {
   weights: ["700", "900"],
@@ -41,18 +41,35 @@ const FPS = 30;
 const TITLE_SECONDS = 2;
 const OUTRO_SECONDS = 1.8;
 
+export type Lang = "fr" | "en";
+
 export const lessonSchema = z.object({
   lessonId: z.string(),
+  lang: z.enum(["fr", "en"]).default("fr"),
 });
 
 type Manifest = Record<
   string,
   { title: string; lines: { pose: string; text: string; file: string; duration: number }[] }
 >;
-const M = manifest as Manifest;
 
-export const getLessonDurationFrames = (lessonId: string) => {
-  const lesson = M[lessonId];
+const MANIFESTS: Record<Lang, Manifest> = {
+  fr: manifestFr as Manifest,
+  en: manifestEn as Manifest,
+};
+
+const LESSON_LABEL: Record<Lang, string> = {
+  fr: "Nuse · LEÇON",
+  en: "Nuse · LESSON",
+};
+
+const TAGLINE: Record<Lang, string> = {
+  fr: "Votre business, vos chiffres.",
+  en: "Your business, your numbers.",
+};
+
+export const getLessonDurationFrames = (lessonId: string, lang: Lang = "fr") => {
+  const lesson = MANIFESTS[lang]?.[lessonId];
   if (!lesson) return 300;
   const linesSec = lesson.lines.reduce((acc, l) => acc + l.duration + 0.15, 0);
   return Math.ceil((TITLE_SECONDS + linesSec + OUTRO_SECONDS) * FPS);
@@ -99,7 +116,7 @@ const Background: React.FC = () => {
 };
 
 // ---------- Title scene ----------
-const TitleScene: React.FC<{ title: string }> = ({ title }) => {
+const TitleScene: React.FC<{ title: string; lang: Lang }> = ({ title, lang }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
@@ -131,7 +148,7 @@ const TitleScene: React.FC<{ title: string }> = ({ title }) => {
           marginBottom: 24,
         }}
       >
-        Nuse · LEÇON
+        {LESSON_LABEL[lang]}
       </div>
       <Img
         src={staticFile("ama/ama-greet.png")}
@@ -183,7 +200,6 @@ const LineScene: React.FC<{
   const { fps } = useVideoConfig();
   const totalFrames = Math.ceil(durationSec * fps);
 
-  // Subtle Ama bob
   const bob = Math.sin(frame / 14) * 8;
 
   const amaIn = spring({ frame, fps, config: { damping: 16, stiffness: 130 } });
@@ -194,7 +210,6 @@ const LineScene: React.FC<{
   const bubbleScale = interpolate(bubbleIn, [0, 1], [0.85, 1]);
   const bubbleOp = interpolate(bubbleIn, [0, 1], [0, 1]);
 
-  // Exit fade in last 8 frames
   const exit = interpolate(
     frame,
     [totalFrames - 8, totalFrames],
@@ -206,7 +221,6 @@ const LineScene: React.FC<{
     <AbsoluteFill style={{ opacity: exit }}>
       <Audio src={staticFile(audioFile)} />
 
-      {/* Speech bubble (top) */}
       <div
         style={{
           position: "absolute",
@@ -244,7 +258,6 @@ const LineScene: React.FC<{
           >
             {text}
           </div>
-          {/* Bubble tail */}
           <div
             style={{
               position: "absolute",
@@ -261,7 +274,6 @@ const LineScene: React.FC<{
         </div>
       </div>
 
-      {/* Ama character (bottom) */}
       <div
         style={{
           position: "absolute",
@@ -288,7 +300,7 @@ const LineScene: React.FC<{
 };
 
 // ---------- Outro ----------
-const OutroScene: React.FC = () => {
+const OutroScene: React.FC<{ lang: Lang }> = ({ lang }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const sp = spring({ frame, fps, config: { damping: 14 } });
@@ -319,22 +331,23 @@ const OutroScene: React.FC = () => {
           letterSpacing: "0.08em",
         }}
       >
-        Votre business, vos chiffres.
+        {TAGLINE[lang]}
       </div>
     </AbsoluteFill>
   );
 };
 
 // ---------- Main ----------
-export const MainVideo: React.FC<z.infer<typeof lessonSchema>> = ({ lessonId }) => {
-  const lesson = M[lessonId];
+export const MainVideo: React.FC<z.infer<typeof lessonSchema>> = ({ lessonId, lang }) => {
+  const activeLang: Lang = lang ?? "fr";
+  const lesson = MANIFESTS[activeLang]?.[lessonId];
   if (!lesson) {
     return (
       <AbsoluteFill
         style={{ background: COLORS.cream, justifyContent: "center", alignItems: "center" }}
       >
         <div style={{ fontFamily: bodyFont, fontSize: 60, color: COLORS.brown }}>
-          Lesson not found: {lessonId}
+          Lesson not found: {lessonId} ({activeLang})
         </div>
       </AbsoluteFill>
     );
@@ -348,7 +361,7 @@ export const MainVideo: React.FC<z.infer<typeof lessonSchema>> = ({ lessonId }) 
       <Background />
       <Series>
         <Series.Sequence durationInFrames={titleFrames}>
-          <TitleScene title={lesson.title} />
+          <TitleScene title={lesson.title} lang={activeLang} />
         </Series.Sequence>
         {lesson.lines.map((line, i) => {
           const dur = Math.ceil((line.duration + 0.15) * FPS);
@@ -364,7 +377,7 @@ export const MainVideo: React.FC<z.infer<typeof lessonSchema>> = ({ lessonId }) 
           );
         })}
         <Series.Sequence durationInFrames={outroFrames}>
-          <OutroScene />
+          <OutroScene lang={activeLang} />
         </Series.Sequence>
       </Series>
     </AbsoluteFill>
