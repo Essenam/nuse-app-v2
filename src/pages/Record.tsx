@@ -4,8 +4,26 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Mic, MicOff, Camera, Upload, Delete, Plus, Loader2, RotateCcw, Wallet, Receipt, CalendarDays } from 'lucide-react';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/dialog';
+import {
+  Mic,
+  MicOff,
+  Camera,
+  Upload,
+  Delete,
+  Plus,
+  Loader2,
+  RotateCcw,
+  ChevronRight,
+  CalendarDays,
+  ArrowLeft,
+} from 'lucide-react';
 import { saveTransaction, getTransactions } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 import { CategoryItem } from '@/lib/categories';
@@ -18,7 +36,17 @@ import { supabase } from '@/integrations/supabase/client';
 type InputMethod = 'manual' | 'voice' | 'photo';
 type TxType = 'income' | 'expense';
 
-function AmountKeypad({ amount, setAmount }: { amount: string; setAmount: (v: string) => void }) {
+/* -------------------------------------------------------------------------- */
+/*  Small reusable pieces                                                     */
+/* -------------------------------------------------------------------------- */
+
+function AmountKeypad({
+  amount,
+  setAmount,
+}: {
+  amount: string;
+  setAmount: (v: string) => void;
+}) {
   const handleKey = (key: string) => {
     if (key === 'backspace') setAmount(amount.slice(0, -1));
     else if (key === '000') setAmount(amount + '000');
@@ -83,11 +111,15 @@ function CategoryGrid({
           key={item.id}
           onClick={() => onSelect(item.id === selected ? '' : item.id)}
           className={`flex flex-col items-center justify-center gap-1 p-2 rounded-xl border-2 transition-all ${
-            selected === item.id ? 'border-primary bg-primary/10' : 'border-border bg-card hover:bg-accent/50'
+            selected === item.id
+              ? 'border-primary bg-primary/10'
+              : 'border-border bg-card hover:bg-accent/50'
           }`}
         >
           <span className="text-xl">{item.icon}</span>
-          <span className="text-[11px] font-medium text-foreground leading-tight text-center">{t(item.labelKey)}</span>
+          <span className="text-[11px] font-medium text-foreground leading-tight text-center">
+            {t(item.labelKey)}
+          </span>
         </button>
       ))}
       <button
@@ -95,7 +127,9 @@ function CategoryGrid({
         className="flex flex-col items-center justify-center gap-1 p-2 rounded-xl border-2 border-dashed border-border bg-card hover:bg-accent/50 transition-all"
       >
         <Plus className="w-5 h-5 text-primary" />
-        <span className="text-[11px] font-medium text-foreground leading-tight text-center">{t('addCategory')}</span>
+        <span className="text-[11px] font-medium text-foreground leading-tight text-center">
+          {t('addCategory')}
+        </span>
       </button>
     </div>
   );
@@ -192,24 +226,26 @@ async function fileToResizedBase64(file: File, maxDim = 1600, quality = 0.8): Pr
   return canvas.toDataURL('image/jpeg', quality);
 }
 
-/**
- * One transaction card (Ventes or Dépenses). Self-contained: own amount, own category,
- * own input-method-driven helpers. Date is shared (passed in).
- */
-function TransactionCard({
+/* -------------------------------------------------------------------------- */
+/*  Entry sheet (opens when user taps a summary card)                         */
+/* -------------------------------------------------------------------------- */
+
+function EntrySheet({
+  open,
+  onClose,
   txType,
   method,
   date,
   categories,
-  onAddCategory,
-  onSaved,
+  onAddCategoryClick,
 }: {
+  open: boolean;
+  onClose: () => void;
   txType: TxType;
   method: InputMethod;
   date: string;
   categories: CategoryItem[];
-  onAddCategory: () => void;
-  onSaved: (txType: TxType, amount: number, categoryLabel: string) => void;
+  onAddCategoryClick: () => void;
 }) {
   const { user } = useAuth();
   const { language } = useLanguage();
@@ -226,10 +262,8 @@ function TransactionCard({
   const recognitionRef = useRef<any>(null);
 
   const isIncome = txType === 'income';
-  const accentBg = isIncome ? 'bg-primary/10' : 'bg-destructive/10';
-  const accentText = isIncome ? 'text-primary' : 'text-destructive';
-  const Icon = isIncome ? Wallet : Receipt;
-  const title = isIncome ? t('ventes') : t('depenses');
+  const title = isIncome ? t('mesVentes') : t('mesDepenses');
+  const emoji = isIncome ? '💰' : '💸';
 
   const reset = () => {
     setAmount('');
@@ -242,7 +276,6 @@ function TransactionCard({
   const handleSave = async () => {
     const amt = parseFloat(amount);
     if (!amt || amt <= 0 || !user) return;
-    const catLabel = category ? t(categories.find((c) => c.id === category)?.labelKey || category) : '';
     await saveTransaction({
       user_id: user.id,
       type: txType,
@@ -252,17 +285,18 @@ function TransactionCard({
       date,
     });
     queryClient.invalidateQueries({ queryKey: ['transactions'] });
-    onSaved(txType, amt, catLabel);
+    toast({ title: `✓ ${amt.toLocaleString()} CFA`, duration: 2000 });
     reset();
+    onClose();
   };
 
   const startVoice = () => {
-    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    if (!SpeechRecognition) {
+    const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SR) {
       toast({ title: t('voiceNotSupported'), variant: 'destructive' });
       return;
     }
-    const recognition = new SpeechRecognition();
+    const recognition = new SR();
     recognition.continuous = false;
     recognition.interimResults = false;
     const langMap: Record<string, string> = { en: 'en-US', fr: 'fr-FR', ewe: 'en-GH' };
@@ -329,123 +363,193 @@ function TransactionCard({
     input.click();
   };
 
+  const handleClose = () => {
+    reset();
+    onClose();
+  };
+
   return (
-    <Card>
-      <CardContent className="pt-4 pb-4 space-y-3">
-        {/* Header */}
-        <div className="flex items-center gap-2">
-          <div className={`w-9 h-9 rounded-full flex items-center justify-center ${accentBg}`}>
-            <Icon className={`w-5 h-5 ${accentText}`} />
-          </div>
-          <h2 className="text-base font-bold flex-1">{title}</h2>
+    <Dialog open={open} onOpenChange={(o) => (o ? null : handleClose())}>
+      <DialogContent className="max-w-md p-0 gap-0 max-h-[92vh] overflow-y-auto">
+        <DialogHeader className="px-4 pt-4 pb-2 border-b">
+          <DialogTitle className="flex items-center gap-2 text-base">
+            <span className="text-xl">{emoji}</span>
+            {title}
+          </DialogTitle>
+        </DialogHeader>
+
+        <div className="p-4 space-y-4">
+          {/* Expense category first */}
+          {!isIncome && (
+            <CategoryGrid
+              items={categories}
+              selected={category}
+              onSelect={setCategory}
+              onAdd={onAddCategoryClick}
+            />
+          )}
+
+          {/* Method-specific input */}
+          {method === 'manual' && <AmountKeypad amount={amount} setAmount={setAmount} />}
+
+          {method === 'voice' && (
+            <div className="flex flex-col items-center gap-3 py-2">
+              <button
+                onClick={listening ? stopVoice : startVoice}
+                className={`w-16 h-16 rounded-full flex items-center justify-center transition-all ${
+                  listening
+                    ? 'bg-destructive text-destructive-foreground animate-pulse'
+                    : 'bg-primary text-primary-foreground'
+                }`}
+              >
+                {listening ? <MicOff className="w-7 h-7" /> : <Mic className="w-7 h-7" />}
+              </button>
+              <p className="text-xs text-muted-foreground">
+                {listening ? t('listening') : t('tapToRecord')}
+              </p>
+              <Input
+                type="number"
+                inputMode="numeric"
+                placeholder={`${t('amount')} (CFA)`}
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                className="h-12 text-lg font-semibold"
+              />
+            </div>
+          )}
+
+          {method === 'photo' && (
+            <div className="space-y-2">
+              {!photoPreview ? (
+                <div className="flex gap-2">
+                  <Button
+                    onClick={() => openPicker(true)}
+                    variant="outline"
+                    disabled={scanning}
+                    className="flex-1 h-11 gap-2"
+                  >
+                    <Camera className="w-4 h-4" />
+                    {t('takePhoto')}
+                  </Button>
+                  <Button
+                    onClick={() => openPicker(false)}
+                    variant="outline"
+                    disabled={scanning}
+                    className="flex-1 h-11 gap-2"
+                  >
+                    <Upload className="w-4 h-4" />
+                    {t('uploadPhoto')}
+                  </Button>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <img
+                    src={photoPreview}
+                    alt="receipt"
+                    className="w-full max-h-40 object-contain rounded-xl border border-border bg-muted"
+                  />
+                  <Button
+                    onClick={() => openPicker(false)}
+                    variant="outline"
+                    disabled={scanning}
+                    className="w-full h-9 gap-2"
+                  >
+                    <RotateCcw className="w-4 h-4" />
+                    {t('retake')}
+                  </Button>
+                </div>
+              )}
+              {scanning && (
+                <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  {t('scanning')}
+                </div>
+              )}
+              {lowConfidence && !scanning && (
+                <p className="text-xs text-destructive text-center">{t('verifyValues')}</p>
+              )}
+              <Input
+                type="number"
+                inputMode="numeric"
+                placeholder={`${t('amount')} (CFA)`}
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                className="h-12 text-lg font-semibold"
+                disabled={scanning}
+              />
+            </div>
+          )}
         </div>
 
-        {/* Expense category selector (only for expenses) */}
-        {!isIncome && (
-          <CategoryGrid items={categories} selected={category} onSelect={setCategory} onAdd={onAddCategory} />
-        )}
-
-        {/* Method-specific input */}
-        {method === 'manual' && <AmountKeypad amount={amount} setAmount={setAmount} />}
-
-        {method === 'voice' && (
-          <div className="flex flex-col items-center gap-3 py-2">
-            <button
-              onClick={listening ? stopVoice : startVoice}
-              className={`w-16 h-16 rounded-full flex items-center justify-center transition-all ${
-                listening ? 'bg-destructive text-destructive-foreground animate-pulse' : 'bg-primary text-primary-foreground'
-              }`}
-            >
-              {listening ? <MicOff className="w-7 h-7" /> : <Mic className="w-7 h-7" />}
-            </button>
-            <p className="text-xs text-muted-foreground">{listening ? t('listening') : t('tapToRecord')}</p>
-            <Input
-              type="number"
-              inputMode="numeric"
-              placeholder={`${t('amount')} (CFA)`}
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              className="h-12 text-lg font-semibold"
-            />
-          </div>
-        )}
-
-        {method === 'photo' && (
-          <div className="space-y-2">
-            {!photoPreview ? (
-              <div className="flex gap-2">
-                <Button onClick={() => openPicker(true)} variant="outline" disabled={scanning} className="flex-1 h-11 gap-2">
-                  <Camera className="w-4 h-4" />
-                  {t('takePhoto')}
-                </Button>
-                <Button onClick={() => openPicker(false)} variant="outline" disabled={scanning} className="flex-1 h-11 gap-2">
-                  <Upload className="w-4 h-4" />
-                  {t('uploadPhoto')}
-                </Button>
-              </div>
-            ) : (
-              <div className="space-y-2">
-                <img
-                  src={photoPreview}
-                  alt="receipt"
-                  className="w-full max-h-40 object-contain rounded-xl border border-border bg-muted"
-                />
-                <Button onClick={() => openPicker(false)} variant="outline" disabled={scanning} className="w-full h-9 gap-2">
-                  <RotateCcw className="w-4 h-4" />
-                  {t('retake')}
-                </Button>
-              </div>
-            )}
-            {scanning && (
-              <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
-                <Loader2 className="w-4 h-4 animate-spin" />
-                {t('scanning')}
-              </div>
-            )}
-            {lowConfidence && !scanning && (
-              <p className="text-xs text-destructive text-center">{t('verifyValues')}</p>
-            )}
-            <Input
-              type="number"
-              inputMode="numeric"
-              placeholder={`${t('amount')} (CFA)`}
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              className="h-12 text-lg font-semibold"
-              disabled={scanning}
-            />
-          </div>
-        )}
-
-        {/* Income category selector (after amount, optional) */}
-        {isIncome && (
-          <div>
-            <p className="text-xs font-medium text-muted-foreground mb-1">
-              {t('category')} ({t('skipCategory')})
-            </p>
-            <CategoryGrid items={categories} selected={category} onSelect={setCategory} onAdd={onAddCategory} />
-          </div>
-        )}
-
-        <Button
-          onClick={handleSave}
-          className="w-full h-11 text-base font-semibold"
-          disabled={!amount || (method === 'photo' && scanning)}
-        >
-          {t('save')}
-        </Button>
-      </CardContent>
-    </Card>
+        <DialogFooter className="px-4 pb-4 pt-2 border-t gap-2 sm:gap-2">
+          <Button variant="outline" onClick={handleClose} className="flex-1 h-11">
+            <ArrowLeft className="w-4 h-4" />
+            {t('cancel')}
+          </Button>
+          <Button
+            onClick={handleSave}
+            disabled={!amount || scanning}
+            className="flex-1 h-11 text-base font-semibold"
+          >
+            {t('save')}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 
+/* -------------------------------------------------------------------------- */
+/*  Big tappable summary card                                                 */
+/* -------------------------------------------------------------------------- */
+
+function SummaryCard({
+  emoji,
+  title,
+  total,
+  accent,
+  onClick,
+}: {
+  emoji: string;
+  title: string;
+  total: number;
+  accent: 'primary' | 'destructive';
+  onClick: () => void;
+}) {
+  const stripe = accent === 'primary' ? 'bg-primary' : 'bg-destructive';
+  const totalColor = accent === 'primary' ? 'text-primary' : 'text-destructive';
+  return (
+    <button
+      onClick={onClick}
+      className="relative w-full text-left rounded-2xl border border-border bg-card hover:bg-accent/30 active:bg-accent/50 transition-colors overflow-hidden shadow-sm"
+    >
+      <span className={`absolute left-0 top-0 bottom-0 w-1.5 ${stripe}`} aria-hidden />
+      <div className="flex items-center gap-4 p-5 pl-6">
+        <span className="text-4xl shrink-0">{emoji}</span>
+        <div className="flex-1 min-w-0">
+          <p className="text-base font-bold text-foreground truncate">{title}</p>
+          <p className="text-xs text-muted-foreground">{t('totalJournee')}</p>
+          <p className={`text-lg font-bold mt-1 ${totalColor}`}>
+            {total.toLocaleString()} CFA
+          </p>
+        </div>
+        <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0" />
+      </div>
+    </button>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Main page                                                                 */
+/* -------------------------------------------------------------------------- */
+
 export default function Record() {
   const { user, profile } = useAuth();
-  const { toast } = useToast();
   const [method, setMethod] = useState<InputMethod>('manual');
   const [view, setView] = useState<'maCaisse' | 'articles'>('maCaisse');
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [showDatePicker, setShowDatePicker] = useState(false);
+  const [openSheet, setOpenSheet] = useState<TxType | null>(null);
   const [addOpenIncome, setAddOpenIncome] = useState(false);
   const [addOpenExpense, setAddOpenExpense] = useState(false);
   const [catVersion, setCatVersion] = useState(0);
@@ -467,30 +571,24 @@ export default function Record() {
 
   const today = new Date().toISOString().slice(0, 10);
   const todays = transactions.filter((tx: any) => tx.date === today);
-  const todayIncome = todays.filter((tx: any) => tx.type === 'income').reduce((s: number, tx: any) => s + Number(tx.amount), 0);
-  const todayExpense = todays.filter((tx: any) => tx.type === 'expense').reduce((s: number, tx: any) => s + Number(tx.amount), 0);
+  const todayIncome = todays
+    .filter((tx: any) => tx.type === 'income')
+    .reduce((s: number, tx: any) => s + Number(tx.amount), 0);
+  const todayExpense = todays
+    .filter((tx: any) => tx.type === 'expense')
+    .reduce((s: number, tx: any) => s + Number(tx.amount), 0);
   const todayItems = todays.filter((tx: any) => tx.type === 'income');
 
-  const handleAddCategory = (type: TxType) => (icon: string, label: string) => {
-    if (!user) return;
-    addUserCategory(user.id, type, { icon, label });
-    setCatVersion((v) => v + 1);
-  };
-
-  const handleSaved = (txType: TxType, amount: number, categoryLabel: string) => {
-    const formatted = amount.toLocaleString();
-    const tpl = txType === 'income' ? t('ventesAdded') : t('depensesAdded');
-    let msg = tpl.replace('{amount}', formatted);
-    if (txType === 'expense' && categoryLabel) {
-      // Inject category name before the trailing word
-      msg = msg.replace(t('depenses'), `${t('depenses')} ${categoryLabel}`);
-    }
-    toast({ title: msg, duration: 2500 });
-  };
+  const handleAddCategory =
+    (type: TxType) => (icon: string, label: string) => {
+      if (!user) return;
+      addUserCategory(user.id, type, { icon, label });
+      setCatVersion((v) => v + 1);
+    };
 
   return (
     <div className="pb-24 px-4 pt-4 max-w-lg mx-auto">
-      <h1 className="text-xl font-bold mb-4">{t('record')}</h1>
+      <h1 className="text-xl font-bold mb-4 text-center">{t('record')}</h1>
 
       {/* Input methods (top) */}
       <Tabs value={method} onValueChange={(v) => setMethod(v as InputMethod)} className="mb-4">
@@ -508,44 +606,30 @@ export default function Record() {
           <TabsTrigger value="articles">{t('articles')}</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="maCaisse" className="space-y-3">
-          {/* Today totals */}
-          <div className="grid grid-cols-2 gap-2 text-center">
-            <div className="rounded-xl border border-border bg-primary/5 p-2">
-              <p className="text-[11px] text-muted-foreground">{t('todayTotal')}</p>
-              <p className="text-sm font-bold text-primary">{todayIncome.toLocaleString()} CFA</p>
-            </div>
-            <div className="rounded-xl border border-border bg-destructive/5 p-2">
-              <p className="text-[11px] text-muted-foreground">{t('todayTotal')}</p>
-              <p className="text-sm font-bold text-destructive">{todayExpense.toLocaleString()} CFA</p>
-            </div>
-          </div>
-
-          <TransactionCard
-            txType="income"
-            method={method}
-            date={date}
-            categories={incomeCats}
-            onAddCategory={() => setAddOpenIncome(true)}
-            onSaved={handleSaved}
+        <TabsContent value="maCaisse" className="space-y-4">
+          <SummaryCard
+            emoji="💰"
+            title={t('mesVentes')}
+            total={todayIncome}
+            accent="primary"
+            onClick={() => setOpenSheet('income')}
           />
-
-          <TransactionCard
-            txType="expense"
-            method={method}
-            date={date}
-            categories={expenseCats}
-            onAddCategory={() => setAddOpenExpense(true)}
-            onSaved={handleSaved}
+          <SummaryCard
+            emoji="💸"
+            title={t('mesDepenses')}
+            total={todayExpense}
+            accent="destructive"
+            onClick={() => setOpenSheet('expense')}
           />
         </TabsContent>
 
         <TabsContent value="articles">
           <Card>
             <CardContent className="pt-4 pb-4 space-y-3">
-              <h2 className="text-base font-bold">{t('todaysItems')}</h2>
               {todayItems.length === 0 ? (
-                <p className="text-sm text-muted-foreground text-center py-6">{t('noItemsToday')}</p>
+                <p className="text-sm text-muted-foreground text-center py-6">
+                  {t('noItemsToday')}
+                </p>
               ) : (
                 <ul className="space-y-2">
                   {todayItems.map((tx: any) => {
@@ -561,7 +645,9 @@ export default function Record() {
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-medium truncate">{label}</p>
                           {tx.description && (
-                            <p className="text-xs text-muted-foreground truncate">{tx.description}</p>
+                            <p className="text-xs text-muted-foreground truncate">
+                              {tx.description}
+                            </p>
                           )}
                         </div>
                         <span className="text-sm font-semibold text-primary">
@@ -574,10 +660,7 @@ export default function Record() {
               )}
               <Button
                 variant="outline"
-                onClick={() => {
-                  setView('maCaisse');
-                  setAddOpenIncome(true);
-                }}
+                onClick={() => setOpenSheet('income')}
                 className="w-full h-11 gap-2"
               >
                 <Plus className="w-4 h-4" />
@@ -589,7 +672,7 @@ export default function Record() {
       </Tabs>
 
       {/* Add for another date (optional, hidden by default) */}
-      <div className="mt-4 text-center">
+      <div className="mt-6 text-center">
         <button
           onClick={() => setShowDatePicker((v) => !v)}
           className="text-xs text-muted-foreground hover:text-foreground inline-flex items-center gap-1"
@@ -618,6 +701,26 @@ export default function Record() {
           </div>
         )}
       </div>
+
+      {/* Entry sheet */}
+      <EntrySheet
+        open={openSheet === 'income'}
+        onClose={() => setOpenSheet(null)}
+        txType="income"
+        method={method}
+        date={date}
+        categories={incomeCats}
+        onAddCategoryClick={() => setAddOpenIncome(true)}
+      />
+      <EntrySheet
+        open={openSheet === 'expense'}
+        onClose={() => setOpenSheet(null)}
+        txType="expense"
+        method={method}
+        date={date}
+        categories={expenseCats}
+        onAddCategoryClick={() => setAddOpenExpense(true)}
+      />
 
       <AddCategoryDialog
         open={addOpenIncome}
