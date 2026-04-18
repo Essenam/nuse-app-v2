@@ -15,6 +15,7 @@ import { loadFont as loadFraunces } from "@remotion/google-fonts/Fraunces";
 import { loadFont as loadInter } from "@remotion/google-fonts/Inter";
 import manifestFr from "../public/audio/manifest.json";
 import manifestEn from "../public/audio/manifest.en.json";
+import manifestEw from "../public/audio/manifest.ew.json";
 
 const { fontFamily: displayFont } = loadFraunces("normal", {
   weights: ["700", "900"],
@@ -41,11 +42,11 @@ const FPS = 30;
 const TITLE_SECONDS = 2;
 const OUTRO_SECONDS = 1.8;
 
-export type Lang = "fr" | "en";
+export type Lang = "fr" | "en" | "ew";
 
 export const lessonSchema = z.object({
   lessonId: z.string(),
-  lang: z.enum(["fr", "en"]).default("fr"),
+  lang: z.enum(["fr", "en", "ew"]).default("fr"),
 });
 
 type Manifest = Record<
@@ -56,16 +57,19 @@ type Manifest = Record<
 const MANIFESTS: Record<Lang, Manifest> = {
   fr: manifestFr as Manifest,
   en: manifestEn as Manifest,
+  ew: manifestEw as Manifest,
 };
 
 const LESSON_LABEL: Record<Lang, string> = {
   fr: "Nuse · LEÇON",
   en: "Nuse · LESSON",
+  ew: "Nuse · NUSƆSRƆ̃",
 };
 
 const TAGLINE: Record<Lang, string> = {
   fr: "Votre business, vos chiffres.",
   en: "Your business, your numbers.",
+  ew: "Wò asitsatsa, wò akɔntabubu.",
 };
 
 export const getLessonDurationFrames = (lessonId: string, lang: Lang = "fr") => {
@@ -217,62 +221,66 @@ const LineScene: React.FC<{
     { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
   );
 
+  const hasText = text.trim().length > 0;
+
   return (
     <AbsoluteFill style={{ opacity: exit }}>
       <Audio src={staticFile(audioFile)} />
 
-      <div
-        style={{
-          position: "absolute",
-          top: 180,
-          left: 60,
-          right: 60,
-          display: "flex",
-          justifyContent: "center",
-          transform: `scale(${bubbleScale})`,
-          opacity: bubbleOp,
-          transformOrigin: "center bottom",
-        }}
-      >
+      {hasText && (
         <div
           style={{
-            background: COLORS.white,
-            borderRadius: 48,
-            padding: "56px 56px",
-            maxWidth: 920,
-            boxShadow: "0 24px 60px rgba(61, 40, 23, 0.18)",
-            border: `3px solid ${COLORS.gold}`,
-            position: "relative",
+            position: "absolute",
+            top: 180,
+            left: 60,
+            right: 60,
+            display: "flex",
+            justifyContent: "center",
+            transform: `scale(${bubbleScale})`,
+            opacity: bubbleOp,
+            transformOrigin: "center bottom",
           }}
         >
           <div
             style={{
-              fontFamily: displayFont,
-              fontWeight: 700,
-              fontSize: 56,
-              lineHeight: 1.25,
-              color: COLORS.brown,
-              textAlign: "center",
-              letterSpacing: "-0.01em",
+              background: COLORS.white,
+              borderRadius: 48,
+              padding: "56px 56px",
+              maxWidth: 920,
+              boxShadow: "0 24px 60px rgba(61, 40, 23, 0.18)",
+              border: `3px solid ${COLORS.gold}`,
+              position: "relative",
             }}
           >
-            {text}
+            <div
+              style={{
+                fontFamily: displayFont,
+                fontWeight: 700,
+                fontSize: 56,
+                lineHeight: 1.25,
+                color: COLORS.brown,
+                textAlign: "center",
+                letterSpacing: "-0.01em",
+              }}
+            >
+              {text}
+            </div>
+            <div
+              style={{
+                position: "absolute",
+                bottom: -28,
+                left: "50%",
+                transform: "translateX(-50%) rotate(45deg)",
+                width: 48,
+                height: 48,
+                background: COLORS.white,
+                borderRight: `3px solid ${COLORS.gold}`,
+                borderBottom: `3px solid ${COLORS.gold}`,
+              }}
+            />
           </div>
-          <div
-            style={{
-              position: "absolute",
-              bottom: -28,
-              left: "50%",
-              transform: "translateX(-50%) rotate(45deg)",
-              width: 48,
-              height: 48,
-              background: COLORS.white,
-              borderRight: `3px solid ${COLORS.gold}`,
-              borderBottom: `3px solid ${COLORS.gold}`,
-            }}
-          />
         </div>
-      </div>
+      )}
 
       <div
         style={{
