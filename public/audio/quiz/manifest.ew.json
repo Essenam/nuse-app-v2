@@ -1,0 +1,4 @@
+{
+  "_comment": "Map of available pre-recorded Ewe audio files for the quiz. Keys are like 'q1_1' (question) or 'q1_1a' (option). Values are paths under /audio/quiz/ew/. Add an entry once the file is uploaded; missing keys fall through to TTS or are skipped silently.",
+  "files": {}
+}
