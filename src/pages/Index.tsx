@@ -4,21 +4,32 @@ import { Button } from '@/components/ui/button';
 import { TrendingUp, TrendingDown, Wallet, CalendarDays, Plus } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip } from 'recharts';
 import { useAuth } from '@/hooks/useAuth';
-import { getTransactions } from '@/lib/api';
+import { getTransactions, getLessonProgress } from '@/lib/api';
 import { t } from '@/lib/i18n';
 import { useLanguage } from '@/lib/LanguageContext';
 import { useQuery } from '@tanstack/react-query';
+import { computeStreak } from '@/lib/gamification';
+import { StreakChip } from '@/components/StreakChip';
+import { WelcomeBackDialog } from '@/components/WelcomeBackDialog';
 
 export default function Index() {
   const { language } = useLanguage();
   const { user, profile } = useAuth();
   const navigate = useNavigate();
 
-  const { data: transactions = [] } = useQuery({
+  const { data: transactions = [], isSuccess: txReady } = useQuery({
     queryKey: ['transactions', user?.id],
     queryFn: () => getTransactions(user!.id),
     enabled: !!user,
   });
+
+  const { data: lessonProgress = [], isSuccess: lpReady } = useQuery({
+    queryKey: ['lessonProgress', user?.id],
+    queryFn: () => getLessonProgress(user!.id),
+    enabled: !!user,
+  });
+
+  const { current: streak } = computeStreak(transactions);
 
   const today = new Date().toISOString().slice(0, 10);
   const todayTxs = transactions.filter(tx => tx.date === today);
@@ -56,9 +67,18 @@ export default function Index() {
   return (
     <div className="pb-20 px-4 pt-4 max-w-lg mx-auto">
       <div className="mb-6">
-        <h1 className="text-2xl font-bold">{t('hello')}, {profile?.name || t('friend')} 👋</h1>
+        <div className="flex items-center justify-between gap-2">
+          <h1 className="text-2xl font-bold">{t('hello')}, {profile?.name || t('friend')} 👋</h1>
+          <StreakChip days={streak} />
+        </div>
         <p className="text-muted-foreground text-sm">{todayStr}</p>
       </div>
+
+      <WelcomeBackDialog
+        transactions={transactions}
+        lessonProgress={lessonProgress}
+        ready={txReady && lpReady}
+      />
 
       <div className="grid grid-cols-2 gap-3 mb-4">
         <StatCard icon={<TrendingUp className="w-5 h-5 text-success" />} label={t('incomeToday')} value={`${incomeToday.toLocaleString()} CFA`} />

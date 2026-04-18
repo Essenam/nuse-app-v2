@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Progress } from '@/components/ui/progress';
 import { PlayCircle, CheckCircle2, ArrowLeft } from 'lucide-react';
+import confetti from 'canvas-confetti';
 import { cn } from '@/lib/utils';
 import { getLessonProgress, saveLessonProgress } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
@@ -95,6 +97,12 @@ export default function Learn() {
     setActiveLesson(null); setQuizMode(false); setQuizIndex(0); setQuizScore(0); setSelectedAnswer(null); setQuizDone(false);
   };
 
+  useEffect(() => {
+    if (activeLesson && quizDone && quizScore === activeLesson.quiz.length) {
+      confetti({ particleCount: 120, spread: 80, origin: { y: 0.6 }, colors: ['#d4a017', '#c45a3a', '#fef3c7'] });
+    }
+  }, [quizDone, activeLesson, quizScore]);
+
   if (activeLesson && quizDone) {
     const total = activeLesson.quiz.length;
     const isPerfect = quizScore === total;
@@ -102,7 +110,7 @@ export default function Learn() {
       <div className="pb-20 px-4 pt-4 max-w-lg mx-auto text-center">
         <div className="mt-12">
           <p className="text-5xl mb-4">{isPerfect ? '🎉' : '👏'}</p>
-          <h2 className="text-2xl font-bold mb-2">{isPerfect ? t('perfect') : t('wellDone')}</h2>
+          <h2 className="text-2xl font-bold mb-2">{isPerfect ? t('perfectScore') : t('wellDone')}</h2>
           <p className="text-lg text-muted-foreground mb-6">{quizScore}/{total} {t('correct')}</p>
           <Button onClick={backToList} className="h-12 px-8">{t('lessons')}</Button>
         </div>
@@ -178,7 +186,8 @@ export default function Learn() {
   return (
     <div className="pb-20 px-4 pt-4 max-w-lg mx-auto">
       <h1 className="text-xl font-bold mb-1">{t('lessons')}</h1>
-      <p className="text-sm text-muted-foreground mb-4">{completedCount}/{lessons.length} {t('completed')}</p>
+      <p className="text-sm text-muted-foreground mb-2">{completedCount}/{lessons.length} {t('completed')}</p>
+      <Progress value={(completedCount / lessons.length) * 100} className="h-2 mb-4" />
       <div className="space-y-3">
         {lessons.map(lesson => {
           const done = progress.find(p => p.lesson_id === lesson.id)?.completed;

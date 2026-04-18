@@ -5,10 +5,12 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { LogOut, Download, User, Globe } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
-import { updateProfile, getTransactions } from '@/lib/api';
+import { updateProfile, getTransactions, getLessonProgress } from '@/lib/api';
 import { supabase } from '@/integrations/supabase/client';
 import { t } from '@/lib/i18n';
 import { useLanguage } from '@/lib/LanguageContext';
+import { useQuery } from '@tanstack/react-query';
+import { AchievementsCard } from '@/components/AchievementsCard';
 
 export default function You() {
   const { language, changeLanguage } = useLanguage();
@@ -16,6 +18,17 @@ export default function You() {
   const [name, setName] = useState(profile?.name || '');
   const [lang, setLang] = useState<'en' | 'fr' | 'ewe'>(language);
   const [saved, setSaved] = useState(false);
+
+  const { data: transactions = [] } = useQuery({
+    queryKey: ['transactions', user?.id],
+    queryFn: () => getTransactions(user!.id),
+    enabled: !!user,
+  });
+  const { data: lessonProgress = [] } = useQuery({
+    queryKey: ['lessonProgress', user?.id],
+    queryFn: () => getLessonProgress(user!.id),
+    enabled: !!user,
+  });
 
   const handleSave = async () => {
     if (!user) return;
@@ -48,6 +61,8 @@ export default function You() {
   return (
     <div className="pb-20 px-4 pt-4 max-w-lg mx-auto">
       <h1 className="text-xl font-bold mb-4">{t('settings')}</h1>
+
+      <AchievementsCard transactions={transactions} lessonProgress={lessonProgress} />
 
       <Card className="mb-4">
         <CardContent className="pt-4 space-y-4">
