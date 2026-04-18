@@ -37,9 +37,18 @@ Deno.serve(async (req) => {
       );
     }
 
-    const voiceId = typeof body.voiceId === "string" && body.voiceId.length > 0
-      ? body.voiceId
-      : DEFAULT_VOICE;
+    // Validate voiceId — alphanumeric only, max 64 chars — to prevent path injection.
+    const VOICE_ID_RE = /^[a-zA-Z0-9]{1,64}$/;
+    let voiceId = DEFAULT_VOICE;
+    if (typeof body.voiceId === "string" && body.voiceId.length > 0) {
+      if (!VOICE_ID_RE.test(body.voiceId)) {
+        return new Response(
+          JSON.stringify({ error: "invalid_voice_id" }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+      voiceId = body.voiceId;
+    }
 
     const url = `https://api.elevenlabs.io/v1/text-to-speech/${voiceId}?output_format=mp3_44100_128`;
     const elRes = await fetch(url, {
@@ -65,8 +74,9 @@ Deno.serve(async (req) => {
       const errText = await elRes.text();
       console.error("ElevenLabs error", elRes.status, errText);
       const status = elRes.status === 429 ? 429 : elRes.status === 402 ? 402 : 500;
+      const errorCode = status === 429 ? "rate_limited" : status === 402 ? "credits_exhausted" : "tts_failed";
       return new Response(
-        JSON.stringify({ error: "TTS failed", status: elRes.status, detail: errText }),
+        JSON.stringify({ error: errorCode }),
         { status, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
@@ -83,7 +93,7 @@ Deno.serve(async (req) => {
   } catch (err) {
     console.error("tts-elevenlabs unhandled", err);
     return new Response(
-      JSON.stringify({ error: String(err) }),
+      JSON.stringify({ error: "internal_error" }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }
