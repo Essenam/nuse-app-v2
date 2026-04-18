@@ -55,7 +55,8 @@ const lessons: Lesson[] = [
 ];
 
 export default function Learn() {
-  useLanguage();
+  const { language } = useLanguage();
+  const audioLang: 'fr' | 'ew' | 'en' = language === 'ewe' ? 'ew' : (language as 'fr' | 'en');
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [activeLesson, setActiveLesson] = useState<Lesson | null>(null);
