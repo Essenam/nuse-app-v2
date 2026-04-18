@@ -22,7 +22,7 @@ function pinToPassword(pin: string): string {
 
 export default function Login() {
   useLanguage();
-  const [isSignup, setIsSignup] = useState(true);
+  const [isSignup, setIsSignup] = useState(false);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [pin, setPin] = useState('');
