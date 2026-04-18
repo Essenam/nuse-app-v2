@@ -654,6 +654,14 @@ export default function Record() {
     .reduce((s: number, tx: any) => s + Number(tx.amount), 0);
   const todayItems = todays.filter((tx: any) => tx.type === 'income');
 
+  // "Articles" = visual items (business-derived + user-added custom).
+  // Filter out generic income categories (sales/salary/gift/other).
+  const GENERIC_INCOME = new Set(['sales', 'salary', 'gift', 'other']);
+  const articles = useMemo(
+    () => incomeCats.filter((c) => !GENERIC_INCOME.has(c.id)),
+    [incomeCats],
+  );
+
   const handleAddCategory =
     (type: TxType) => (icon: string, label: string) => {
       if (!user) return;
@@ -698,51 +706,59 @@ export default function Record() {
           />
         </TabsContent>
 
-        <TabsContent value="articles">
-          <Card>
-            <CardContent className="pt-4 pb-4 space-y-3">
-              {todayItems.length === 0 ? (
-                <p className="text-sm text-muted-foreground text-center py-6">
-                  {t('noItemsToday')}
-                </p>
-              ) : (
-                <ul className="space-y-2">
-                  {todayItems.map((tx: any) => {
-                    const cat = incomeCats.find((c) => c.id === tx.category);
-                    const label = cat ? t(cat.labelKey) : tx.category || t('other');
-                    const icon = cat?.icon || '🧺';
-                    return (
-                      <li
-                        key={tx.id}
-                        className="flex items-center gap-3 p-2 rounded-lg border border-border bg-card"
-                      >
-                        <span className="text-xl">{icon}</span>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm font-medium truncate">{label}</p>
-                          {tx.description && (
-                            <p className="text-xs text-muted-foreground truncate">
-                              {tx.description}
-                            </p>
-                          )}
-                        </div>
-                        <span className="text-sm font-semibold text-primary">
-                          {Number(tx.amount).toLocaleString()} CFA
-                        </span>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-              <Button
-                variant="outline"
-                onClick={() => setOpenSheet('income')}
-                className="w-full h-11 gap-2"
+        <TabsContent value="articles" className="space-y-3">
+          {/* Visual article grid */}
+          <div className="grid grid-cols-3 gap-2">
+            {articles.map((a) => (
+              <button
+                key={a.id}
+                onClick={() => setSelectedArticle(a)}
+                className="flex flex-col items-center justify-center gap-1 p-3 rounded-2xl border border-border bg-card hover:bg-accent/40 active:bg-accent/60 transition-colors shadow-sm"
               >
-                <Plus className="w-4 h-4" />
-                {t('addItem')}
-              </Button>
-            </CardContent>
-          </Card>
+                <span className="text-3xl">{a.icon}</span>
+                <span className="text-xs font-medium text-foreground leading-tight text-center">
+                  {t(a.labelKey)}
+                </span>
+              </button>
+            ))}
+            <button
+              onClick={() => setAddOpenArticle(true)}
+              className="flex flex-col items-center justify-center gap-1 p-3 rounded-2xl border-2 border-dashed border-border bg-card hover:bg-accent/40 transition-colors"
+            >
+              <Plus className="w-6 h-6 text-primary" />
+              <span className="text-xs font-medium text-foreground leading-tight text-center">
+                {t('addArticle')}
+              </span>
+            </button>
+          </div>
+
+          {/* Today's recorded items */}
+          {todayItems.length > 0 && (
+            <div className="pt-2">
+              <p className="text-xs font-medium text-muted-foreground mb-2">{t('todaysItems')}</p>
+              <ul className="space-y-2">
+                {todayItems.map((tx: any) => {
+                  const cat = incomeCats.find((c) => c.id === tx.category);
+                  const label = cat ? t(cat.labelKey) : tx.description || tx.category || t('other');
+                  const icon = cat?.icon || '🧺';
+                  return (
+                    <li
+                      key={tx.id}
+                      className="flex items-center gap-3 p-2 rounded-lg border border-border bg-card"
+                    >
+                      <span className="text-xl">{icon}</span>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium truncate">{label}</p>
+                      </div>
+                      <span className="text-sm font-semibold text-primary">
+                        {Number(tx.amount).toLocaleString()} CFA
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
         </TabsContent>
       </Tabs>
 
