@@ -69,16 +69,6 @@ export default function EligibilityProgress({ score }: { score: NuseScoreResult 
             <p className="text-xs text-muted-foreground mt-1">{t('keepGrowing')}</p>
           </div>
 
-          {/* Preview score strip */}
-          <div className="bg-muted/40 rounded-lg p-3 flex items-center justify-between">
-            <div className="text-left">
-              <p className="text-[10px] uppercase text-muted-foreground tracking-wide">{t('previewScore')}</p>
-              <p className="text-2xl font-bold text-primary leading-tight">{score.score}</p>
-            </div>
-            <span className={`text-[11px] px-2.5 py-1 rounded-full font-medium ${tierColor(score.tier)}`}>
-              {t('buildingTier')}
-            </span>
-          </div>
         </CardContent>
       </Card>
 
