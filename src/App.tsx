@@ -76,6 +76,7 @@ function AppRoutes() {
     return (
       <BrowserRouter>
         <Routes>
+          <Route path="/demo/:code" element={<Demo />} />
           <Route path="/admin" element={<Admin />} />
           <Route path="*" element={<Navigate to="/admin" replace />} />
         </Routes>
@@ -103,6 +104,7 @@ function AppRoutes() {
         <Route path="/loans/calculator" element={<LoanCalculator />} />
         <Route path="/loans/apply/:lenderId" element={<LoanApply />} />
         <Route path="/loans/applications/:id" element={<LoanDetail />} />
+        <Route path="/demo/:code" element={<Demo />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
       <BottomNav />
