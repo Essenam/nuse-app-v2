@@ -449,6 +449,7 @@ function DemoYou({ persona }: { persona: DemoPersona }) {
           <Row label="Days tracked" value={String(persona.daysTracked)} />
           <Row label="NUSE score" value={String(persona.nuseScore)} />
           <Row label="Tier" value={persona.nuseTier} />
+          <Row label="Currency" value={`${currencyLabel(persona.currency)} (${persona.currency})`} />
           <Row label="Language" value={persona.language === 'fr' ? 'Français' : persona.language === 'ee' ? 'Eʋegbe' : 'English'} />
         </CardContent>
       </Card>
