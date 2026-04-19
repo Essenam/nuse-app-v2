@@ -15,7 +15,7 @@ import { useLanguage } from '@/lib/LanguageContext';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/hooks/use-toast';
 import SendPinDialog from '@/components/SendPinDialog';
-import { getSetting, setSetting, SETTING_ADMIN_WHATSAPP } from '@/lib/appSettings';
+import { getSetting, setSetting, SETTING_ADMIN_WHATSAPP, SETTING_ADMIN_NOTIFY_EMAIL } from '@/lib/appSettings';
 import { supabase } from '@/integrations/supabase/client';
 import VoiceCorrectionsTab from '@/components/admin/VoiceCorrectionsTab';
 import LoansTab from '@/components/admin/LoansTab';
@@ -339,19 +339,26 @@ function ContentTab() {
 
 function SettingsTab({ toast }: { toast: any }) {
   const [adminWa, setAdminWa] = useState('');
+  const [adminEmail, setAdminEmail] = useState('');
   const [loaded, setLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    getSetting(SETTING_ADMIN_WHATSAPP)
-      .then(v => { setAdminWa(v ?? ''); setLoaded(true); })
-      .catch(() => setLoaded(true));
+    Promise.all([
+      getSetting(SETTING_ADMIN_WHATSAPP).catch(() => null),
+      getSetting(SETTING_ADMIN_NOTIFY_EMAIL).catch(() => null),
+    ]).then(([wa, em]) => {
+      setAdminWa(wa ?? '');
+      setAdminEmail(em ?? '');
+      setLoaded(true);
+    });
   }, []);
 
   const handleSave = async () => {
     setSaving(true);
     try {
       await setSetting(SETTING_ADMIN_WHATSAPP, adminWa.trim());
+      await setSetting(SETTING_ADMIN_NOTIFY_EMAIL, adminEmail.trim());
       toast({ title: t('settingsSaved'), duration: 2000 });
     } catch (err: any) {
       toast({ title: err.message, variant: 'destructive' });
@@ -376,6 +383,20 @@ function SettingsTab({ toast }: { toast: any }) {
               className="h-10"
             />
             <p className="text-xs text-muted-foreground mt-1">{t('adminWhatsappHelp')}</p>
+          </div>
+          <div>
+            <label className="text-xs text-muted-foreground mb-1 block">Admin notification email</label>
+            <Input
+              type="email"
+              placeholder="you@example.com"
+              value={adminEmail}
+              onChange={e => setAdminEmail(e.target.value)}
+              disabled={!loaded}
+              className="h-10"
+            />
+            <p className="text-xs text-muted-foreground mt-1">
+              Receives an email every time a new account is created.
+            </p>
           </div>
           <Button onClick={handleSave} disabled={!loaded || saving} className="w-full">
             {saving ? '...' : t('saveSettings')}
