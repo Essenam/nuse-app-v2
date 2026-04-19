@@ -11,3 +11,6 @@ verify_jwt = false
 
 [functions.signup-verified-user]
 verify_jwt = false
+
+[functions.validate-demo-code]
+verify_jwt = false
