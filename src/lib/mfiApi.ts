@@ -93,3 +93,15 @@ export async function assignClientToOrg(clientId: string, orgId: string | null) 
     .eq('id', clientId);
   if (error) throw error;
 }
+
+export async function provisionMfiOwner(input: {
+  org_id: string;
+  email: string;
+  password: string;
+  name?: string;
+}) {
+  const { data, error } = await supabase.functions.invoke('admin-create-mfi-owner', { body: input });
+  if (error) throw new Error(error.message);
+  if ((data as any)?.error) throw new Error((data as any).error);
+  return data as { ok: true; user_id: string; reused: boolean };
+}
