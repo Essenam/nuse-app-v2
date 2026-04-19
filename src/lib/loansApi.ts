@@ -2,10 +2,10 @@ import { supabase } from '@/integrations/supabase/client';
 import type { Lender, LoanApplication, LoanStatus } from '@/lib/loans';
 
 export async function getLenders(): Promise<Lender[]> {
+  // Read from the safe view that excludes sensitive contact details (email, phone).
   const { data, error } = await supabase
-    .from('lenders')
+    .from('lenders_public' as any)
     .select('*')
-    .eq('status', 'active')
     .order('sort_order', { ascending: true });
   if (error) throw error;
   return (data || []) as unknown as Lender[];
