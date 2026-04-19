@@ -1,35 +1,41 @@
-// Resolve ISO 4217 currency code from an ISO country code without any hardcoded country→currency map.
-// Uses Intl to maximize the locale (region → likely language/script) and then asks Intl.NumberFormat
-// for the default currency of that locale. Falls back to 'XOF' (CFA — West Africa user base).
+// Resolve ISO 4217 currency code from an ISO country code.
+//
+// Primary path: Intl.Locale.prototype.getCurrencies() (Stage 3, supported in modern Chrome/Safari/Node 22+).
+// Fallback: small map covering our West-African user base + a few common ones, so older browsers still work.
+// Final fallback: 'XOF' (CFA franc) — matches our current user base.
+
+const REGION_FALLBACK: Record<string, string> = {
+  // West Africa CFA (XOF)
+  BJ: 'XOF', BF: 'XOF', CI: 'XOF', GW: 'XOF', ML: 'XOF', NE: 'XOF', SN: 'XOF', TG: 'XOF',
+  // Central Africa CFA (XAF)
+  CM: 'XAF', CF: 'XAF', TD: 'XAF', CG: 'XAF', GQ: 'XAF', GA: 'XAF',
+  // Other African
+  GH: 'GHS', NG: 'NGN', KE: 'KES', ZA: 'ZAR', EG: 'EGP', MA: 'MAD', TN: 'TND', DZ: 'DZD',
+  ET: 'ETB', UG: 'UGX', TZ: 'TZS', RW: 'RWF', SL: 'SLE', LR: 'LRD', GM: 'GMD', GN: 'GNF',
+  CV: 'CVE', MR: 'MRU', AO: 'AOA', MZ: 'MZN', ZM: 'ZMW', ZW: 'ZWL',
+  // Common others
+  US: 'USD', CA: 'CAD', GB: 'GBP', FR: 'EUR', DE: 'EUR', ES: 'EUR', IT: 'EUR', PT: 'EUR',
+  BE: 'EUR', NL: 'EUR', IE: 'EUR', CH: 'CHF', SE: 'SEK', NO: 'NOK', DK: 'DKK',
+  CN: 'CNY', JP: 'JPY', IN: 'INR', BR: 'BRL', MX: 'MXN', AU: 'AUD', NZ: 'NZD',
+  AE: 'AED', SA: 'SAR', TR: 'TRY',
+};
 
 export function defaultCurrencyForCountry(country?: string | null): string {
   if (!country) return 'XOF';
+  const region = country.toUpperCase();
+
+  // Modern browsers: ask Intl directly (no hardcoded map needed).
   try {
-    const region = country.toUpperCase();
-    const maximized = new Intl.Locale('und', { region }).maximize();
-    const locale = maximized.toString();
-    const currency = new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD' })
-      .resolvedOptions().currency;
-    // resolvedOptions echoes back the requested currency, so derive from a currency-less formatter via DateTimeFormat trick:
-    // Better: use Intl.NumberFormat without currency and read from Intl.Locale's region defaults via a different API.
-    // Workaround: query supportedLocalesOf with a known fallback chain — but Intl doesn't expose region→currency directly.
-    // Use the reliable path: Intl.NumberFormat resolvedOptions when no currency is provided returns undefined,
-    // so we use a small fallback chain via Intl.DisplayNames is not applicable. We rely on Intl in modern engines
-    // exposing currency via Intl.NumberFormat with style 'currency' and currencyDisplay—however currency must be passed.
-    // FALLBACK: parse the locale's region and use Intl.supportedValuesOf('currency') is no help either.
-    // PRACTICAL APPROACH: use Intl.NumberFormat(locale).resolvedOptions().numberingSystem etc. doesn't give currency.
-    // Therefore use the runtime currency from Intl by formatting with the locale's default — modern Node/Browsers
-    // expose it via Intl.NumberFormat(locale, { style: 'currency' }) when currency is omitted? No, it throws.
-    // So: leverage Intl.Locale's getCalendars/getCurrencies (Stage 3, supported in modern browsers).
-    // Try the modern API first, fall back to the formatter trick.
-    void currency; // unused — see below
-    const anyLocale = maximized as unknown as { getCurrencies?: () => string[] };
-    if (typeof anyLocale.getCurrencies === 'function') {
-      const list = anyLocale.getCurrencies();
-      if (list && list[0]) return list[0].toUpperCase();
+    const locale = new Intl.Locale('und', { region }).maximize() as Intl.Locale & {
+      getCurrencies?: () => string[];
+    };
+    if (typeof locale.getCurrencies === 'function') {
+      const [first] = locale.getCurrencies();
+      if (first) return first.toUpperCase();
     }
   } catch {
-    /* ignore and fall through */
+    /* fall through */
   }
-  return 'XOF';
+
+  return REGION_FALLBACK[region] ?? 'XOF';
 }
