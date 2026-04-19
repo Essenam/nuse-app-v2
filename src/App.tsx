@@ -131,8 +131,19 @@ function AppRoutes() {
     );
   }
 
-  // Borrower onboarding gate — only for borrowers, never for staff/admin accounts
-  if (profile && !profile.onboarding_complete && !isMfiStaff && !isAdmin) {
+  // Borrower onboarding gate — only for borrowers without any staff/admin role.
+  // MFI staff and admins are handled in the branches above and must never reach this gate.
+  if (isMfiStaff || isAdmin) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center">
+          <Brand size="md" showWordmark />
+          <p className="text-muted-foreground mt-3">Loading…</p>
+        </div>
+      </div>
+    );
+  }
+  if (profile && !profile.onboarding_complete) {
     return <Onboarding />;
   }
 
