@@ -28,19 +28,21 @@ Deno.serve(async (req) => {
       .eq('code', code.trim().toUpperCase())
       .maybeSingle();
 
+    // NOTE: We return 200 with an `error` field for expected validation failures so the
+    // supabase-js client doesn't throw FunctionsHttpError (which hides our error code from the UI).
     if (!row) {
       return new Response(JSON.stringify({ error: 'not_found' }), {
-        status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
     if (row.revoked_at) {
       return new Response(JSON.stringify({ error: 'revoked' }), {
-        status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
     if (new Date(row.expires_at).getTime() < Date.now()) {
       return new Response(JSON.stringify({ error: 'expired' }), {
-        status: 410, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
 
