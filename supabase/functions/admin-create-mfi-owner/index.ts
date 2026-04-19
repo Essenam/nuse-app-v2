@@ -84,6 +84,16 @@ Deno.serve(async (req) => {
       console.error("role insert error:", roleErr);
     }
 
+    // Mark profile as onboarding_complete — staff don't go through the borrower onboarding flow.
+    // Also link mfi_id so RLS / partner views resolve correctly.
+    const { error: profileErr } = await admin
+      .from("profiles")
+      .update({ onboarding_complete: true, mfi_id: orgId })
+      .eq("id", userId);
+    if (profileErr) {
+      console.error("profile update error:", profileErr);
+    }
+
     // Create seat as owner (idempotent)
     const { data: existingSeat } = await admin
       .from("mfi_staff_orgs")
