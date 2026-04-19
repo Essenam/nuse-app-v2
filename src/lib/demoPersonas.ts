@@ -42,6 +42,7 @@ export interface DemoPersona {
   flag: string;
   avatar: string; // emoji
   language: 'fr' | 'en' | 'ee';
+  currency: string; // ISO 4217 — derived from persona's country
   daysTracked: number;
   nuseScore: number;
   nuseTier: 'learning' | 'building' | 'ready' | 'strong';
@@ -107,6 +108,7 @@ const AICHA: DemoPersona = {
   flag: '🇹🇬',
   avatar: '🧕🏾',
   language: 'fr',
+  currency: 'XOF',
   daysTracked: 60,
   nuseScore: 680,
   nuseTier: 'ready',
@@ -140,6 +142,7 @@ const FATOU: DemoPersona = {
   flag: '🇧🇯',
   avatar: '👩🏾‍🍳',
   language: 'fr',
+  currency: 'XOF',
   daysTracked: 95,
   nuseScore: 740,
   nuseTier: 'strong',
@@ -191,6 +194,7 @@ const MARIAM: DemoPersona = {
   flag: '🇬🇭',
   avatar: '💇🏾‍♀️',
   language: 'en',
+  currency: 'GHS',
   daysTracked: 28,
   nuseScore: 580,
   nuseTier: 'building',
