@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { supabase } from '@/integrations/supabase/client';
 import { t } from '@/lib/i18n';
 import { useLanguage } from '@/lib/LanguageContext';
-import { Shield } from 'lucide-react';
+import { Shield, LogOut } from 'lucide-react';
 import Brand from '@/components/Brand';
 
 export default function AdminLogin() {
@@ -13,12 +13,21 @@ export default function AdminLogin() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [activeEmail, setActiveEmail] = useState<string | null>(null);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      setActiveEmail(data.session?.user?.email ?? null);
+    });
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setLoading(true);
     try {
+      // Sign out any existing session first so we don't accidentally keep a borrower session.
+      await supabase.auth.signOut();
       const { error } = await supabase.auth.signInWithPassword({
         email: email.trim(),
         password,
@@ -31,6 +40,11 @@ export default function AdminLogin() {
     }
   };
 
+  const handleSignOut = async () => {
+    await supabase.auth.signOut();
+    setActiveEmail(null);
+  };
+
   return (
     <div className="min-h-screen bg-background flex flex-col items-center justify-center px-6">
       <div className="w-full max-w-sm">
@@ -41,6 +55,22 @@ export default function AdminLogin() {
             {t('adminLogin')}
           </div>
         </div>
+
+        {activeEmail && (
+          <div className="mb-4 p-3 rounded-md border border-border bg-muted/40 text-sm">
+            <p className="text-muted-foreground">
+              Signed in as <span className="font-medium text-foreground">{activeEmail}</span>
+            </p>
+            <button
+              type="button"
+              onClick={handleSignOut}
+              className="mt-1 inline-flex items-center gap-1.5 text-xs text-primary hover:underline"
+            >
+              <LogOut className="w-3 h-3" />
+              Sign out & switch account
+            </button>
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <Input
