@@ -9,6 +9,16 @@ export type Organization = {
   contact_phone: string | null;
   status: string;
   created_at: string;
+  // extended detail fields
+  address_street?: string | null;
+  address_city?: string | null;
+  address_country?: string | null;
+  registration_number?: string | null;
+  license_number?: string | null;
+  staff_count?: number | null;
+  client_count_estimate?: number | null;
+  website?: string | null;
+  description?: string | null;
 };
 
 export type StaffSeat = {
@@ -16,6 +26,16 @@ export type StaffSeat = {
   user_id: string;
   org_id: string;
   seat_role: 'owner' | 'officer' | 'viewer';
+};
+
+export type OrgStaffMember = {
+  seat_id: string;
+  user_id: string;
+  seat_role: 'owner' | 'officer' | 'viewer';
+  joined_at: string;
+  email: string | null;
+  name: string | null;
+  last_sign_in_at: string | null;
 };
 
 export type ManagedClient = {
@@ -104,4 +124,41 @@ export async function provisionMfiOwner(input: {
   if (error) throw new Error(error.message);
   if ((data as any)?.error) throw new Error((data as any).error);
   return data as { ok: true; user_id: string; reused: boolean };
+}
+
+export async function updateOrganization(
+  org_id: string,
+  patch: Partial<Omit<Organization, 'id' | 'slug' | 'created_at'>>,
+): Promise<Organization> {
+  const { data, error } = await supabase.functions.invoke('admin-update-organization', {
+    body: { org_id, ...patch },
+  });
+  if (error) throw new Error(error.message);
+  if ((data as any)?.error) throw new Error((data as any).error);
+  return (data as any).organization as Organization;
+}
+
+export async function listOrgStaff(org_id: string): Promise<OrgStaffMember[]> {
+  const { data, error } = await supabase.functions.invoke('admin-list-org-staff', {
+    body: { org_id },
+  });
+  if (error) throw new Error(error.message);
+  if ((data as any)?.error) throw new Error((data as any).error);
+  return (data as any).staff as OrgStaffMember[];
+}
+
+export type StaffAction =
+  | { action: 'update_name'; user_id: string; name: string }
+  | { action: 'update_email'; user_id: string; email: string }
+  | { action: 'reset_password'; user_id: string; password: string }
+  | { action: 'change_role'; seat_id: string; seat_role: 'owner' | 'officer' | 'viewer' }
+  | { action: 'remove_seat'; seat_id: string };
+
+export async function updateMfiStaff(payload: StaffAction) {
+  const { data, error } = await supabase.functions.invoke('admin-update-mfi-staff', {
+    body: payload,
+  });
+  if (error) throw new Error(error.message);
+  if ((data as any)?.error) throw new Error((data as any).error);
+  return data as { ok: true };
 }

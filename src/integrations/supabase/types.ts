@@ -652,37 +652,64 @@ export type Database = {
       }
       organizations: {
         Row: {
+          address_city: string | null
+          address_country: string | null
+          address_street: string | null
+          client_count_estimate: number | null
           contact_email: string | null
           contact_phone: string | null
           created_at: string
+          description: string | null
           id: string
+          license_number: string | null
           logo_url: string | null
           name: string
+          registration_number: string | null
           slug: string
+          staff_count: number | null
           status: string
           updated_at: string
+          website: string | null
         }
         Insert: {
+          address_city?: string | null
+          address_country?: string | null
+          address_street?: string | null
+          client_count_estimate?: number | null
           contact_email?: string | null
           contact_phone?: string | null
           created_at?: string
+          description?: string | null
           id?: string
+          license_number?: string | null
           logo_url?: string | null
           name: string
+          registration_number?: string | null
           slug: string
+          staff_count?: number | null
           status?: string
           updated_at?: string
+          website?: string | null
         }
         Update: {
+          address_city?: string | null
+          address_country?: string | null
+          address_street?: string | null
+          client_count_estimate?: number | null
           contact_email?: string | null
           contact_phone?: string | null
           created_at?: string
+          description?: string | null
           id?: string
+          license_number?: string | null
           logo_url?: string | null
           name?: string
+          registration_number?: string | null
           slug?: string
+          staff_count?: number | null
           status?: string
           updated_at?: string
+          website?: string | null
         }
         Relationships: []
       }
