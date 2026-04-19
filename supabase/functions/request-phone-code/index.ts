@@ -96,12 +96,15 @@ Deno.serve(async (req) => {
     const { error: insertErr } = await admin.from('phone_verifications').insert({
       phone: normalized,
       code_hash: codeHash,
+      code_plain: code,
       expires_at: expiresAt,
     });
     if (insertErr) throw insertErr;
 
     const adminDigits = adminWhatsapp.replace(/\D/g, '');
-    const message = `NUSE verify ${code} for ${normalized}`;
+    // Generic message — does NOT contain the code. The admin will look up the code in the admin
+    // panel and reply with it on WhatsApp.
+    const message = `Hi NUSE, please send my verification code for ${normalized}.`;
     const waLink = `https://wa.me/${adminDigits}?text=${encodeURIComponent(message)}`;
 
     return new Response(
