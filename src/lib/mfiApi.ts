@@ -48,6 +48,29 @@ export type ManagedClient = {
   mfi_id: string | null;
 };
 
+function getEdgeFunctionErrorMessage(error: { message?: string } | null, data: unknown, fallback = 'Request failed') {
+  const bodyError = typeof data === 'object' && data !== null && 'error' in data
+    ? (data as { error?: unknown }).error
+    : null;
+
+  if (typeof bodyError === 'string' && bodyError.trim()) return bodyError;
+
+  const message = error?.message?.trim();
+  if (!message) return fallback;
+
+  const jsonStart = message.indexOf('{"error":');
+  if (jsonStart >= 0) {
+    try {
+      const parsed = JSON.parse(message.slice(jsonStart));
+      if (typeof parsed.error === 'string' && parsed.error.trim()) return parsed.error;
+    } catch {
+      // fall through to cleaned message below
+    }
+  }
+
+  return message.replace(/^Edge function returned \d+: Error,\s*/, '') || fallback;
+}
+
 export async function getMyOrg(): Promise<Organization | null> {
   const { data: seat } = await supabase
     .from('mfi_staff_orgs' as any)
@@ -121,8 +144,8 @@ export async function provisionMfiOwner(input: {
   name?: string;
 }) {
   const { data, error } = await supabase.functions.invoke('admin-create-mfi-owner', { body: input });
-  if (error) throw new Error(error.message);
-  if ((data as any)?.error) throw new Error((data as any).error);
+  if (error) throw new Error(getEdgeFunctionErrorMessage(error, data, 'Failed to create owner'));
+  if ((data as any)?.error) throw new Error(getEdgeFunctionErrorMessage(null, data, 'Failed to create owner'));
   return data as { ok: true; user_id: string; reused: boolean };
 }
 
@@ -133,8 +156,8 @@ export async function updateOrganization(
   const { data, error } = await supabase.functions.invoke('admin-update-organization', {
     body: { org_id, ...patch },
   });
-  if (error) throw new Error(error.message);
-  if ((data as any)?.error) throw new Error((data as any).error);
+  if (error) throw new Error(getEdgeFunctionErrorMessage(error, data, 'Failed to update organization'));
+  if ((data as any)?.error) throw new Error(getEdgeFunctionErrorMessage(null, data, 'Failed to update organization'));
   return (data as any).organization as Organization;
 }
 
@@ -142,8 +165,8 @@ export async function listOrgStaff(org_id: string): Promise<OrgStaffMember[]> {
   const { data, error } = await supabase.functions.invoke('admin-list-org-staff', {
     body: { org_id },
   });
-  if (error) throw new Error(error.message);
-  if ((data as any)?.error) throw new Error((data as any).error);
+  if (error) throw new Error(getEdgeFunctionErrorMessage(error, data, 'Failed to load staff'));
+  if ((data as any)?.error) throw new Error(getEdgeFunctionErrorMessage(null, data, 'Failed to load staff'));
   return (data as any).staff as OrgStaffMember[];
 }
 
@@ -158,7 +181,7 @@ export async function updateMfiStaff(payload: StaffAction) {
   const { data, error } = await supabase.functions.invoke('admin-update-mfi-staff', {
     body: payload,
   });
-  if (error) throw new Error(error.message);
-  if ((data as any)?.error) throw new Error((data as any).error);
+  if (error) throw new Error(getEdgeFunctionErrorMessage(error, data, 'Failed to update staff member'));
+  if ((data as any)?.error) throw new Error(getEdgeFunctionErrorMessage(null, data, 'Failed to update staff member'));
   return data as { ok: true };
 }
