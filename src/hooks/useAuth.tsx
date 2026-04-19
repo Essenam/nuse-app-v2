@@ -12,7 +12,7 @@ interface Profile {
   language: string;
   created_at: string;
   must_change_pin?: boolean;
-  
+  mfi_id?: string | null;
 }
 
 interface AuthContextType {
@@ -21,6 +21,8 @@ interface AuthContextType {
   profile: Profile | null;
   isAdmin: boolean;
   isSuperAdmin: boolean;
+  isMfiStaff: boolean;
+  mfiOrgId: string | null;
   loading: boolean;
   refreshProfile: () => Promise<void>;
 }
@@ -31,6 +33,8 @@ const AuthContext = createContext<AuthContextType>({
   profile: null,
   isAdmin: false,
   isSuperAdmin: false,
+  isMfiStaff: false,
+  mfiOrgId: null,
   loading: true,
   refreshProfile: async () => {},
 });
