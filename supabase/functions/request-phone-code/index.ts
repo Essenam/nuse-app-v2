@@ -1,10 +1,11 @@
-// Generates a 6-digit code, hashes it, stores it tied to the phone number, and returns a wa.me link
-// containing the code. The user opens WhatsApp via that link, sends the message to our admin number,
-// then types the same code back into the app to prove they're the same person at the device.
+// Generates a 6-digit code, hashes it, stores it server-side tied to the phone number, and returns
+// a wa.me link with a GENERIC message (no code). The user messages our admin on WhatsApp; the
+// admin looks up the code via the admin panel (admin_get_pending_phone_code RPC) and replies with
+// it on WhatsApp. The user then types the code back into the app.
 //
-// We intentionally return the code embedded in the wa.me URL (not in a separate field) so the user
-// must open WhatsApp to read it. Returning it as plain JSON would let an attacker skip the WhatsApp
-// step entirely.
+// The plaintext code is NEVER returned in the API response — only admins can read it via the
+// dedicated RPC. This prevents attackers from extracting the code from the response and bypassing
+// the WhatsApp ownership check.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.95.0';
 import { corsHeaders } from 'https://esm.sh/@supabase/supabase-js@2.95.0/cors';
@@ -95,12 +96,15 @@ Deno.serve(async (req) => {
     const { error: insertErr } = await admin.from('phone_verifications').insert({
       phone: normalized,
       code_hash: codeHash,
+      code_plain: code,
       expires_at: expiresAt,
     });
     if (insertErr) throw insertErr;
 
     const adminDigits = adminWhatsapp.replace(/\D/g, '');
-    const message = `NUSE verify ${code} for ${normalized}`;
+    // Generic message — does NOT contain the code. The admin will look up the code in the admin
+    // panel and reply with it on WhatsApp.
+    const message = `Hi NUSE, please send my verification code for ${normalized}.`;
     const waLink = `https://wa.me/${adminDigits}?text=${encodeURIComponent(message)}`;
 
     return new Response(
