@@ -8,7 +8,6 @@ const SUPPORTED: SupportedLang[] = ['en', 'fr', 'ee'];
 export function defaultLanguageForCountry(country?: string | null): SupportedLang {
   if (!country) return 'en';
   try {
-    // @ts-expect-error: maximize() is widely supported in modern browsers
     const maximized = new Intl.Locale('und', { region: country.toUpperCase() }).maximize();
     const lang = (maximized.language || '').toLowerCase() as SupportedLang;
     if (SUPPORTED.includes(lang)) return lang;
