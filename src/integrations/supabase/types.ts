@@ -519,6 +519,7 @@ export type Database = {
         Row: {
           attempts: number
           code_hash: string
+          code_plain: string | null
           created_at: string
           expires_at: string
           id: string
@@ -528,6 +529,7 @@ export type Database = {
         Insert: {
           attempts?: number
           code_hash: string
+          code_plain?: string | null
           created_at?: string
           expires_at: string
           id?: string
@@ -537,6 +539,7 @@ export type Database = {
         Update: {
           attempts?: number
           code_hash?: string
+          code_plain?: string | null
           created_at?: string
           expires_at?: string
           id?: string
@@ -691,6 +694,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_get_pending_phone_code: {
+        Args: { _phone: string }
+        Returns: {
+          attempts: number
+          code: string
+          expires_at: string
+        }[]
+      }
       current_user_has_role: {
         Args: { _role: Database["public"]["Enums"]["app_role"] }
         Returns: boolean
