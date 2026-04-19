@@ -62,6 +62,51 @@ export type Database = {
         }
         Relationships: []
       }
+      demo_codes: {
+        Row: {
+          accepted_nda_at: string | null
+          code: string
+          created_at: string
+          created_by: string
+          expires_at: string
+          id: string
+          investor_email: string | null
+          investor_name: string
+          last_opened_at: string | null
+          open_count: number
+          persona: string
+          revoked_at: string | null
+        }
+        Insert: {
+          accepted_nda_at?: string | null
+          code: string
+          created_at?: string
+          created_by: string
+          expires_at: string
+          id?: string
+          investor_email?: string | null
+          investor_name: string
+          last_opened_at?: string | null
+          open_count?: number
+          persona: string
+          revoked_at?: string | null
+        }
+        Update: {
+          accepted_nda_at?: string | null
+          code?: string
+          created_at?: string
+          created_by?: string
+          expires_at?: string
+          id?: string
+          investor_email?: string | null
+          investor_name?: string
+          last_opened_at?: string | null
+          open_count?: number
+          persona?: string
+          revoked_at?: string | null
+        }
+        Relationships: []
+      }
       lenders: {
         Row: {
           approval_time_max_days: number

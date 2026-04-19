@@ -23,6 +23,7 @@ import Loans from '@/pages/Loans';
 import LoanCalculator from '@/pages/LoanCalculator';
 import LoanApply from '@/pages/LoanApply';
 import LoanDetail from '@/pages/LoanDetail';
+import Demo from '@/pages/Demo';
 import NotFound from '@/pages/NotFound';
 
 // Persisted React Query cache so the app loads with last-known data when offline.
@@ -56,11 +57,13 @@ function AppRoutes() {
     );
   }
 
-  // Logged out: route-aware login choice
+  // Logged out: route-aware login choice. Demo links are public — anyone with a valid code can open
+  // them without a Lovable login, so we expose /demo/:code at the top of the public router.
   if (!user) {
     return (
       <BrowserRouter>
         <Routes>
+          <Route path="/demo/:code" element={<Demo />} />
           <Route path="/admin/login" element={<AdminLogin />} />
           <Route path="*" element={<Login />} />
         </Routes>
@@ -73,6 +76,7 @@ function AppRoutes() {
     return (
       <BrowserRouter>
         <Routes>
+          <Route path="/demo/:code" element={<Demo />} />
           <Route path="/admin" element={<Admin />} />
           <Route path="*" element={<Navigate to="/admin" replace />} />
         </Routes>
@@ -100,6 +104,7 @@ function AppRoutes() {
         <Route path="/loans/calculator" element={<LoanCalculator />} />
         <Route path="/loans/apply/:lenderId" element={<LoanApply />} />
         <Route path="/loans/applications/:id" element={<LoanDetail />} />
+        <Route path="/demo/:code" element={<Demo />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
       <BottomNav />

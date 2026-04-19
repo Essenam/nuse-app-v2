@@ -19,6 +19,7 @@ import { getSetting, setSetting, SETTING_ADMIN_WHATSAPP } from '@/lib/appSetting
 import { supabase } from '@/integrations/supabase/client';
 import VoiceCorrectionsTab from '@/components/admin/VoiceCorrectionsTab';
 import LoansTab from '@/components/admin/LoansTab';
+import DemoCodesTab from '@/components/admin/DemoCodesTab';
 
 export default function Admin() {
   useLanguage();
@@ -54,6 +55,7 @@ export default function Admin() {
           <TabsTrigger value="content" className="flex-1">{t('content')}</TabsTrigger>
           <TabsTrigger value="voice" className="flex-1">Voice</TabsTrigger>
           <TabsTrigger value="loans" className="flex-1">Loans</TabsTrigger>
+          <TabsTrigger value="demo" className="flex-1">Demo</TabsTrigger>
           <TabsTrigger value="settings" className="flex-1">{t('settings')}</TabsTrigger>
         </TabsList>
 
@@ -63,6 +65,7 @@ export default function Admin() {
         <TabsContent value="content"><ContentTab /></TabsContent>
         <TabsContent value="voice"><VoiceCorrectionsTab toast={toast} /></TabsContent>
         <TabsContent value="loans"><LoansTab toast={toast} /></TabsContent>
+        <TabsContent value="demo"><DemoCodesTab toast={toast} /></TabsContent>
         <TabsContent value="settings"><SettingsTab toast={toast} /></TabsContent>
       </Tabs>
     </div>
