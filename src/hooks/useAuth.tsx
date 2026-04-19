@@ -87,9 +87,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(session?.user ?? null);
 
         if (session?.user) {
+          setLoading(true);
           setTimeout(async () => {
-            await fetchProfile(session.user.id);
-            await checkAdmin(session.user.id);
+            await Promise.all([
+              fetchProfile(session.user.id),
+              checkAdmin(session.user.id),
+            ]);
             setLoading(false);
           }, 0);
         } else {
