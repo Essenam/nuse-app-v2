@@ -179,9 +179,9 @@ function DemoHome({ persona, onGotoLoans }: { persona: DemoPersona; onGotoLoans:
       </div>
 
       <div className="grid grid-cols-3 gap-2">
-        <StatCard icon={<TrendingUp className="w-4 h-4 text-success" />} label="Income today" value={`${incomeToday.toLocaleString()}`} sub="CFA" />
-        <StatCard icon={<TrendingDown className="w-4 h-4 text-destructive" />} label="Expenses" value={`${expensesToday.toLocaleString()}`} sub="CFA" />
-        <StatCard icon={<Wallet className="w-4 h-4 text-primary" />} label="Profit" value={`${profitToday.toLocaleString()}`} sub="CFA" />
+        <StatCard icon={<TrendingUp className="w-4 h-4 text-success" />} label="Income today" value={`${incomeToday.toLocaleString()}`} sub={currencyLabel(persona.currency)} />
+        <StatCard icon={<TrendingDown className="w-4 h-4 text-destructive" />} label="Expenses" value={`${expensesToday.toLocaleString()}`} sub={currencyLabel(persona.currency)} />
+        <StatCard icon={<Wallet className="w-4 h-4 text-primary" />} label="Profit" value={`${profitToday.toLocaleString()}`} sub={currencyLabel(persona.currency)} />
       </div>
 
       <Card>
@@ -194,7 +194,7 @@ function DemoHome({ persona, onGotoLoans }: { persona: DemoPersona; onGotoLoans:
             <BarChart data={weekData}>
               <XAxis dataKey="name" tick={{ fontSize: 11 }} />
               <YAxis hide />
-              <Tooltip formatter={(v: number) => `${v.toLocaleString()} CFA`} />
+              <Tooltip formatter={(v: number) => `${v.toLocaleString()} ${currencyLabel(persona.currency)}`} />
               <Bar dataKey="profit" fill="hsl(var(--primary))" radius={[6, 6, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
@@ -281,7 +281,7 @@ function DemoHistory({ persona }: { persona: DemoPersona }) {
                   <p className="text-xs text-muted-foreground capitalize">{tx.category}</p>
                 </div>
                 <p className={`text-sm font-bold ${tx.type === 'income' ? 'text-success' : 'text-destructive'}`}>
-                  {tx.type === 'income' ? '+' : '−'}{tx.amount.toLocaleString()} CFA
+                  {tx.type === 'income' ? '+' : '−'}{tx.amount.toLocaleString()} {currencyLabel(persona.currency)}
                 </p>
               </CardContent>
             </Card>
@@ -315,7 +315,7 @@ function DemoLoans({ persona }: { persona: DemoPersona }) {
           <p className="text-xs text-muted-foreground capitalize">{persona.nuseTier} tier · {persona.daysTracked} days tracked</p>
           {eligible ? (
             <p className="text-sm pt-2">
-              You qualify for <span className="font-bold">{persona.recommendedMin.toLocaleString()}–{persona.recommendedMax.toLocaleString()} CFA</span>
+              You qualify for <span className="font-bold">{persona.recommendedMin.toLocaleString()}–{persona.recommendedMax.toLocaleString()} {currencyLabel(persona.currency)}</span>
             </p>
           ) : (
             <p className="text-sm pt-2 text-muted-foreground">
@@ -341,11 +341,11 @@ function DemoLoans({ persona }: { persona: DemoPersona }) {
                 <div className="grid grid-cols-2 gap-2 text-sm">
                   <div>
                     <p className="text-xs text-muted-foreground">Borrowed</p>
-                    <p className="font-bold">{loan.loan_amount.toLocaleString()} CFA</p>
+                    <p className="font-bold">{loan.loan_amount.toLocaleString()} {currencyLabel(persona.currency)}</p>
                   </div>
                   <div>
                     <p className="text-xs text-muted-foreground">Monthly</p>
-                    <p className="font-bold">{loan.monthly_payment.toLocaleString()} CFA</p>
+                    <p className="font-bold">{loan.monthly_payment.toLocaleString()} {currencyLabel(persona.currency)}</p>
                   </div>
                 </div>
                 <div className="space-y-1.5 pt-1">
@@ -357,7 +357,7 @@ function DemoLoans({ persona }: { persona: DemoPersona }) {
                         p.status === 'overdue' ? 'text-destructive font-semibold' :
                         'text-muted-foreground'
                       }>
-                        {p.amount.toLocaleString()} CFA · {p.status === 'paid' ? '✓ paid' : p.status}
+                        {p.amount.toLocaleString()} {currencyLabel(persona.currency)} · {p.status === 'paid' ? '✓ paid' : p.status}
                       </span>
                     </div>
                   ))}
@@ -380,7 +380,7 @@ function DemoLoans({ persona }: { persona: DemoPersona }) {
               <div key={l.name} className="flex items-center justify-between border-t border-border pt-3 first:border-0 first:pt-0">
                 <div>
                   <p className="text-sm font-medium">{l.name}</p>
-                  <p className="text-xs text-muted-foreground">{l.rate}% APR · {l.min.toLocaleString()}–{l.max.toLocaleString()} CFA</p>
+                  <p className="text-xs text-muted-foreground">{l.rate}% APR · {l.min.toLocaleString()}–{l.max.toLocaleString()} {currencyLabel(persona.currency)}</p>
                 </div>
                 <Button size="sm" variant="outline" onClick={blocked}>Apply</Button>
               </div>
