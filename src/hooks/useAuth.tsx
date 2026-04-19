@@ -82,17 +82,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (_event, session) => {
+      (_event, session) => {
         setSession(session);
         setUser(session?.user ?? null);
 
         if (session?.user) {
           setLoading(true);
-          await Promise.all([
-            fetchProfile(session.user.id),
-            checkAdmin(session.user.id),
-          ]);
-          setLoading(false);
+          // Defer Supabase calls out of the auth callback to avoid deadlocks.
+          setTimeout(() => {
+            Promise.all([
+              fetchProfile(session.user.id),
+              checkAdmin(session.user.id),
+            ]).finally(() => setLoading(false));
+          }, 0);
         } else {
           setProfile(null);
           setIsAdmin(false);
