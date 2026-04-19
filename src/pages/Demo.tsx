@@ -25,6 +25,16 @@ import Brand from '@/components/Brand';
 
 type DemoTab = 'home' | 'history' | 'loans' | 'learn' | 'you';
 
+// Display label for an ISO 4217 code. XOF/XAF render as "CFA" (the symbol locals use); the rest fall back to the code.
+function currencyLabel(iso: string): string {
+  if (iso === 'XOF' || iso === 'XAF') return 'CFA';
+  if (iso === 'GHS') return '₵';
+  if (iso === 'NGN') return '₦';
+  if (iso === 'EUR') return '€';
+  if (iso === 'USD') return '$';
+  return iso;
+}
+
 interface ValidatedCode {
   persona: PersonaId;
   investor_name: string;
