@@ -11,7 +11,7 @@ import Brand from '@/components/Brand';
 import OfflineBanner from '@/components/OfflineBanner';
 import PinChangeBanner from '@/components/PinChangeBanner';
 import Login from '@/pages/Login';
-import AdminLogin from '@/pages/AdminLogin';
+import PartnerLogin from '@/pages/PartnerLogin';
 import Onboarding from '@/pages/Onboarding';
 import Index from '@/pages/Index';
 import Record from '@/pages/Record';
@@ -75,22 +75,19 @@ function AppRoutes() {
       <BrowserRouter>
         <Routes>
           <Route path="/demo/:code" element={<Demo />} />
-          <Route path="/admin/login" element={<AdminLogin />} />
-          <Route path="/partner/login" element={<AdminLogin />} />
+          <Route path="/partner/login" element={<PartnerLogin />} />
           <Route path="*" element={<Login />} />
         </Routes>
       </BrowserRouter>
     );
   }
 
-  // Allow switching into the MFI/admin login even if a borrower session is already active.
-  if ((currentPath === '/admin/login' || currentPath === '/partner/login') && !isAdmin && !isMfiStaff) {
+  // Allow switching into the partner login even if a borrower session is already active.
+  if (currentPath === '/partner/login' && !isAdmin && !isMfiStaff) {
     return (
       <BrowserRouter>
         <Routes>
-          <Route path="/admin/login" element={<AdminLogin />} />
-          <Route path="/partner/login" element={<AdminLogin />} />
-          <Route path="*" element={<AdminLogin />} />
+          <Route path="*" element={<PartnerLogin />} />
         </Routes>
       </BrowserRouter>
     );
