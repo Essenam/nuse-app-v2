@@ -115,6 +115,33 @@ Deno.serve(async (req) => {
       throw createErr;
     }
 
+    // Fire-and-forget admin notification email
+    try {
+      const { data: setting } = await admin
+        .from('app_settings')
+        .select('value')
+        .eq('key', 'admin_notify_email')
+        .maybeSingle();
+      const adminEmail = (setting?.value || '').trim();
+      if (adminEmail) {
+        await admin.functions.invoke('send-transactional-email', {
+          body: {
+            templateName: 'new-signup-notification',
+            recipientEmail: adminEmail,
+            idempotencyKey: `new-signup-${normalized}-${Date.now()}`,
+            templateData: {
+              name: name.trim(),
+              phone: normalized,
+              signedUpAt: new Date().toISOString(),
+              language: lang,
+            },
+          },
+        });
+      }
+    } catch (notifyErr) {
+      console.error('admin notify email failed', notifyErr);
+    }
+
     return new Response(JSON.stringify({ ok: true, email }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });

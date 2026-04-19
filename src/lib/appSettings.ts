@@ -1,6 +1,7 @@
 import { supabase } from '@/integrations/supabase/client';
 
 export const SETTING_ADMIN_WHATSAPP = 'admin_whatsapp';
+export const SETTING_ADMIN_NOTIFY_EMAIL = 'admin_notify_email';
 
 export async function getSetting(key: string): Promise<string | null> {
   // Public/anon-safe path for the support WhatsApp number (used on the login/forgot-PIN screen).
