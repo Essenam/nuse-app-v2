@@ -1,54 +1,40 @@
 
-The user is right — the Loans tab currently shows a locked screen for 90 days, which is dead weight. We need to make it valuable BEFORE eligibility, not just a "come back later" message.
+Fresh scan returned **3 findings** (1 error, 2 warnings). Here's the plan to fix them.
 
-## What to show pre-90 days
+## Findings
 
-Turn the Loans tab into a **"Loan Readiness Hub"** — useful from day 1, exciting to visit, and builds anticipation for unlock day.
+1. **ERROR — Admin phone publicly exposed**: Policy `Anyone can read admin_whatsapp setting` on `app_settings` lets unauthenticated users read the admin WhatsApp number.
+2. **WARN — Role functions accept arbitrary user IDs**: `has_role()` / `is_super_admin()` take `_user_id` as parameter. Latent privilege-check risk if ever called with user-supplied UUID.
+3. **WARN — Lender contacts exposed**: `lenders.email` and `lenders.phone` readable by all authenticated users (likely internal ops contacts).
 
-### New pre-90 layout (replaces current EligibilityProgress)
+## Fixes (single migration)
 
-1. **Hero progress card** — bigger, more visual
-   - Large circular progress ring (not just a bar) showing days tracked / 90
-   - Countdown: "X days until you unlock loans"
-   - Preview of their *current* Nuse Score (even if not eligible yet) so they see it grow
-   - Tier badge with "Building" status
+### 1. Lock down `admin_whatsapp` setting
+- Drop policy `Anyone can read admin_whatsapp setting`.
+- The existing `Authenticated can read settings` policy still lets logged-in users fetch it.
+- **App impact**: Check `src/lib/whatsapp.ts` — if it reads `admin_whatsapp` before login (e.g. on landing page), gate that call behind auth. I'll inspect and adjust.
 
-2. **"What you'll unlock" preview** — make it tangible
-   - Show the 4 lenders as **blurred/locked cards** with logos, rates, and amount ranges visible
-   - "Unlock in X days" overlay on each
-   - Creates desire + transparency about what's coming
+### 2. Harden role-check functions
+Add safer wrappers that always use `auth.uid()`:
+```sql
+CREATE FUNCTION public.current_user_has_role(_role app_role) ...
+  SELECT public.has_role(auth.uid(), _role)
+```
+Keep existing `has_role(_user_id, _role)` (RLS policies depend on it) but it's only ever called with `auth.uid()` in policies — document that. No app code change required; this finding is informational and addressed by adding the safer alternative for future use.
 
-3. **Loan Calculator (available now!)** — already built, just surface it prominently
-   - Big CTA card: "Plan ahead — try the calculator"
-   - They can model loans before they're eligible
-
-4. **Learn about loans** — mini education cards
-   - "How loans work" / "What's a good interest rate?" / "How to prepare" 
-   - Links into existing Learn tab lessons (or shows inline tips)
-
-5. **Daily action card** — drives engagement
-   - "Track today to move closer to unlock" → button to /record
-   - Shows streak if they have one
-
-### Post-90 (eligible) — minor polish
-- Keep current layout but add a celebratory "Unlocked!" banner the first time
-- Already looks good; small visual upgrades only
+### 3. Hide lender contact details
+- Drop `Authenticated can read lenders` (full-row read).
+- Add a SECURITY DEFINER view `public.lenders_public` exposing only non-sensitive columns (id, name, description, logo_url, website, whatsapp_number, loan amounts/terms/rate, ratings, status, sort_order). Grant SELECT to authenticated.
+- Add policy: only admins can SELECT directly from `lenders` (full row incl. email/phone).
+- Update `src/lib/loansApi.ts` `getLenders()` to query `lenders_public` instead of `lenders`.
 
 ## Files
 
-**Edit**
-- `src/components/loans/EligibilityProgress.tsx` — full redesign into the hub layout above
-- `src/pages/Loans.tsx` — pass `score` (not just `daysTracked`) to EligibilityProgress so we can show preview score
-- `src/lib/i18n.ts` — new strings: `daysUntilUnlock`, `previewScore`, `whatYouUnlock`, `unlockInDays`, `planAhead`, `tryCalculator`, `trackTodayCta`, `loanReadinessHub`, etc. (EN/FR/EWE)
+**New migration**
+- `supabase/migrations/<ts>_security_hardening.sql`
 
-**New**
-- `src/components/loans/LockedLenderPreview.tsx` — blurred lender card with unlock overlay
-- `src/components/loans/CircularProgress.tsx` — SVG ring component for the hero
+**Edits**
+- `src/lib/loansApi.ts` — `getLenders()` queries `lenders_public`
+- `src/lib/whatsapp.ts` — verify it's only called for authenticated users (read first to confirm)
 
-No DB changes. No new routes. Pure UI.
-
-## Visual approach
-- Warm earthy palette (per memory) — gold ring on cream, terracotta accents
-- Locked cards: `blur-sm` on content + lock icon overlay + `Unlock in Xd` chip
-- Subtle `animate-fade-in` on cards as they appear
-- Mobile-first (473px viewport confirmed)
+After applying, mark findings 1 and 3 as fixed, mark finding 2 as ignored with explanation that all current callers use `auth.uid()` and a safer wrapper has been added.
