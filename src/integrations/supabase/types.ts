@@ -224,6 +224,13 @@ export type Database = {
             referencedRelation: "lenders"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "loan_applications_lender_id_fkey"
+            columns: ["lender_id"]
+            isOneToOne: false
+            referencedRelation: "lenders_public"
+            referencedColumns: ["id"]
+          },
         ]
       }
       loan_deferments: {
@@ -502,9 +509,76 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      lenders_public: {
+        Row: {
+          approval_time_max_days: number | null
+          approval_time_min_days: number | null
+          available_terms: number[] | null
+          average_rating: number | null
+          created_at: string | null
+          description: string | null
+          id: string | null
+          interest_rate: number | null
+          logo_url: string | null
+          max_loan_amount: number | null
+          min_loan_amount: number | null
+          name: string | null
+          review_count: number | null
+          sort_order: number | null
+          status: string | null
+          updated_at: string | null
+          website: string | null
+          whatsapp_number: string | null
+        }
+        Insert: {
+          approval_time_max_days?: number | null
+          approval_time_min_days?: number | null
+          available_terms?: number[] | null
+          average_rating?: number | null
+          created_at?: string | null
+          description?: string | null
+          id?: string | null
+          interest_rate?: number | null
+          logo_url?: string | null
+          max_loan_amount?: number | null
+          min_loan_amount?: number | null
+          name?: string | null
+          review_count?: number | null
+          sort_order?: number | null
+          status?: string | null
+          updated_at?: string | null
+          website?: string | null
+          whatsapp_number?: string | null
+        }
+        Update: {
+          approval_time_max_days?: number | null
+          approval_time_min_days?: number | null
+          available_terms?: number[] | null
+          average_rating?: number | null
+          created_at?: string | null
+          description?: string | null
+          id?: string | null
+          interest_rate?: number | null
+          logo_url?: string | null
+          max_loan_amount?: number | null
+          min_loan_amount?: number | null
+          name?: string | null
+          review_count?: number | null
+          sort_order?: number | null
+          status?: string | null
+          updated_at?: string | null
+          website?: string | null
+          whatsapp_number?: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
+      current_user_has_role: {
+        Args: { _role: Database["public"]["Enums"]["app_role"] }
+        Returns: boolean
+      }
+      get_admin_whatsapp: { Args: never; Returns: string }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
