@@ -116,8 +116,8 @@ function AppRoutes() {
     );
   }
 
-  // Borrower onboarding gate
-  if (profile && !profile.onboarding_complete) {
+  // Borrower onboarding gate — only for borrowers, never for staff/admin accounts
+  if (profile && !profile.onboarding_complete && !isMfiStaff && !isAdmin) {
     return <Onboarding />;
   }
 
