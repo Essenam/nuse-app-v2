@@ -959,6 +959,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_mfi_owner_of_org: { Args: { _org_id: string }; Returns: boolean }
       is_mfi_staff_for_client: {
         Args: { _client_id: string }
         Returns: boolean
