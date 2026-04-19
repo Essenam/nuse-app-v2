@@ -464,6 +464,141 @@ export type Database = {
           },
         ]
       }
+      mfi_invites: {
+        Row: {
+          accepted_at: string | null
+          created_at: string
+          email: string
+          expires_at: string
+          id: string
+          invited_by: string
+          org_id: string
+          seat_role: string
+          token: string
+        }
+        Insert: {
+          accepted_at?: string | null
+          created_at?: string
+          email: string
+          expires_at?: string
+          id?: string
+          invited_by: string
+          org_id: string
+          seat_role?: string
+          token: string
+        }
+        Update: {
+          accepted_at?: string | null
+          created_at?: string
+          email?: string
+          expires_at?: string
+          id?: string
+          invited_by?: string
+          org_id?: string
+          seat_role?: string
+          token?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mfi_invites_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mfi_staff_orgs: {
+        Row: {
+          created_at: string
+          id: string
+          org_id: string
+          seat_role: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          org_id: string
+          seat_role?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          org_id?: string
+          seat_role?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mfi_staff_orgs_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nuse_score_inquiries: {
+        Row: {
+          checklist: Json
+          client_id: string
+          created_at: string
+          estimated_score_at_review: number
+          id: string
+          notes: string | null
+          org_id: string
+          reviewed_at: string
+          reviewer_id: string
+          reviewer_name: string | null
+          status: string
+          updated_at: string
+          valid_until: string
+          verified_score: number
+        }
+        Insert: {
+          checklist?: Json
+          client_id: string
+          created_at?: string
+          estimated_score_at_review?: number
+          id?: string
+          notes?: string | null
+          org_id: string
+          reviewed_at?: string
+          reviewer_id: string
+          reviewer_name?: string | null
+          status?: string
+          updated_at?: string
+          valid_until?: string
+          verified_score?: number
+        }
+        Update: {
+          checklist?: Json
+          client_id?: string
+          created_at?: string
+          estimated_score_at_review?: number
+          id?: string
+          notes?: string | null
+          org_id?: string
+          reviewed_at?: string
+          reviewer_id?: string
+          reviewer_name?: string | null
+          status?: string
+          updated_at?: string
+          valid_until?: string
+          verified_score?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nuse_score_inquiries_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       nuse_scores: {
         Row: {
           avg_monthly_expense: number
@@ -515,6 +650,42 @@ export type Database = {
         }
         Relationships: []
       }
+      organizations: {
+        Row: {
+          contact_email: string | null
+          contact_phone: string | null
+          created_at: string
+          id: string
+          logo_url: string | null
+          name: string
+          slug: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          contact_email?: string | null
+          contact_phone?: string | null
+          created_at?: string
+          id?: string
+          logo_url?: string | null
+          name: string
+          slug: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          contact_email?: string | null
+          contact_phone?: string | null
+          created_at?: string
+          id?: string
+          logo_url?: string | null
+          name?: string
+          slug?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       phone_verifications: {
         Row: {
           attempts: number
@@ -555,6 +726,7 @@ export type Database = {
           currency: string
           id: string
           language: string
+          mfi_id: string | null
           must_change_pin: boolean
           name: string
           onboarding_complete: boolean
@@ -567,6 +739,7 @@ export type Database = {
           currency?: string
           id: string
           language?: string
+          mfi_id?: string | null
           must_change_pin?: boolean
           name?: string
           onboarding_complete?: boolean
@@ -579,13 +752,22 @@ export type Database = {
           currency?: string
           id?: string
           language?: string
+          mfi_id?: string | null
           must_change_pin?: boolean
           name?: string
           onboarding_complete?: boolean
           phone?: string
           work_location?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "profiles_mfi_id_fkey"
+            columns: ["mfi_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       suppressed_emails: {
         Row: {
@@ -705,10 +887,12 @@ export type Database = {
           expires_at: string
         }[]
       }
+      current_score_status: { Args: { _client_id: string }; Returns: string }
       current_user_has_role: {
         Args: { _role: Database["public"]["Enums"]["app_role"] }
         Returns: boolean
       }
+      current_user_org_id: { Args: never; Returns: string }
       delete_email: {
         Args: { message_id: number; queue_name: string }
         Returns: boolean
@@ -748,6 +932,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_mfi_staff_for_client: {
+        Args: { _client_id: string }
+        Returns: boolean
+      }
       is_super_admin: { Args: { _user_id: string }; Returns: boolean }
       move_to_dlq: {
         Args: {
@@ -772,7 +960,7 @@ export type Database = {
       }
     }
     Enums: {
-      app_role: "admin" | "user" | "super_admin"
+      app_role: "admin" | "user" | "super_admin" | "mfi_staff"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -900,7 +1088,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "user", "super_admin"],
+      app_role: ["admin", "user", "super_admin", "mfi_staff"],
     },
   },
 } as const
