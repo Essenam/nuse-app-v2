@@ -59,7 +59,11 @@ export default function MfiOrgsTab({ toast }: { toast: any }) {
           <h3 className="text-sm font-semibold mb-3 flex items-center gap-2"><Building2 className="w-4 h-4" /> Create MFI organization</h3>
           <div className="grid grid-cols-2 gap-2">
             <Input placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} />
-            <Input placeholder="Slug (unique)" value={slug} onChange={(e) => setSlug(e.target.value)} />
+            <Input
+              placeholder="Slug (auto)"
+              value={effectiveSlug}
+              onChange={(e) => { setSlugTouched(true); setSlug(e.target.value); }}
+            />
             <Input placeholder="Contact email" value={email} onChange={(e) => setEmail(e.target.value)} />
             <Input placeholder="Contact phone" value={phone} onChange={(e) => setPhone(e.target.value)} />
           </div>
