@@ -55,6 +55,7 @@ const persister = createSyncStoragePersister({
 
 function AppRoutes() {
   const { user, profile, isAdmin, isMfiStaff, loading } = useAuth();
+  const currentPath = typeof window !== 'undefined' ? window.location.pathname : '/';
 
   if (loading) {
     return (
@@ -76,6 +77,18 @@ function AppRoutes() {
           <Route path="/demo/:code" element={<Demo />} />
           <Route path="/admin/login" element={<AdminLogin />} />
           <Route path="*" element={<Login />} />
+        </Routes>
+      </BrowserRouter>
+    );
+  }
+
+  // Allow switching into the MFI/admin login even if a borrower session is already active.
+  if (currentPath === '/admin/login' && !isAdmin && !isMfiStaff) {
+    return (
+      <BrowserRouter>
+        <Routes>
+          <Route path="/admin/login" element={<AdminLogin />} />
+          <Route path="*" element={<AdminLogin />} />
         </Routes>
       </BrowserRouter>
     );
