@@ -41,7 +41,7 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
 
   try {
-    const { token, phone, name, pin, language } = await req.json();
+    const { token, phone, name, pin, language, currency } = await req.json();
     if (
       typeof token !== 'string' ||
       typeof phone !== 'string' ||
@@ -86,6 +86,9 @@ Deno.serve(async (req) => {
     const supportedLangs = ['en', 'fr', 'ee'];
     const lang = supportedLangs.includes(language) ? language : 'en';
 
+    // ISO 4217: 3 uppercase letters. Default to XOF (CFA — West Africa user base).
+    const cur = typeof currency === 'string' && /^[A-Z]{3}$/.test(currency) ? currency : 'XOF';
+
     const admin = createClient(
       Deno.env.get('SUPABASE_URL')!,
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
@@ -102,6 +105,7 @@ Deno.serve(async (req) => {
         name: name.trim(),
         phone: normalized,
         language: lang,
+        currency: cur,
       },
     });
 
