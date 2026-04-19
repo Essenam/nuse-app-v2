@@ -147,24 +147,11 @@ export async function requestDeferment(args: {
   if (error) throw error;
 }
 
-// Cached score
-export async function upsertNuseScore(userId: string, payload: {
-  score: number;
-  tier: string;
-  days_tracked: number;
-  avg_monthly_income: number;
-  avg_monthly_expense: number;
-  avg_monthly_profit: number;
-  recommended_min: number;
-  recommended_max: number;
-  breakdown: any;
-}) {
-  const { error } = await supabase
-    .from('nuse_scores')
-    .upsert({
-      user_id: userId,
-      ...payload,
-      computed_at: new Date().toISOString(),
-    }, { onConflict: 'user_id' });
+// Cached score — computed and persisted server-side via the
+// `compute-nuse-score` edge function. Clients no longer write to nuse_scores
+// directly (RLS blocks it) to prevent creditworthiness manipulation.
+export async function recomputeNuseScore() {
+  const { data, error } = await supabase.functions.invoke('compute-nuse-score');
   if (error) throw error;
+  return data;
 }
