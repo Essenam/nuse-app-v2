@@ -25,6 +25,32 @@ type Props = {
   toast: any;
 };
 
+const blockedPasswords = new Set([
+  '12345678',
+  'password',
+  'password123',
+  'qwerty123',
+  'admin123',
+  'letmein',
+  'welcome123',
+]);
+
+function getPasswordMessage(password: string) {
+  if (password.length < 8) return 'Password must be at least 8 characters.';
+  if (blockedPasswords.has(password.trim().toLowerCase())) {
+    return 'Choose a stronger, unique password — common passwords are blocked.';
+  }
+  return null;
+}
+
+function toFriendlyErrorMessage(error: unknown) {
+  const message = error instanceof Error ? error.message : String(error ?? 'Failed');
+  if (message.includes('Password is known to be weak and easy to guess')) {
+    return 'Choose a stronger, unique password — common passwords are blocked.';
+  }
+  return message;
+}
+
 export default function MfiOrgDetailSheet({ org, open, onOpenChange, toast }: Props) {
   const qc = useQueryClient();
   const [form, setForm] = useState<Organization | null>(org);
@@ -42,6 +68,7 @@ export default function MfiOrgDetailSheet({ org, open, onOpenChange, toast }: Pr
   const [editMode, setEditMode] = useState<'name' | 'email' | 'password' | null>(null);
   const [editValue, setEditValue] = useState('');
   const [editBusy, setEditBusy] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
   const [confirmRemove, setConfirmRemove] = useState<OrgStaffMember | null>(null);
 
   useEffect(() => { setForm(org); }, [org]);
@@ -53,6 +80,9 @@ export default function MfiOrgDetailSheet({ org, open, onOpenChange, toast }: Pr
   });
 
   if (!org || !form) return null;
+
+  const ownerPasswordMessage = ownerPassword ? getPasswordMessage(ownerPassword) : null;
+  const editPasswordMessage = editMode === 'password' && editValue ? getPasswordMessage(editValue) : null;
 
   const set = <K extends keyof Organization>(k: K, v: Organization[K]) =>
     setForm((f) => (f ? { ...f, [k]: v } : f));
@@ -85,10 +115,16 @@ export default function MfiOrgDetailSheet({ org, open, onOpenChange, toast }: Pr
   };
 
   const handleAddOwner = async () => {
-    if (!ownerEmail.trim() || ownerPassword.length < 8) {
-      toast({ title: 'Email and 8+ char password required', variant: 'destructive' });
+    if (!ownerEmail.trim()) {
+      toast({ title: 'Email is required', variant: 'destructive' });
       return;
     }
+
+    if (ownerPasswordMessage) {
+      toast({ title: ownerPasswordMessage, variant: 'destructive' });
+      return;
+    }
+
     setOwnerBusy(true);
     try {
       const res = await provisionMfiOwner({
@@ -104,7 +140,7 @@ export default function MfiOrgDetailSheet({ org, open, onOpenChange, toast }: Pr
       setOwnerName(''); setOwnerEmail(''); setOwnerPassword(''); setShowAdd(false);
       qc.invalidateQueries({ queryKey: ['org-staff', org.id] });
     } catch (e: any) {
-      toast({ title: e?.message ?? 'Failed', variant: 'destructive' });
+      toast({ title: toFriendlyErrorMessage(e), variant: 'destructive' });
     } finally {
       setOwnerBusy(false);
     }
@@ -114,25 +150,41 @@ export default function MfiOrgDetailSheet({ org, open, onOpenChange, toast }: Pr
     setEditingMember(m);
     setEditMode(mode);
     setEditValue(mode === 'name' ? (m.name ?? '') : mode === 'email' ? (m.email ?? '') : '');
+    setEditError(null);
+  };
+
+  const closeEdit = () => {
+    setEditingMember(null);
+    setEditMode(null);
+    setEditValue('');
+    setEditError(null);
   };
 
   const submitEdit = async () => {
     if (!editingMember || !editMode) return;
+
+    if (editMode === 'password' && editPasswordMessage) {
+      setEditError(editPasswordMessage);
+      return;
+    }
+
     setEditBusy(true);
+    setEditError(null);
     try {
       if (editMode === 'name') {
         await updateMfiStaff({ action: 'update_name', user_id: editingMember.user_id, name: editValue });
       } else if (editMode === 'email') {
         await updateMfiStaff({ action: 'update_email', user_id: editingMember.user_id, email: editValue });
       } else if (editMode === 'password') {
-        if (editValue.length < 8) throw new Error('Password must be at least 8 characters');
         await updateMfiStaff({ action: 'reset_password', user_id: editingMember.user_id, password: editValue });
       }
       toast({ title: 'Updated' });
-      setEditingMember(null); setEditMode(null); setEditValue('');
+      closeEdit();
       qc.invalidateQueries({ queryKey: ['org-staff', org.id] });
     } catch (e: any) {
-      toast({ title: e?.message ?? 'Failed', variant: 'destructive' });
+      const message = toFriendlyErrorMessage(e);
+      if (editMode === 'password') setEditError(message);
+      toast({ title: message, variant: 'destructive' });
     } finally {
       setEditBusy(false);
     }
@@ -171,7 +223,6 @@ export default function MfiOrgDetailSheet({ org, open, onOpenChange, toast }: Pr
             <p className="text-xs text-muted-foreground">{org.slug} · {org.status}</p>
           </SheetHeader>
 
-          {/* DETAILS */}
           <section className="mt-4 space-y-3">
             <h4 className="text-sm font-semibold">Details</h4>
 
@@ -234,7 +285,6 @@ export default function MfiOrgDetailSheet({ org, open, onOpenChange, toast }: Pr
             </Button>
           </section>
 
-          {/* OWNERS & STAFF */}
           <section className="mt-6 space-y-3 border-t pt-4">
             <div className="flex items-center justify-between">
               <h4 className="text-sm font-semibold">Owners & staff ({staff.length})</h4>
@@ -248,6 +298,9 @@ export default function MfiOrgDetailSheet({ org, open, onOpenChange, toast }: Pr
                 <Input placeholder="Name (optional)" value={ownerName} onChange={(e) => setOwnerName(e.target.value)} />
                 <Input type="email" placeholder="Email" value={ownerEmail} onChange={(e) => setOwnerEmail(e.target.value)} />
                 <Input type="password" placeholder="Password (min 8)" value={ownerPassword} onChange={(e) => setOwnerPassword(e.target.value)} />
+                <p className={ownerPasswordMessage ? 'text-xs text-destructive' : 'text-xs text-muted-foreground'}>
+                  {ownerPasswordMessage ?? 'Use a unique password — common leaked passwords are blocked.'}
+                </p>
                 <div className="flex gap-2">
                   <Button size="sm" onClick={handleAddOwner} disabled={ownerBusy} className="flex-1">
                     {ownerBusy ? '…' : 'Create owner'}
@@ -320,8 +373,7 @@ export default function MfiOrgDetailSheet({ org, open, onOpenChange, toast }: Pr
         </SheetContent>
       </Sheet>
 
-      {/* Edit single-field dialog */}
-      <AlertDialog open={!!editingMember && !!editMode} onOpenChange={(o) => { if (!o) { setEditingMember(null); setEditMode(null); } }}>
+      <AlertDialog open={!!editingMember && !!editMode} onOpenChange={(o) => { if (!o) closeEdit(); }}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
@@ -333,22 +385,31 @@ export default function MfiOrgDetailSheet({ org, open, onOpenChange, toast }: Pr
               {editingMember?.email}
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <Input
-            type={editMode === 'password' ? 'password' : editMode === 'email' ? 'email' : 'text'}
-            value={editValue}
-            onChange={(e) => setEditValue(e.target.value)}
-            placeholder={editMode === 'password' ? 'New password (min 8)' : ''}
-          />
+          <div className="space-y-2">
+            <Input
+              type={editMode === 'password' ? 'password' : editMode === 'email' ? 'email' : 'text'}
+              value={editValue}
+              onChange={(e) => {
+                setEditValue(e.target.value);
+                if (editError) setEditError(null);
+              }}
+              placeholder={editMode === 'password' ? 'New password (min 8)' : ''}
+            />
+            {editMode === 'password' && (
+              <p className={editError || editPasswordMessage ? 'text-xs text-destructive' : 'text-xs text-muted-foreground'}>
+                {editError ?? editPasswordMessage ?? 'Use a unique password — common leaked passwords are blocked.'}
+              </p>
+            )}
+          </div>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={submitEdit} disabled={editBusy}>
+            <Button onClick={submitEdit} disabled={editBusy}>
               {editBusy ? '…' : 'Save'}
-            </AlertDialogAction>
+            </Button>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Confirm remove */}
       <AlertDialog open={!!confirmRemove} onOpenChange={(o) => !o && setConfirmRemove(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
