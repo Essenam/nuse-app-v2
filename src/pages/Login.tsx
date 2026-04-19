@@ -362,6 +362,12 @@ export default function Login() {
             {t('createAccount')} →
           </button>
         </form>
+        <a
+          href="/admin/login"
+          className="block w-full text-center mt-6 text-xs text-muted-foreground/70 underline"
+        >
+          MFI Partner / Admin login →
+        </a>
       </div>
     </div>
   );
