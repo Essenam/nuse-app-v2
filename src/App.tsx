@@ -25,6 +25,16 @@ import LoanApply from '@/pages/LoanApply';
 import LoanDetail from '@/pages/LoanDetail';
 import Demo from '@/pages/Demo';
 import NotFound from '@/pages/NotFound';
+import PartnerLayout from '@/components/partner/PartnerLayout';
+import PartnerDashboard from '@/pages/partner/PartnerDashboard';
+import PartnerClients from '@/pages/partner/PartnerClients';
+import PartnerClientDetail from '@/pages/partner/PartnerClientDetail';
+import PartnerPayments from '@/pages/partner/PartnerPayments';
+import PartnerLoans from '@/pages/partner/PartnerLoans';
+import PartnerReports from '@/pages/partner/PartnerReports';
+import PartnerAlerts from '@/pages/partner/PartnerAlerts';
+import PartnerSettings from '@/pages/partner/PartnerSettings';
+import PartnerHelp from '@/pages/partner/PartnerHelp';
 
 // Persisted React Query cache so the app loads with last-known data when offline.
 const queryClient = new QueryClient({
@@ -44,7 +54,7 @@ const persister = createSyncStoragePersister({
 });
 
 function AppRoutes() {
-  const { user, profile, isAdmin, loading } = useAuth();
+  const { user, profile, isAdmin, isMfiStaff, loading } = useAuth();
 
   if (loading) {
     return (
@@ -79,6 +89,28 @@ function AppRoutes() {
           <Route path="/demo/:code" element={<Demo />} />
           <Route path="/admin" element={<Admin />} />
           <Route path="*" element={<Navigate to="/admin" replace />} />
+        </Routes>
+      </BrowserRouter>
+    );
+  }
+
+  // MFI partner shell
+  if (isMfiStaff && !isAdmin) {
+    return (
+      <BrowserRouter>
+        <Routes>
+          <Route path="/partner" element={<PartnerLayout />}>
+            <Route index element={<PartnerDashboard />} />
+            <Route path="clients" element={<PartnerClients />} />
+            <Route path="clients/:id" element={<PartnerClientDetail />} />
+            <Route path="payments" element={<PartnerPayments />} />
+            <Route path="loans" element={<PartnerLoans />} />
+            <Route path="reports" element={<PartnerReports />} />
+            <Route path="alerts" element={<PartnerAlerts />} />
+            <Route path="settings" element={<PartnerSettings />} />
+            <Route path="help" element={<PartnerHelp />} />
+          </Route>
+          <Route path="*" element={<Navigate to="/partner" replace />} />
         </Routes>
       </BrowserRouter>
     );

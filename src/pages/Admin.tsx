@@ -20,6 +20,7 @@ import { supabase } from '@/integrations/supabase/client';
 import VoiceCorrectionsTab from '@/components/admin/VoiceCorrectionsTab';
 import LoansTab from '@/components/admin/LoansTab';
 import DemoCodesTab from '@/components/admin/DemoCodesTab';
+import MfiOrgsTab from '@/components/admin/MfiOrgsTab';
 
 export default function Admin() {
   useLanguage();
@@ -56,6 +57,7 @@ export default function Admin() {
           <TabsTrigger value="voice" className="flex-1">Voice</TabsTrigger>
           <TabsTrigger value="loans" className="flex-1">Loans</TabsTrigger>
           <TabsTrigger value="demo" className="flex-1">Demo</TabsTrigger>
+          {isSuperAdmin && <TabsTrigger value="mfis" className="flex-1">MFIs</TabsTrigger>}
           <TabsTrigger value="settings" className="flex-1">{t('settings')}</TabsTrigger>
         </TabsList>
 
@@ -66,6 +68,7 @@ export default function Admin() {
         <TabsContent value="voice"><VoiceCorrectionsTab toast={toast} /></TabsContent>
         <TabsContent value="loans"><LoansTab toast={toast} /></TabsContent>
         <TabsContent value="demo"><DemoCodesTab toast={toast} /></TabsContent>
+        {isSuperAdmin && <TabsContent value="mfis"><MfiOrgsTab toast={toast} /></TabsContent>}
         <TabsContent value="settings"><SettingsTab toast={toast} /></TabsContent>
       </Tabs>
     </div>

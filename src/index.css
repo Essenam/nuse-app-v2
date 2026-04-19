@@ -32,6 +32,9 @@
     --success: 142 45% 42%;
     --success-foreground: 0 0% 100%;
 
+    --warning: 35 92% 45%;
+    --warning-foreground: 0 0% 100%;
+
     --border: 276 15% 88%;
     --input: 276 15% 88%;
     --ring: 276 52% 22%;
