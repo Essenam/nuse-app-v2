@@ -368,10 +368,10 @@ export default function Login() {
             className="flex items-center justify-center gap-2 w-full h-11 rounded-md border border-primary/30 bg-primary/5 text-sm font-medium text-primary hover:bg-primary/10 transition-colors"
           >
             <Shield className="w-4 h-4" />
-            MFI Partner / Admin sign-in
+            Partner / Admin sign-in
           </a>
           <p className="text-[11px] text-muted-foreground/70 text-center mt-2">
-            For microfinance staff and NUSE admins
+            For partner staff and NUSE admins
           </p>
         </div>
       </div>
