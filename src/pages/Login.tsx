@@ -7,7 +7,7 @@ import { t } from '@/lib/i18n';
 import { useLanguage } from '@/lib/LanguageContext';
 import { getSetting, SETTING_ADMIN_WHATSAPP } from '@/lib/appSettings';
 import { openWhatsApp, formatMessage } from '@/lib/whatsapp';
-import { MessageCircle } from 'lucide-react';
+import { MessageCircle, Shield } from 'lucide-react';
 import Brand from '@/components/Brand';
 import { PhoneInput } from '@/components/PhoneInput';
 import { defaultLanguageForCountry } from '@/lib/defaultLanguageForCountry';
@@ -362,12 +362,18 @@ export default function Login() {
             {t('createAccount')} →
           </button>
         </form>
-        <a
-          href="/admin/login"
-          className="block w-full text-center mt-6 text-xs text-muted-foreground/70 underline"
-        >
-          MFI Partner / Admin login →
-        </a>
+        <div className="mt-8 pt-6 border-t border-border">
+          <a
+            href="/partner/login"
+            className="flex items-center justify-center gap-2 w-full h-11 rounded-md border border-primary/30 bg-primary/5 text-sm font-medium text-primary hover:bg-primary/10 transition-colors"
+          >
+            <Shield className="w-4 h-4" />
+            MFI Partner / Admin sign-in
+          </a>
+          <p className="text-[11px] text-muted-foreground/70 text-center mt-2">
+            For microfinance staff and NUSE admins
+          </p>
+        </div>
       </div>
     </div>
   );
