@@ -552,6 +552,7 @@ export type Database = {
         Row: {
           business_types: string[] | null
           created_at: string
+          currency: string
           id: string
           language: string
           must_change_pin: boolean
@@ -563,6 +564,7 @@ export type Database = {
         Insert: {
           business_types?: string[] | null
           created_at?: string
+          currency?: string
           id: string
           language?: string
           must_change_pin?: boolean
@@ -574,6 +576,7 @@ export type Database = {
         Update: {
           business_types?: string[] | null
           created_at?: string
+          currency?: string
           id?: string
           language?: string
           must_change_pin?: boolean

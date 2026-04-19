@@ -11,6 +11,7 @@ import { MessageCircle } from 'lucide-react';
 import Brand from '@/components/Brand';
 import { PhoneInput } from '@/components/PhoneInput';
 import { defaultLanguageForCountry } from '@/lib/defaultLanguageForCountry';
+import { defaultCurrencyForCountry } from '@/lib/defaultCurrencyForCountry';
 import type { Country } from 'react-phone-number-input';
 
 // Login uses derived email from phone for Supabase auth (mirrors what signup-verified-user does on the server).
@@ -159,8 +160,9 @@ export default function Login() {
     setLoading(true);
     try {
       const language = defaultLanguageForCountry(signupCountry);
+      const currency = defaultCurrencyForCountry(signupCountry);
       const { data, error: fnErr } = await supabase.functions.invoke('signup-verified-user', {
-        body: { token: verifyToken, phone: signupPhone, name: signupName.trim(), pin: signupPin, language },
+        body: { token: verifyToken, phone: signupPhone, name: signupName.trim(), pin: signupPin, language, currency },
       });
       if (fnErr || data?.error) {
         const code = data?.error;
