@@ -77,10 +77,9 @@ export async function updateApplicationStatus(
 }
 
 export async function withdrawApplication(id: string) {
-  const { error } = await supabase
-    .from('loan_applications')
-    .update({ status: 'rejected', rejection_reason: 'Withdrawn by borrower' })
-    .eq('id', id);
+  const { error } = await supabase.rpc('withdraw_loan_application' as any, {
+    _application_id: id,
+  });
   if (error) throw error;
 }
 
