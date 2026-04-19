@@ -38,15 +38,15 @@ export default function MfiOrgsTab({ toast }: { toast: any }) {
     try {
       await createOrganization({
         name: name.trim(),
-        slug: slug.trim().toLowerCase(),
+        slug: finalSlug.toLowerCase(),
         contact_email: email.trim() || undefined,
         contact_phone: phone.trim() || undefined,
       });
       toast({ title: 'Organization created' });
-      setName(''); setSlug(''); setEmail(''); setPhone('');
+      setName(''); setSlug(''); setSlugTouched(false); setEmail(''); setPhone('');
       qc.invalidateQueries({ queryKey: ['all-orgs'] });
     } catch (err: any) {
-      toast({ title: err.message, variant: 'destructive' });
+      toast({ title: err?.message ?? 'Failed to create organization', variant: 'destructive' });
     } finally {
       setBusy(false);
     }
