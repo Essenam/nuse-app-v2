@@ -11,12 +11,29 @@ export default function MfiOrgsTab({ toast }: { toast: any }) {
   const { data: orgs = [] } = useQuery({ queryKey: ['all-orgs'], queryFn: listAllOrganizations });
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
+  const [slugTouched, setSlugTouched] = useState(false);
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [busy, setBusy] = useState(false);
 
+  const slugify = (s: string) =>
+    s.toLowerCase().trim()
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+
+  const effectiveSlug = slugTouched ? slug : slugify(name);
+
   const handleCreate = async () => {
-    if (!name.trim() || !slug.trim()) return;
+    const finalSlug = effectiveSlug.trim();
+    if (!name.trim()) {
+      toast({ title: 'Name is required', variant: 'destructive' });
+      return;
+    }
+    if (!finalSlug) {
+      toast({ title: 'Slug is required', variant: 'destructive' });
+      return;
+    }
     setBusy(true);
     try {
       await createOrganization({
