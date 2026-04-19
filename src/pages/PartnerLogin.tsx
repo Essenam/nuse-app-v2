@@ -7,7 +7,7 @@ import { useLanguage } from '@/lib/LanguageContext';
 import { Shield, LogOut } from 'lucide-react';
 import Brand from '@/components/Brand';
 
-export default function AdminLogin() {
+export default function PartnerLogin() {
   useLanguage();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -52,7 +52,7 @@ export default function AdminLogin() {
           <Brand size="md" showWordmark />
           <div className="mt-3 inline-flex items-center gap-1.5 text-xs uppercase tracking-wider text-muted-foreground">
             <Shield className="w-3.5 h-3.5" />
-            {t('adminLogin')}
+            Partner sign-in
           </div>
         </div>
 
