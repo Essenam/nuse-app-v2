@@ -76,6 +76,7 @@ function AppRoutes() {
         <Routes>
           <Route path="/demo/:code" element={<Demo />} />
           <Route path="/admin/login" element={<AdminLogin />} />
+          <Route path="/partner/login" element={<AdminLogin />} />
           <Route path="*" element={<Login />} />
         </Routes>
       </BrowserRouter>
@@ -83,11 +84,12 @@ function AppRoutes() {
   }
 
   // Allow switching into the MFI/admin login even if a borrower session is already active.
-  if (currentPath === '/admin/login' && !isAdmin && !isMfiStaff) {
+  if ((currentPath === '/admin/login' || currentPath === '/partner/login') && !isAdmin && !isMfiStaff) {
     return (
       <BrowserRouter>
         <Routes>
           <Route path="/admin/login" element={<AdminLogin />} />
+          <Route path="/partner/login" element={<AdminLogin />} />
           <Route path="*" element={<AdminLogin />} />
         </Routes>
       </BrowserRouter>
