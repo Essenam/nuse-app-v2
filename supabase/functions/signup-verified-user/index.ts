@@ -1,0 +1,127 @@
+// Creates the auth user only when given a valid HMAC token from verify-phone-code. The token's phone
+// MUST match the phone in the request body — this prevents someone from verifying number A and then
+// creating an account for number B.
+
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.95.0';
+import { corsHeaders } from 'https://esm.sh/@supabase/supabase-js@2.95.0/cors';
+
+function b64urlDecode(s: string): string {
+  const pad = '='.repeat((4 - (s.length % 4)) % 4);
+  const b64 = (s + pad).replace(/-/g, '+').replace(/_/g, '/');
+  return atob(b64);
+}
+
+async function hmacSign(payload: string, secret: string): Promise<string> {
+  const key = await crypto.subtle.importKey(
+    'raw', new TextEncoder().encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'],
+  );
+  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(payload));
+  return btoa(String.fromCharCode(...new Uint8Array(sig)))
+    .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function normalizePhone(phone: string): string {
+  const trimmed = phone.trim();
+  const hasPlus = trimmed.startsWith('+');
+  const digits = trimmed.replace(/\D/g, '');
+  return hasPlus ? `+${digits}` : digits;
+}
+
+function phoneToEmail(phone: string): string {
+  const cleaned = phone.replace(/\D/g, '');
+  return `${cleaned}@nuse.local`;
+}
+
+function pinToPassword(pin: string): string {
+  return `nuse_${pin}`;
+}
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+
+  try {
+    const { token, phone, name, pin, language } = await req.json();
+    if (
+      typeof token !== 'string' ||
+      typeof phone !== 'string' ||
+      typeof name !== 'string' || !name.trim() ||
+      typeof pin !== 'string' || !/^\d{4}$/.test(pin)
+    ) {
+      return new Response(JSON.stringify({ error: 'invalid_input' }), {
+        status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    const secret = Deno.env.get('OTP_SIGNING_SECRET');
+    if (!secret) throw new Error('OTP_SIGNING_SECRET not configured');
+
+    const [payloadB64, sig] = token.split('.');
+    if (!payloadB64 || !sig) {
+      return new Response(JSON.stringify({ error: 'invalid_token' }), {
+        status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+    const expectedSig = await hmacSign(payloadB64, secret);
+    if (expectedSig !== sig) {
+      return new Response(JSON.stringify({ error: 'invalid_token' }), {
+        status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    const payload = JSON.parse(b64urlDecode(payloadB64)) as { phone: string; exp: number };
+    if (payload.exp * 1000 < Date.now()) {
+      return new Response(JSON.stringify({ error: 'token_expired' }), {
+        status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    const normalized = normalizePhone(phone);
+    if (payload.phone !== normalized) {
+      return new Response(JSON.stringify({ error: 'phone_mismatch' }), {
+        status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    const supportedLangs = ['en', 'fr', 'ee'];
+    const lang = supportedLangs.includes(language) ? language : 'en';
+
+    const admin = createClient(
+      Deno.env.get('SUPABASE_URL')!,
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+    );
+
+    const email = phoneToEmail(normalized);
+    const password = pinToPassword(pin);
+
+    const { error: createErr } = await admin.auth.admin.createUser({
+      email,
+      password,
+      email_confirm: true,
+      user_metadata: {
+        name: name.trim(),
+        phone: normalized,
+        language: lang,
+      },
+    });
+
+    if (createErr) {
+      const msg = (createErr.message || '').toLowerCase();
+      if (msg.includes('already') || msg.includes('exists') || msg.includes('registered')) {
+        return new Response(JSON.stringify({ error: 'phone_already_registered' }), {
+          status: 409, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+      throw createErr;
+    }
+
+    return new Response(JSON.stringify({ ok: true, email }), {
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  } catch (err) {
+    console.error('signup-verified-user error', err);
+    return new Response(JSON.stringify({ error: 'internal_error' }), {
+      status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  }
+});
