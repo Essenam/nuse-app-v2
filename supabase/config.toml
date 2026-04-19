@@ -2,3 +2,12 @@ project_id = "pvnbhyjzfpkqupohftgn"
 
 [functions.admin-create-user]
 verify_jwt = false
+
+[functions.request-phone-code]
+verify_jwt = false
+
+[functions.verify-phone-code]
+verify_jwt = false
+
+[functions.signup-verified-user]
+verify_jwt = false
