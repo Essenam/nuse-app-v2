@@ -2,11 +2,8 @@ import { supabase } from '@/integrations/supabase/client';
 import type { Lender, LoanApplication, LoanStatus } from '@/lib/loans';
 
 export async function getLenders(): Promise<Lender[]> {
-  const { data, error } = await supabase
-    .from('lenders')
-    .select('*')
-    .eq('status', 'active')
-    .order('sort_order', { ascending: true });
+  // Use the safe RPC that excludes sensitive contact details (email, phone).
+  const { data, error } = await supabase.rpc('get_lenders_public' as any);
   if (error) throw error;
   return (data || []) as unknown as Lender[];
 }

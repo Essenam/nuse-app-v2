@@ -3,6 +3,12 @@ import { supabase } from '@/integrations/supabase/client';
 export const SETTING_ADMIN_WHATSAPP = 'admin_whatsapp';
 
 export async function getSetting(key: string): Promise<string | null> {
+  // Public/anon-safe path for the support WhatsApp number (used on the login/forgot-PIN screen).
+  if (key === SETTING_ADMIN_WHATSAPP) {
+    const { data, error } = await supabase.rpc('get_admin_whatsapp' as any);
+    if (error) throw error;
+    return (data as string | null) ?? null;
+  }
   const { data, error } = await supabase
     .from('app_settings')
     .select('value')

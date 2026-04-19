@@ -505,6 +505,34 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      current_user_has_role: {
+        Args: { _role: Database["public"]["Enums"]["app_role"] }
+        Returns: boolean
+      }
+      get_admin_whatsapp: { Args: never; Returns: string }
+      get_lenders_public: {
+        Args: never
+        Returns: {
+          approval_time_max_days: number
+          approval_time_min_days: number
+          available_terms: number[]
+          average_rating: number
+          created_at: string
+          description: string
+          id: string
+          interest_rate: number
+          logo_url: string
+          max_loan_amount: number
+          min_loan_amount: number
+          name: string
+          review_count: number
+          sort_order: number
+          status: string
+          updated_at: string
+          website: string
+          whatsapp_number: string
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
