@@ -800,8 +800,18 @@ export default function Record() {
       <Tabs value={method} onValueChange={(v) => setMethod(v as InputMethod)} className="mb-4">
         <TabsList className="w-full grid grid-cols-3">
           <TabsTrigger value="manual">{t('manual')}</TabsTrigger>
-          <TabsTrigger value="voice">{t('voice')}</TabsTrigger>
-          <TabsTrigger value="photo">{t('photo')}</TabsTrigger>
+          <TabsTrigger value="voice" disabled className="opacity-60">
+            <span className="flex items-center gap-1">
+              {t('voice')}
+              <span className="text-[9px] bg-muted text-muted-foreground px-1 py-0.5 rounded">bientôt</span>
+            </span>
+          </TabsTrigger>
+          <TabsTrigger value="photo" disabled className="opacity-60">
+            <span className="flex items-center gap-1">
+              {t('photo')}
+              <span className="text-[9px] bg-muted text-muted-foreground px-1 py-0.5 rounded">bientôt</span>
+            </span>
+          </TabsTrigger>
         </TabsList>
       </Tabs>
 
