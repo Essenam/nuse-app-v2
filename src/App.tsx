@@ -61,9 +61,35 @@ const persister = createSyncStoragePersister({
   throttleTime: 1000,
 });
 
+function PartnerDemoApp() {
+  return (
+    <BrowserRouter>
+      <PartnerDemoNdaGate>
+        <Routes>
+          <Route path="/partner-demo" element={<PartnerDemoLayout />}>
+            <Route index element={<PartnerDemoDashboard />} />
+            <Route path="clients" element={<DemoClients />} />
+            <Route path="clients/:id" element={<DemoClientDetail />} />
+            <Route path="loans" element={<DemoLoans />} />
+            <Route path="impact" element={<DemoImpactReport />} />
+            <Route path="tour" element={<DemoTour />} />
+          </Route>
+          <Route path="*" element={<Navigate to="/partner-demo" replace />} />
+        </Routes>
+      </PartnerDemoNdaGate>
+    </BrowserRouter>
+  );
+}
+
 function AppRoutes() {
   const { user, profile, isAdmin, isMfiStaff, loading } = useAuth();
   const currentPath = typeof window !== 'undefined' ? window.location.pathname : '/';
+
+  // Public partner sales demo — no auth, no Supabase, no gate beyond a simple NDA.
+  if (currentPath.startsWith('/partner-demo')) {
+    return <PartnerDemoApp />;
+  }
+
 
   if (loading) {
     return (
