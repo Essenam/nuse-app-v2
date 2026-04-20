@@ -4,7 +4,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Download, Wallet, GraduationCap, Building2 } from 'lucide-react';
 import { t } from '@/lib/i18n';
-import { useLanguage } from '@/lib/LanguageContext';
+import { useLanguage } from '@/lib/useLanguage';
 import { useSearchParams } from 'react-router-dom';
 import { demoClients, demoStats } from '@/lib/partnerDemoData';
 import { generateImpactReportPdf } from '@/lib/partnerDemoPdf';

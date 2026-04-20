@@ -8,7 +8,7 @@ import { ArrowLeft, Sparkles, GraduationCap, TrendingUp } from 'lucide-react';
 import { AreaChart, Area, XAxis, YAxis, ResponsiveContainer, Tooltip, Legend } from 'recharts';
 import { useToast } from '@/hooks/use-toast';
 import { t } from '@/lib/i18n';
-import { useLanguage } from '@/lib/LanguageContext';
+import { useLanguage } from '@/lib/useLanguage';
 import { demoClients, generateCashflow } from '@/lib/partnerDemoData';
 
 export default function DemoClientDetail() {

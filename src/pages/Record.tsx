@@ -31,7 +31,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { CategoryItem } from '@/lib/categories';
 import { getCategoriesFor, addUserCategory } from '@/lib/userCategories';
 import { t } from '@/lib/i18n';
-import { useLanguage } from '@/lib/LanguageContext';
+import { useLanguage } from '@/lib/useLanguage';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { getHelpImproveEwe } from '@/lib/voiceSettings';

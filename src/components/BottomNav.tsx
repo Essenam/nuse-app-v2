@@ -1,7 +1,7 @@
 import { Home, PenSquare, Wallet, GraduationCap, User, Shield } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { t } from '@/lib/i18n';
-import { useLanguage } from '@/lib/LanguageContext';
+import { useLanguage } from '@/lib/useLanguage';
 import { useAuth } from '@/hooks/useAuth';
 
 export default function BottomNav() {

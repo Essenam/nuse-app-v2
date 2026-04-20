@@ -4,7 +4,7 @@ import { Badge } from '@/components/ui/badge';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Wallet, GraduationCap, Building2, ArrowRight, Sparkles, Clock, CheckCircle2, MapPin } from 'lucide-react';
 import { t } from '@/lib/i18n';
-import { useLanguage } from '@/lib/LanguageContext';
+import { useLanguage } from '@/lib/useLanguage';
 import { demoStats, demoClients, readyBorrowers } from '@/lib/partnerDemoData';
 
 export default function PartnerDemoDashboard() {

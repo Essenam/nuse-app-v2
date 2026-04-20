@@ -14,7 +14,7 @@ import { computeNuseScore } from '@/lib/nuseScore';
 import { calcLoanSummary, affordabilityFromIncome, affordabilityColor } from '@/lib/loans';
 import { useToast } from '@/hooks/use-toast';
 import { t } from '@/lib/i18n';
-import { useLanguage } from '@/lib/LanguageContext';
+import { useLanguage } from '@/lib/useLanguage';
 
 const PURPOSES = [
   'expand_inventory', 'buy_equipment', 'improve_location',

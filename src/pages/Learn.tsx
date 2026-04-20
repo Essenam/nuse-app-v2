@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
 import { getLessonProgress, saveLessonProgress } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 import { t } from '@/lib/i18n';
-import { useLanguage } from '@/lib/LanguageContext';
+import { useLanguage } from '@/lib/useLanguage';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { playQuizAudio, stopQuizAudio } from '@/lib/quizAudio';
 

@@ -7,7 +7,7 @@ import { updateProfile } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 import { addSelfDeclaredLoan } from '@/lib/mfiApi';
 import { t } from '@/lib/i18n';
-import { useLanguage } from '@/lib/LanguageContext';
+import { useLanguage } from '@/lib/useLanguage';
 
 function IconGrid({
   items,
