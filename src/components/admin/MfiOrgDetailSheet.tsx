@@ -441,3 +441,121 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
     </div>
   );
 }
+
+function ClientsSection({ orgId, toast }: { orgId: string; toast: any }) {
+  const qc = useQueryClient();
+  const [phone, setPhone] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [confirmUnlink, setConfirmUnlink] = useState<{ id: string; name: string } | null>(null);
+
+  const { data: clients = [], isLoading } = useQuery({
+    queryKey: ['org-clients', orgId],
+    queryFn: () => listManagedClients(orgId),
+  });
+
+  const handleLink = async () => {
+    const trimmed = phone.trim();
+    if (!trimmed) return;
+    setBusy(true);
+    try {
+      const result = await linkClientByPhone(orgId, trimmed);
+      if (result === 'linked') {
+        toast({ title: 'Client linked', description: trimmed });
+        setPhone('');
+        qc.invalidateQueries({ queryKey: ['org-clients', orgId] });
+      } else if (result === 'already_linked_same') {
+        toast({ title: 'Already linked to this org', description: trimmed });
+        setPhone('');
+      } else if (result === 'already_linked_other') {
+        toast({ title: 'Linked to another MFI', description: 'Ask them to unlink first.', variant: 'destructive' });
+      } else {
+        toast({ title: 'No NUSE account found for that phone', variant: 'destructive' });
+      }
+    } catch (e: any) {
+      toast({ title: e?.message ?? 'Failed', variant: 'destructive' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleUnlink = async () => {
+    if (!confirmUnlink) return;
+    try {
+      await unlinkClient(confirmUnlink.id);
+      toast({ title: 'Client unlinked' });
+      setConfirmUnlink(null);
+      qc.invalidateQueries({ queryKey: ['org-clients', orgId] });
+    } catch (e: any) {
+      toast({ title: e?.message ?? 'Failed', variant: 'destructive' });
+    }
+  };
+
+  return (
+    <section className="mt-6 space-y-3 border-t pt-4">
+      <div className="flex items-center justify-between">
+        <h4 className="text-sm font-semibold flex items-center gap-1.5">
+          <Users className="w-4 h-4" /> Sponsored clients ({clients.length})
+        </h4>
+      </div>
+
+      <div className="border rounded-lg p-3 bg-muted/20 space-y-2">
+        <Label className="text-xs">Link a client by phone (only when MFI is paying for them)</Label>
+        <div className="flex gap-2">
+          <Input
+            placeholder="+228…"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') handleLink(); }}
+          />
+          <Button size="sm" onClick={handleLink} disabled={busy || !phone.trim()} className="gap-1.5">
+            <LinkIcon className="w-3.5 h-3.5" /> {busy ? '…' : 'Link'}
+          </Button>
+        </div>
+      </div>
+
+      {isLoading && <p className="text-xs text-muted-foreground">Loading…</p>}
+
+      <div className="space-y-2">
+        {clients.map((c) => (
+          <div key={c.id} className="border rounded-lg p-3 flex items-start justify-between gap-2">
+            <div className="min-w-0 flex-1">
+              <p className="font-medium text-sm truncate">{c.name || '—'}</p>
+              <p className="text-xs text-muted-foreground truncate">{c.phone}</p>
+              <p className="text-[10px] text-muted-foreground mt-0.5">
+                Linked {new Date(c.created_at).toLocaleDateString()}
+              </p>
+            </div>
+            <Button
+              size="sm"
+              variant="ghost"
+              className="h-7 gap-1 text-destructive hover:text-destructive"
+              onClick={() => setConfirmUnlink({ id: c.id, name: c.name || c.phone })}
+            >
+              <Unlink className="w-3.5 h-3.5" /> Unlink
+            </Button>
+          </div>
+        ))}
+        {!isLoading && clients.length === 0 && (
+          <p className="text-xs text-muted-foreground text-center py-3">No sponsored clients yet.</p>
+        )}
+      </div>
+
+      <AlertDialog open={!!confirmUnlink} onOpenChange={(o) => !o && setConfirmUnlink(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Unlink {confirmUnlink?.name}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This MFI will no longer see their data. The client's account is not deleted.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleUnlink} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Unlink
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </section>
+  );
+}
