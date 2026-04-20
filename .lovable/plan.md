@@ -1,27 +1,40 @@
 
 
-## Plan: Eliminate onboarding screen for MFI staff (data + code)
+## Linking clients to MFIs — revised model
 
-### Root cause
-MFI Owner 1's profile has `onboarding_complete = false`. The routing guard in `App.tsx` does check `isMfiStaff` before the onboarding gate, but:
-1. `useAuth` sets role state inside a deferred `setTimeout(0)` after `onAuthStateChange`, creating a brief window where `profile` is loaded but `isMfiStaff` is still `false` → onboarding flashes/sticks.
-2. Even with correct routing, having `onboarding_complete = false` on staff profiles is semantically wrong — onboarding is a borrower concept.
+User's rule: **a client is only linked to an MFI when the MFI is paying for them.** Until then, no link. Self-service link from the client side is removed.
 
-### Fix (two layers, defense in depth)
+### Three entry points for linking (all create a real link only when paid)
 
-**1. Data fix — backfill + auto-set on provisioning**
-- Migration: `UPDATE profiles SET onboarding_complete = true WHERE id IN (SELECT user_id FROM user_roles WHERE role IN ('mfi_staff','admin','super_admin')) OR id IN (SELECT user_id FROM mfi_staff_orgs);`
-- Update `supabase/functions/admin-create-mfi-owner/index.ts` (and `admin-create-user` if it provisions staff) to set `onboarding_complete: true` on the profile insert/update for any non-borrower role.
+1. **Admin links a client to an MFI** (super admin, from admin panel)
+   - Used when admin has proof the MFI is sponsoring this client.
+2. **MFI staff adds a client they're paying for** (from partner dashboard)
+   - Owner/officer enters the client's phone → if a profile exists, link it; if not, create a placeholder invite that auto-links on signup.
+3. **Client self-declares an existing loan** (no link)
+   - On the You page, a borrower can record "I have a loan with X" + amount/term/lender name as **informational only**. This stores a `self_declared_lender` text + loan details on their profile / a new `self_declared_loans` table. **It does NOT set `mfi_id`.** A note in the UI: "This will become an official link once your MFI confirms sponsorship."
 
-**2. Code fix — remove the race in `useAuth.tsx`**
-- In the `onAuthStateChange` handler, drop the `setTimeout(0)` wrapper and `await Promise.all([fetchProfile, checkAdmin])` directly before flipping `loading` to `false`. This guarantees `isMfiStaff` and `profile` land in the same render as `loading=false`, so `App.tsx`'s `if (isMfiStaff) → /partner` branch always wins on first paint.
+### Remove from previous plan
+- **Remove Path 2** (client picks their MFI from a dropdown). Replaced by self-declaration that doesn't link.
+- Onboarding step 3 ("Are you with a microfinance partner?"): change to **"Do you currently have a loan?"** — collects info, doesn't link.
+
+### Database changes
+- New table `self_declared_loans` (user_id, lender_name, amount, term_months, monthly_payment, started_on, notes, created_at). RLS: users CRUD own rows; MFI staff read for managed clients; admins read all.
+- No change to `profiles.mfi_id` semantics — it stays as the "officially sponsored by" link.
+- Optional: `client_link_requests` table later if MFI staff want to request linking with admin approval. **Skip for now.**
 
 ### Files to change
-- New migration: backfill `onboarding_complete = true` for staff/admin users.
-- `supabase/functions/admin-create-mfi-owner/index.ts`: set `onboarding_complete: true` when creating the owner profile.
-- `src/hooks/useAuth.tsx`: remove `setTimeout(0)`, await role + profile together before clearing `loading`.
+- `src/lib/mfiApi.ts`: add `listOrgClients`, `unlinkClient`, `linkClientByPhone(orgId, phone)` (used by partner + admin), `listSelfDeclaredLoans`, `addSelfDeclaredLoan`.
+- `src/components/admin/MfiOrgDetailSheet.tsx`: add **Clients** section — list linked clients, "Add by phone" button, per-row Unlink.
+- `src/pages/partner/PartnerClients.tsx`: add **"Add client"** button → phone input → calls `linkClientByPhone` (RPC, security-definer, scoped to caller's org).
+- `src/pages/Onboarding.tsx`: replace MFI-picker step with "Do you have an existing loan?" form that writes to `self_declared_loans`.
+- `src/pages/You.tsx`: add **"My loans"** card showing self-declared loans + "Add a loan" button. No MFI picker.
+- New RPC `link_client_to_org(_phone, _org_id)`: security-definer, checks caller is owner/officer of `_org_id` (or admin), looks up profile by phone, sets `mfi_id` only if currently null. Returns status: `linked` | `already_linked_other` | `no_profile_found`.
 
-### Verification (after switching to default mode)
-- Re-query `profiles` to confirm MFI Owner 1 now has `onboarding_complete = true`.
-- Ask user to log in at `/partner/login` as MFI Owner 1 and confirm they land on `/partner` with no onboarding flash.
+### Borrower UX copy
+- On the loan declaration form: "Already have a loan? Tell us about it so we can track repayments alongside your business. If your microfinance partner sponsors you on NUSE, they'll appear here automatically."
+
+### Out of scope (deferred)
+- MFI-issued invites for unregistered phones.
+- Admin approval workflow for partner-initiated link requests.
+- Billing/payment proof tracking — for now the link is a trust-based admin/owner action.
 
