@@ -22,6 +22,7 @@ import LoansTab from '@/components/admin/LoansTab';
 import DemoCodesTab from '@/components/admin/DemoCodesTab';
 import MfiOrgsTab from '@/components/admin/MfiOrgsTab';
 import PhoneCodesTab from '@/components/admin/PhoneCodesTab';
+import PartnerDemoLinksTab from '@/components/admin/PartnerDemoLinksTab';
 
 export default function Admin() {
   useLanguage();
@@ -59,6 +60,7 @@ export default function Admin() {
           <TabsTrigger value="loans" className="flex-1">Loans</TabsTrigger>
           <TabsTrigger value="phone" className="flex-1">Phone codes</TabsTrigger>
           <TabsTrigger value="demo" className="flex-1">Demo</TabsTrigger>
+          <TabsTrigger value="partner-links" className="flex-1">Partner links</TabsTrigger>
           {isSuperAdmin && <TabsTrigger value="mfis" className="flex-1">MFIs</TabsTrigger>}
           <TabsTrigger value="settings" className="flex-1">{t('settings')}</TabsTrigger>
         </TabsList>
@@ -71,6 +73,7 @@ export default function Admin() {
         <TabsContent value="loans"><LoansTab toast={toast} /></TabsContent>
         <TabsContent value="phone"><PhoneCodesTab toast={toast} /></TabsContent>
         <TabsContent value="demo"><DemoCodesTab toast={toast} /></TabsContent>
+        <TabsContent value="partner-links"><PartnerDemoLinksTab toast={toast} /></TabsContent>
         {isSuperAdmin && <TabsContent value="mfis"><MfiOrgsTab toast={toast} /></TabsContent>}
         <TabsContent value="settings"><SettingsTab toast={toast} /></TabsContent>
       </Tabs>
