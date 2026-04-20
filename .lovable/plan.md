@@ -1,33 +1,37 @@
 
+## Goal
+Let users sign up without phone verification (temporarily bypass the WhatsApp 6-digit code step).
 
-## Demo refinements — bilingual (EN/FR), no hardcoding
+## Current flow
+1. User enters phone → `request-phone-code` sends code via WhatsApp
+2. User types code → `verify-phone-code` returns signed token
+3. `signup-verified-user` requires that token to create the account
 
-Updating the previously approved demo plan: instead of hardcoding French strings, the partner demo will be **fully bilingual** with a language toggle, using the existing i18n infrastructure.
+## Proposed change
+Add a bypass path so signup works without a verified token, while keeping the existing verified path intact (easy to re-enable later).
 
-### Language handling
+### Backend
+- **`signup-verified-user`**: accept requests without `token` when a feature flag `PHONE_VERIFICATION_REQUIRED=false` is set (or simply default to bypass for now). When bypassed, still normalize the phone, create the auth user + profile, but skip token validation.
+- Keep all token-verification code in place — controlled by one env var so we can flip it back on.
 
-- Reuse the existing `LanguageProvider` / `useLanguage` (`src/lib/LanguageContext.tsx`) and `src/lib/i18n.ts` translation system.
-- Add a new namespace `partnerDemo` in `src/lib/i18n.ts` with all demo strings keyed in both `en` and `fr` (drop `ewe` for the demo — MFI sales is EN/FR only).
-- Top-right of the demo banner: a small **EN / FR** toggle pill. Default = FR (since the primary audience is Togo MFIs), but EN is one click away for international funders.
-- All copy in demo screens (KPIs, tour steps, NDA, PDF report, "ready borrowers" card, timeline graphic) reads from `t('partnerDemo.xxx')` — zero hardcoded strings.
-- Numbers stay in CFA regardless of language.
+### Frontend (Login/Signup page)
+- On the signup screen, skip the "Send code" → "Enter code" steps when bypass is on. Go directly from phone + name + PIN → account created.
+- Hide the OTP input UI behind the same flag (read from a small constant in `src/lib/featureFlags.ts`, e.g. `PHONE_VERIFICATION_REQUIRED = false`).
+- Show a small inline note: "Vérification par WhatsApp temporairement désactivée."
 
-### Everything else stays as previously approved
+### Files to touch
+- `supabase/functions/signup-verified-user/index.ts` — make token optional behind env flag
+- `src/lib/featureFlags.ts` — new file, single boolean
+- `src/pages/Login.tsx` (signup section) — branch on the flag
+- Leave `request-phone-code` / `verify-phone-code` deployed but unused
 
-- NDA gate (bilingual copy now), `?for=` query param for personalization.
-- Real PDF export via `jspdf` + `jspdf-autotable`, generated in the currently selected language.
-- Reframed loan pillar: "Before NUSE: 1–3 months of manual bookkeeping" timeline + "Ready borrowers near you" pipeline card.
-- Drop the misleading "23 of your clients are loan-eligible" copy.
-- Lovable badge: hidden via the publish settings toggle (one-click, no code change).
+### Re-enabling later
+Flip `PHONE_VERIFICATION_REQUIRED` to `true` in both the env (edge function) and the frontend constant — no code rewrite needed.
 
-### Files (delta)
+## Risks
+- Anyone can register any phone number (no proof of ownership). Acceptable short-term per your request; flag this clearly in the admin notes.
+- Duplicate phone numbers: keep the existing unique constraint on `profiles.phone` so collisions still fail cleanly.
 
-- **Edit**: `src/lib/i18n.ts` — add `partnerDemo` namespace with EN + FR keys for every string used in the demo.
-- **New (within still-to-be-built demo)**: `src/components/partner/PartnerDemoLanguageToggle.tsx` — small EN/FR pill wired to `useLanguage`.
-- All `src/pages/partner-demo/*.tsx`, `DemoTour.tsx`, `PartnerDemoNdaGate.tsx`, and `partnerDemoPdf.ts` → consume `t()` instead of hardcoded strings.
-- `partnerDemoData.ts` — keep names/business types neutral (real-sounding names work in both languages); any labels (e.g. business type "Commerce") moved to translation keys.
-
-### Out of scope
-- No `ewe` translation for demo screens.
-- No persistent language preference for the demo (uses the app's existing `LanguageContext`, which already persists).
-
+## Out of scope
+- Removing WhatsApp code infrastructure (kept for quick re-enable)
+- Admin UI toggle (using env var + constant for now; can add a toggle later)
