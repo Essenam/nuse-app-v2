@@ -13,21 +13,33 @@ import { useLanguage } from '@/lib/LanguageContext';
 import PartnerDemoLanguageToggle from './PartnerDemoLanguageToggle';
 
 const NDA_KEY = 'nuse_partner_demo_nda_v1';
+const LANG_DEFAULT_KEY = 'nuse_partner_demo_lang_defaulted_v1';
 
 export default function PartnerDemoNdaGate({ children }: { children: ReactNode }) {
   const [params] = useSearchParams();
   const location = useLocation();
-  const { language } = useLanguage();
+  const { language, changeLanguage } = useLanguage();
   const partnerName = params.get('for')?.trim() || t('pd_default_partner');
   const [accepted, setAccepted] = useState<boolean>(() =>
     typeof window !== 'undefined' && sessionStorage.getItem(NDA_KEY) === 'true',
   );
   const [typed, setTyped] = useState('');
 
-  // Re-evaluate default placeholder copy when language flips before acceptance.
+  // Default to French the first time a visitor lands on the partner demo (Togo MFIs).
+  // Only flips once per session — after that, the user's choice is respected.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (sessionStorage.getItem(LANG_DEFAULT_KEY)) return;
+    sessionStorage.setItem(LANG_DEFAULT_KEY, '1');
+    if (language !== 'fr') changeLanguage('fr');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Re-evaluate placeholder copy when language flips before acceptance.
   useEffect(() => {
     // no-op: re-render is enough to refresh placeholder via t()
   }, [language, location.pathname]);
+
 
   if (accepted) return <>{children}</>;
 
