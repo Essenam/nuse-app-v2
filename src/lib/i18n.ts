@@ -433,6 +433,13 @@ const translations: Record<string, Record<string, string>> = {
     pd_nav_loans: 'Loans',
     pd_nav_impact: 'Impact Report',
     pd_nav_tour: 'Guided tour',
+    pd_nav_live_preview: 'Live preview',
+    pd_lp_intro: "This is your team's workspace, populated with the demo clients above.",
+    pd_lp_frame_url: 'your-mfi.nuse.app',
+    pd_lp_readonly_badge: 'Read-only preview',
+    pd_lp_tab_dashboard: 'Dashboard',
+    pd_lp_tab_clients: 'Clients',
+    pd_lp_tab_loans: 'Loans',
 
     // Hero
     pd_hero_title: 'What your partnership with NUSE delivers',
@@ -985,6 +992,13 @@ const translations: Record<string, Record<string, string>> = {
     pd_nav_loans: 'Prêts',
     pd_nav_impact: 'Rapport d\'impact',
     pd_nav_tour: 'Visite guidée',
+    pd_nav_live_preview: 'Aperçu en direct',
+    pd_lp_intro: "Voici l'espace de travail de votre équipe, avec les clients de démonstration ci-dessus.",
+    pd_lp_frame_url: 'your-mfi.nuse.app',
+    pd_lp_readonly_badge: 'Aperçu en lecture seule',
+    pd_lp_tab_dashboard: 'Tableau de bord',
+    pd_lp_tab_clients: 'Clients',
+    pd_lp_tab_loans: 'Prêts',
 
     // Hero
     pd_hero_title: 'Ce que votre partenariat avec NUSE vous apporte',

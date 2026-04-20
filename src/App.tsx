@@ -43,6 +43,7 @@ import DemoClientDetail from '@/pages/partner-demo/DemoClientDetail';
 import DemoLoans from '@/pages/partner-demo/DemoLoans';
 import DemoImpactReport from '@/pages/partner-demo/DemoImpactReport';
 import DemoTour from '@/pages/partner-demo/DemoTour';
+import DemoLivePreview from '@/pages/partner-demo/DemoLivePreview';
 
 // Persisted React Query cache so the app loads with last-known data when offline.
 const queryClient = new QueryClient({
@@ -73,6 +74,7 @@ function PartnerDemoApp() {
             <Route path="loans" element={<DemoLoans />} />
             <Route path="impact" element={<DemoImpactReport />} />
             <Route path="tour" element={<DemoTour />} />
+            <Route path="live-preview" element={<DemoLivePreview />} />
           </Route>
           <Route path="*" element={<Navigate to="/partner-demo" replace />} />
         </Routes>
