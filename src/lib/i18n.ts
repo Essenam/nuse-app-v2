@@ -1528,6 +1528,9 @@ export function getLanguage(): 'en' | 'fr' | 'ewe' {
   return currentLang;
 }
 
-export function t(key: string): string {
-  return translations[currentLang]?.[key] || translations.en[key] || key;
+export function t(key: string, vars?: Record<string, string | number>): string {
+  const raw = translations[currentLang]?.[key] || translations.en[key] || key;
+  if (!vars) return raw;
+  return raw.replace(/\{(\w+)\}/g, (_, k) => (vars[k] !== undefined ? String(vars[k]) : `{${k}}`));
 }
+
