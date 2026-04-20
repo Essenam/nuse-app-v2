@@ -19,7 +19,9 @@ export default function PartnerDemoNdaGate({ children }: { children: ReactNode }
   const [params] = useSearchParams();
   const location = useLocation();
   const { language, changeLanguage } = useLanguage();
-  const partnerName = params.get('for')?.trim() || t('pd_default_partner');
+  // When no `?for=` is provided, accept any non-empty org name the visitor types.
+  const customPartner = params.get('for')?.trim();
+  const partnerName = customPartner || t('pd_default_partner');
   const [accepted, setAccepted] = useState<boolean>(() =>
     typeof window !== 'undefined' && sessionStorage.getItem(NDA_KEY) === 'true',
   );
@@ -43,8 +45,13 @@ export default function PartnerDemoNdaGate({ children }: { children: ReactNode }
 
   if (accepted) return <>{children}</>;
 
-  const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ');
-  const matches = typed.length > 1 && norm(typed) === norm(partnerName);
+  // Accent + case insensitive comparison so "FUCEC togo" matches "FUCEC-Togo" etc.
+  const norm = (s: string) =>
+    s.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ');
+  // If a `?for=` was supplied, require it to match. Otherwise any non-empty name unlocks the demo.
+  const matches = customPartner
+    ? typed.length > 1 && norm(typed) === norm(customPartner)
+    : typed.trim().length > 1;
 
   const handleAccept = () => {
     sessionStorage.setItem(NDA_KEY, 'true');
