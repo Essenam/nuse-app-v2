@@ -409,6 +409,147 @@ const translations: Record<string, Record<string, string>> = {
     def_other: 'Other',
     submit: 'Submit',
     defermentSent: 'Deferment request sent',
+    // ============================================================
+    // PARTNER DEMO (MFI-facing sales demo) — EN
+    // ============================================================
+    pd_nda_title: 'Confidential Partnership Preview',
+    pd_nda_subtitle: 'NUSE — for {name}',
+    pd_nda_intro: 'By proceeding, you agree that:',
+    pd_nda_p1: 'This preview is shared in confidence and contains proprietary product, design, and business information.',
+    pd_nda_p2: 'You will not reproduce, redistribute, screenshot, screen-record, or share access without written consent.',
+    pd_nda_p3: 'All data shown is illustrative — no real client data is exposed.',
+    pd_nda_p4: 'Your access can be revoked at any time and is logged for audit.',
+    pd_nda_typeName: 'Type your organization name',
+    pd_nda_accept: 'I agree — show me the preview',
+    pd_default_partner: 'MFI Partner',
+
+    pd_lang_toggle_aria: 'Switch demo language',
+    pd_demo_badge: 'Live demo',
+    pd_book_call: 'Book a partnership call',
+
+    // Layout / nav
+    pd_nav_dashboard: 'Dashboard',
+    pd_nav_clients: 'Clients',
+    pd_nav_loans: 'Loans',
+    pd_nav_impact: 'Impact Report',
+    pd_nav_tour: 'Guided tour',
+
+    // Hero
+    pd_hero_title: 'What your partnership with NUSE delivers',
+    pd_hero_sub: 'Three pillars: bookkeeping, education, and faster loan readiness — all in one place.',
+
+    // Pillars
+    pd_pillar_book: 'Bookkeeping',
+    pd_pillar_book_sub: 'Verified daily cash flow per client',
+    pd_pillar_edu: 'Education',
+    pd_pillar_edu_sub: 'Financial literacy built into the product',
+    pd_pillar_loan: 'Loan facilitator',
+    pd_pillar_loan_sub: 'Faster readiness, qualified pipeline',
+
+    // KPIs
+    pd_kpi_clients: 'Clients tracking',
+    pd_kpi_tx_logged: 'Transactions logged (30d)',
+    pd_kpi_avg_days: 'Avg. days of verified cash flow',
+    pd_kpi_lessons: 'Lessons completed (this month)',
+    pd_kpi_active_learners: 'Active learners',
+    pd_kpi_avg_score: 'Avg. NUSE Score',
+    pd_kpi_active_loans: 'Active loans',
+    pd_kpi_on_time: 'On-time repayment rate',
+
+    // Existing book reframe
+    pd_existing_book_title: 'Your existing book, on solid data',
+    pd_existing_book_body: 'Your {count} sponsored clients now have on average {days} days of verified cash flow — ready for a loan review without manual paperwork.',
+
+    // Loan timeline
+    pd_timeline_title: 'From paperwork to a verified score',
+    pd_timeline_old_label: 'Before NUSE',
+    pd_timeline_old_body: '1 to 3 months of manual bookkeeping before a new client is ready to borrow. Loan officer estimates from receipts and memory.',
+    pd_timeline_new_label: 'With NUSE',
+    pd_timeline_new_body: 'Day 1: client signs up and starts tracking. Day 90: verified NUSE Score and loan decision in minutes.',
+
+    // Ready borrowers card
+    pd_ready_title: 'New ready-to-borrow clients near you',
+    pd_ready_sub: 'NUSE introduces you to pre-qualified borrowers — you choose who to sponsor.',
+    pd_ready_score: 'Score',
+    pd_ready_neighborhood: 'Neighborhood',
+    pd_ready_business: 'Business',
+    pd_ready_days: '{n} days tracked',
+    pd_ready_invite: 'Invite to sponsor',
+    pd_ready_demo_only: 'Demo only — clicking would open a sponsorship request.',
+
+    // Client detail
+    pd_back_clients: 'Back to clients',
+    pd_cashflow_title: 'Cash-flow trend (90 days)',
+    pd_cashflow_income: 'Income',
+    pd_cashflow_expense: 'Expenses',
+    pd_learning_title: 'Learning progress',
+    pd_learning_lessons_done: 'Lessons completed',
+    pd_learning_streak: 'Current streak',
+    pd_learning_topics: 'Topics mastered',
+    pd_score_breakdown: 'Why this score',
+    pd_score_cashflow_consistency: 'Cash-flow consistency',
+    pd_score_savings_rate: 'Savings rate',
+    pd_score_learning: 'Learning engagement',
+    pd_score_history: 'Repayment history',
+    pd_prequalify: 'Pre-qualify for a loan',
+    pd_loan_history: 'Loan history',
+    pd_loan_history_empty: 'No prior loans tracked.',
+
+    // Impact Report
+    pd_impact_title: 'Impact Report',
+    pd_impact_sub: 'Share this with your funders and donors. Last 90 days.',
+    pd_impact_period: 'Period: last 90 days',
+    pd_impact_download: 'Download PDF report',
+    pd_impact_book_section: 'Bookkeeping impact',
+    pd_impact_revenue_lift: 'Avg. monthly revenue lift since joining',
+    pd_impact_positive_cashflow: 'Clients with positive cash flow',
+    pd_impact_women_led: 'Women-led businesses tracked',
+    pd_impact_edu_section: 'Financial literacy',
+    pd_impact_lessons_total: 'Total lessons completed',
+    pd_impact_quiz_avg: 'Average quiz score',
+    pd_impact_loan_section: 'Loan facilitation',
+    pd_impact_ready_count: 'Clients ready for a loan review',
+    pd_impact_avg_score: 'Average NUSE Score',
+    pd_impact_table_title: 'Per-client summary',
+    pd_impact_col_name: 'Client',
+    pd_impact_col_revenue: 'Monthly revenue',
+    pd_impact_col_lift: 'Lift',
+    pd_impact_col_lessons: 'Lessons',
+    pd_impact_col_score: 'NUSE Score',
+    pd_impact_col_loan: 'Loan status',
+    pd_impact_loan_active: 'Active',
+    pd_impact_loan_eligible: 'Eligible',
+    pd_impact_loan_building: 'Building',
+    pd_impact_footer: 'Generated by NUSE — illustrative data',
+
+    // Tour
+    pd_tour_step1_title: 'Welcome',
+    pd_tour_step1_body: 'This is your partner workspace. Three pillars, one tool.',
+    pd_tour_step2_title: 'Bookkeeping',
+    pd_tour_step2_body: 'Every client logs daily income and expenses. You see verified cash flow per client.',
+    pd_tour_step3_title: 'Education',
+    pd_tour_step3_body: 'Clients learn while they track. You measure literacy growth.',
+    pd_tour_step4_title: 'Loan readiness',
+    pd_tour_step4_body: '90 days of verified data replaces 1–3 months of manual bookkeeping.',
+    pd_tour_step5_title: 'New borrower pipeline',
+    pd_tour_step5_body: 'NUSE sends you pre-qualified clients ready to be sponsored.',
+    pd_tour_step6_title: 'Show your funders',
+    pd_tour_step6_body: 'One-click impact PDF you can hand to funders and donors.',
+    pd_tour_skip: 'Skip',
+    pd_tour_next: 'Next',
+    pd_tour_done: 'Book a partnership call',
+    pd_tour_start: 'Start tour',
+
+    // Misc
+    pd_neighborhood_lome: 'Lomé — Bè',
+    pd_neighborhood_agoe: 'Agoè',
+    pd_neighborhood_kara: 'Kara — Centre',
+    pd_neighborhood_sokode: 'Sokodé',
+    pd_business_commerce: 'Retail',
+    pd_business_food: 'Food vendor',
+    pd_business_tailoring: 'Tailoring',
+    pd_business_beauty: 'Beauty / Hair',
+    pd_business_mobile_money: 'Mobile money',
   },
   fr: {
     hello: 'Bonjour',
@@ -820,6 +961,147 @@ const translations: Record<string, Record<string, string>> = {
     def_other: 'Autre',
     submit: 'Envoyer',
     defermentSent: 'Demande de report envoyée',
+    // ============================================================
+    // PARTNER DEMO (MFI-facing sales demo) — FR
+    // ============================================================
+    pd_nda_title: 'Aperçu confidentiel — Partenariat',
+    pd_nda_subtitle: 'NUSE — pour {name}',
+    pd_nda_intro: 'En continuant, vous acceptez que :',
+    pd_nda_p1: 'Cet aperçu est partagé sous confidentialité et contient des informations propriétaires sur le produit, le design et le business.',
+    pd_nda_p2: 'Vous ne reproduirez, ne redistribuerez, ne ferez ni captures d\'écran ni enregistrements, ni ne partagerez l\'accès sans accord écrit.',
+    pd_nda_p3: 'Toutes les données sont illustratives — aucune donnée client réelle n\'est exposée.',
+    pd_nda_p4: 'Votre accès peut être révoqué à tout moment et est journalisé pour audit.',
+    pd_nda_typeName: 'Tapez le nom de votre organisation',
+    pd_nda_accept: 'J\'accepte — afficher l\'aperçu',
+    pd_default_partner: 'Partenaire MFI',
+
+    pd_lang_toggle_aria: 'Changer la langue de la démo',
+    pd_demo_badge: 'Démo en direct',
+    pd_book_call: 'Réserver un appel partenariat',
+
+    // Layout / nav
+    pd_nav_dashboard: 'Tableau de bord',
+    pd_nav_clients: 'Clients',
+    pd_nav_loans: 'Prêts',
+    pd_nav_impact: 'Rapport d\'impact',
+    pd_nav_tour: 'Visite guidée',
+
+    // Hero
+    pd_hero_title: 'Ce que votre partenariat avec NUSE vous apporte',
+    pd_hero_sub: 'Trois piliers : tenue de comptes, éducation, et accès accéléré aux prêts — dans un seul outil.',
+
+    // Pillars
+    pd_pillar_book: 'Tenue de comptes',
+    pd_pillar_book_sub: 'Cash-flow quotidien vérifié par client',
+    pd_pillar_edu: 'Éducation',
+    pd_pillar_edu_sub: 'Éducation financière intégrée au produit',
+    pd_pillar_loan: 'Facilitateur de prêt',
+    pd_pillar_loan_sub: 'Plus rapide, pipeline qualifié',
+
+    // KPIs
+    pd_kpi_clients: 'Clients qui suivent',
+    pd_kpi_tx_logged: 'Transactions saisies (30j)',
+    pd_kpi_avg_days: 'Jours moy. de cash-flow vérifié',
+    pd_kpi_lessons: 'Leçons complétées (ce mois)',
+    pd_kpi_active_learners: 'Apprenants actifs',
+    pd_kpi_avg_score: 'Score NUSE moyen',
+    pd_kpi_active_loans: 'Prêts actifs',
+    pd_kpi_on_time: 'Taux de remboursement à temps',
+
+    // Existing book reframe
+    pd_existing_book_title: 'Votre portefeuille existant, sur des données solides',
+    pd_existing_book_body: 'Vos {count} clients sponsorisés ont en moyenne {days} jours de cash-flow vérifié — prêts pour un examen de prêt, sans paperasse.',
+
+    // Loan timeline
+    pd_timeline_title: 'De la paperasse à un score vérifié',
+    pd_timeline_old_label: 'Avant NUSE',
+    pd_timeline_old_body: '1 à 3 mois de tenue de comptes manuelle avant qu\'un nouveau client soit prêt à emprunter. L\'agent estime à partir de reçus et de mémoire.',
+    pd_timeline_new_label: 'Avec NUSE',
+    pd_timeline_new_body: 'Jour 1 : le client s\'inscrit et commence à suivre. Jour 90 : Score NUSE vérifié et décision de prêt en quelques minutes.',
+
+    // Ready borrowers card
+    pd_ready_title: 'Nouveaux emprunteurs prêts près de chez vous',
+    pd_ready_sub: 'NUSE vous présente des emprunteurs déjà qualifiés — vous choisissez qui sponsoriser.',
+    pd_ready_score: 'Score',
+    pd_ready_neighborhood: 'Quartier',
+    pd_ready_business: 'Activité',
+    pd_ready_days: '{n} jours suivis',
+    pd_ready_invite: 'Inviter à sponsoriser',
+    pd_ready_demo_only: 'Démo uniquement — un clic ouvrirait une demande de sponsoring.',
+
+    // Client detail
+    pd_back_clients: 'Retour aux clients',
+    pd_cashflow_title: 'Évolution du cash-flow (90 jours)',
+    pd_cashflow_income: 'Revenus',
+    pd_cashflow_expense: 'Dépenses',
+    pd_learning_title: 'Progression d\'apprentissage',
+    pd_learning_lessons_done: 'Leçons complétées',
+    pd_learning_streak: 'Série actuelle',
+    pd_learning_topics: 'Sujets maîtrisés',
+    pd_score_breakdown: 'Pourquoi ce score',
+    pd_score_cashflow_consistency: 'Régularité du cash-flow',
+    pd_score_savings_rate: 'Taux d\'épargne',
+    pd_score_learning: 'Engagement éducatif',
+    pd_score_history: 'Historique de remboursement',
+    pd_prequalify: 'Pré-qualifier pour un prêt',
+    pd_loan_history: 'Historique de prêt',
+    pd_loan_history_empty: 'Aucun prêt antérieur enregistré.',
+
+    // Impact Report
+    pd_impact_title: 'Rapport d\'impact',
+    pd_impact_sub: 'À partager avec vos bailleurs et donateurs. 90 derniers jours.',
+    pd_impact_period: 'Période : 90 derniers jours',
+    pd_impact_download: 'Télécharger le rapport PDF',
+    pd_impact_book_section: 'Impact tenue de comptes',
+    pd_impact_revenue_lift: 'Hausse moy. mensuelle des revenus',
+    pd_impact_positive_cashflow: 'Clients avec cash-flow positif',
+    pd_impact_women_led: 'Activités dirigées par des femmes',
+    pd_impact_edu_section: 'Éducation financière',
+    pd_impact_lessons_total: 'Leçons complétées au total',
+    pd_impact_quiz_avg: 'Score moyen aux quiz',
+    pd_impact_loan_section: 'Facilitation de prêts',
+    pd_impact_ready_count: 'Clients prêts pour examen de prêt',
+    pd_impact_avg_score: 'Score NUSE moyen',
+    pd_impact_table_title: 'Récapitulatif par client',
+    pd_impact_col_name: 'Client',
+    pd_impact_col_revenue: 'Revenu mensuel',
+    pd_impact_col_lift: 'Hausse',
+    pd_impact_col_lessons: 'Leçons',
+    pd_impact_col_score: 'Score NUSE',
+    pd_impact_col_loan: 'Statut prêt',
+    pd_impact_loan_active: 'Actif',
+    pd_impact_loan_eligible: 'Éligible',
+    pd_impact_loan_building: 'En construction',
+    pd_impact_footer: 'Généré par NUSE — données illustratives',
+
+    // Tour
+    pd_tour_step1_title: 'Bienvenue',
+    pd_tour_step1_body: 'Voici votre espace partenaire. Trois piliers, un seul outil.',
+    pd_tour_step2_title: 'Tenue de comptes',
+    pd_tour_step2_body: 'Chaque client saisit ses revenus et dépenses chaque jour. Vous voyez le cash-flow vérifié par client.',
+    pd_tour_step3_title: 'Éducation',
+    pd_tour_step3_body: 'Les clients apprennent en suivant leur activité. Vous mesurez la progression.',
+    pd_tour_step4_title: 'Préparation au prêt',
+    pd_tour_step4_body: '90 jours de données vérifiées remplacent 1 à 3 mois de tenue de comptes manuelle.',
+    pd_tour_step5_title: 'Pipeline de nouveaux emprunteurs',
+    pd_tour_step5_body: 'NUSE vous envoie des clients pré-qualifiés prêts à être sponsorisés.',
+    pd_tour_step6_title: 'Montrez votre impact',
+    pd_tour_step6_body: 'Un PDF d\'impact en un clic, à remettre à vos bailleurs.',
+    pd_tour_skip: 'Passer',
+    pd_tour_next: 'Suivant',
+    pd_tour_done: 'Réserver un appel partenariat',
+    pd_tour_start: 'Démarrer la visite',
+
+    // Misc
+    pd_neighborhood_lome: 'Lomé — Bè',
+    pd_neighborhood_agoe: 'Agoè',
+    pd_neighborhood_kara: 'Kara — Centre',
+    pd_neighborhood_sokode: 'Sokodé',
+    pd_business_commerce: 'Commerce',
+    pd_business_food: 'Restauration',
+    pd_business_tailoring: 'Couture',
+    pd_business_beauty: 'Beauté / Coiffure',
+    pd_business_mobile_money: 'Mobile money',
   },
   ewe: {
     hello: 'Ŋdi',
@@ -1246,6 +1528,9 @@ export function getLanguage(): 'en' | 'fr' | 'ewe' {
   return currentLang;
 }
 
-export function t(key: string): string {
-  return translations[currentLang]?.[key] || translations.en[key] || key;
+export function t(key: string, vars?: Record<string, string | number>): string {
+  const raw = translations[currentLang]?.[key] || translations.en[key] || key;
+  if (!vars) return raw;
+  return raw.replace(/\{(\w+)\}/g, (_, k) => (vars[k] !== undefined ? String(vars[k]) : `{${k}}`));
 }
+

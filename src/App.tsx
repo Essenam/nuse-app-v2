@@ -35,6 +35,14 @@ import PartnerReports from '@/pages/partner/PartnerReports';
 import PartnerAlerts from '@/pages/partner/PartnerAlerts';
 import PartnerSettings from '@/pages/partner/PartnerSettings';
 import PartnerHelp from '@/pages/partner/PartnerHelp';
+import PartnerDemoLayout from '@/components/partner/PartnerDemoLayout';
+import PartnerDemoNdaGate from '@/components/partner/PartnerDemoNdaGate';
+import PartnerDemoDashboard from '@/pages/partner-demo/DemoDashboard';
+import DemoClients from '@/pages/partner-demo/DemoClients';
+import DemoClientDetail from '@/pages/partner-demo/DemoClientDetail';
+import DemoLoans from '@/pages/partner-demo/DemoLoans';
+import DemoImpactReport from '@/pages/partner-demo/DemoImpactReport';
+import DemoTour from '@/pages/partner-demo/DemoTour';
 
 // Persisted React Query cache so the app loads with last-known data when offline.
 const queryClient = new QueryClient({
@@ -53,9 +61,35 @@ const persister = createSyncStoragePersister({
   throttleTime: 1000,
 });
 
+function PartnerDemoApp() {
+  return (
+    <BrowserRouter>
+      <PartnerDemoNdaGate>
+        <Routes>
+          <Route path="/partner-demo" element={<PartnerDemoLayout />}>
+            <Route index element={<PartnerDemoDashboard />} />
+            <Route path="clients" element={<DemoClients />} />
+            <Route path="clients/:id" element={<DemoClientDetail />} />
+            <Route path="loans" element={<DemoLoans />} />
+            <Route path="impact" element={<DemoImpactReport />} />
+            <Route path="tour" element={<DemoTour />} />
+          </Route>
+          <Route path="*" element={<Navigate to="/partner-demo" replace />} />
+        </Routes>
+      </PartnerDemoNdaGate>
+    </BrowserRouter>
+  );
+}
+
 function AppRoutes() {
   const { user, profile, isAdmin, isMfiStaff, loading } = useAuth();
   const currentPath = typeof window !== 'undefined' ? window.location.pathname : '/';
+
+  // Public partner sales demo — no auth, no Supabase, no gate beyond a simple NDA.
+  if (currentPath.startsWith('/partner-demo')) {
+    return <PartnerDemoApp />;
+  }
+
 
   if (loading) {
     return (
