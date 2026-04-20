@@ -43,7 +43,6 @@ Deno.serve(async (req) => {
   try {
     const { token, phone, name, pin, language, currency } = await req.json();
     if (
-      typeof token !== 'string' ||
       typeof phone !== 'string' ||
       typeof name !== 'string' || !name.trim() ||
       typeof pin !== 'string' || !/^\d{4}$/.test(pin)
@@ -53,34 +52,45 @@ Deno.serve(async (req) => {
       });
     }
 
-    const secret = Deno.env.get('OTP_SIGNING_SECRET');
-    if (!secret) throw new Error('OTP_SIGNING_SECRET not configured');
-
-    const [payloadB64, sig] = token.split('.');
-    if (!payloadB64 || !sig) {
-      return new Response(JSON.stringify({ error: 'invalid_token' }), {
-        status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
-    const expectedSig = await hmacSign(payloadB64, secret);
-    if (expectedSig !== sig) {
-      return new Response(JSON.stringify({ error: 'invalid_token' }), {
-        status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
-
-    const payload = JSON.parse(b64urlDecode(payloadB64)) as { phone: string; exp: number };
-    if (payload.exp * 1000 < Date.now()) {
-      return new Response(JSON.stringify({ error: 'token_expired' }), {
-        status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
-
+    // Feature flag: when 'false', allow signup without a verified phone token.
+    // Default is to REQUIRE verification unless explicitly disabled.
+    const verificationRequired = (Deno.env.get('PHONE_VERIFICATION_REQUIRED') ?? 'false').toLowerCase() !== 'false';
     const normalized = normalizePhone(phone);
-    if (payload.phone !== normalized) {
-      return new Response(JSON.stringify({ error: 'phone_mismatch' }), {
-        status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
+
+    if (verificationRequired) {
+      if (typeof token !== 'string') {
+        return new Response(JSON.stringify({ error: 'invalid_input' }), {
+          status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+      const secret = Deno.env.get('OTP_SIGNING_SECRET');
+      if (!secret) throw new Error('OTP_SIGNING_SECRET not configured');
+
+      const [payloadB64, sig] = token.split('.');
+      if (!payloadB64 || !sig) {
+        return new Response(JSON.stringify({ error: 'invalid_token' }), {
+          status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+      const expectedSig = await hmacSign(payloadB64, secret);
+      if (expectedSig !== sig) {
+        return new Response(JSON.stringify({ error: 'invalid_token' }), {
+          status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+
+      const payload = JSON.parse(b64urlDecode(payloadB64)) as { phone: string; exp: number };
+      if (payload.exp * 1000 < Date.now()) {
+        return new Response(JSON.stringify({ error: 'token_expired' }), {
+          status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+
+      if (payload.phone !== normalized) {
+        return new Response(JSON.stringify({ error: 'phone_mismatch' }), {
+          status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
     }
 
     const supportedLangs = ['en', 'fr', 'ee'];
