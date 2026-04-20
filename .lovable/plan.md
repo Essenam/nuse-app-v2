@@ -1,40 +1,33 @@
 
 
-## Linking clients to MFIs — revised model
+## Demo refinements — bilingual (EN/FR), no hardcoding
 
-User's rule: **a client is only linked to an MFI when the MFI is paying for them.** Until then, no link. Self-service link from the client side is removed.
+Updating the previously approved demo plan: instead of hardcoding French strings, the partner demo will be **fully bilingual** with a language toggle, using the existing i18n infrastructure.
 
-### Three entry points for linking (all create a real link only when paid)
+### Language handling
 
-1. **Admin links a client to an MFI** (super admin, from admin panel)
-   - Used when admin has proof the MFI is sponsoring this client.
-2. **MFI staff adds a client they're paying for** (from partner dashboard)
-   - Owner/officer enters the client's phone → if a profile exists, link it; if not, create a placeholder invite that auto-links on signup.
-3. **Client self-declares an existing loan** (no link)
-   - On the You page, a borrower can record "I have a loan with X" + amount/term/lender name as **informational only**. This stores a `self_declared_lender` text + loan details on their profile / a new `self_declared_loans` table. **It does NOT set `mfi_id`.** A note in the UI: "This will become an official link once your MFI confirms sponsorship."
+- Reuse the existing `LanguageProvider` / `useLanguage` (`src/lib/LanguageContext.tsx`) and `src/lib/i18n.ts` translation system.
+- Add a new namespace `partnerDemo` in `src/lib/i18n.ts` with all demo strings keyed in both `en` and `fr` (drop `ewe` for the demo — MFI sales is EN/FR only).
+- Top-right of the demo banner: a small **EN / FR** toggle pill. Default = FR (since the primary audience is Togo MFIs), but EN is one click away for international funders.
+- All copy in demo screens (KPIs, tour steps, NDA, PDF report, "ready borrowers" card, timeline graphic) reads from `t('partnerDemo.xxx')` — zero hardcoded strings.
+- Numbers stay in CFA regardless of language.
 
-### Remove from previous plan
-- **Remove Path 2** (client picks their MFI from a dropdown). Replaced by self-declaration that doesn't link.
-- Onboarding step 3 ("Are you with a microfinance partner?"): change to **"Do you currently have a loan?"** — collects info, doesn't link.
+### Everything else stays as previously approved
 
-### Database changes
-- New table `self_declared_loans` (user_id, lender_name, amount, term_months, monthly_payment, started_on, notes, created_at). RLS: users CRUD own rows; MFI staff read for managed clients; admins read all.
-- No change to `profiles.mfi_id` semantics — it stays as the "officially sponsored by" link.
-- Optional: `client_link_requests` table later if MFI staff want to request linking with admin approval. **Skip for now.**
+- NDA gate (bilingual copy now), `?for=` query param for personalization.
+- Real PDF export via `jspdf` + `jspdf-autotable`, generated in the currently selected language.
+- Reframed loan pillar: "Before NUSE: 1–3 months of manual bookkeeping" timeline + "Ready borrowers near you" pipeline card.
+- Drop the misleading "23 of your clients are loan-eligible" copy.
+- Lovable badge: hidden via the publish settings toggle (one-click, no code change).
 
-### Files to change
-- `src/lib/mfiApi.ts`: add `listOrgClients`, `unlinkClient`, `linkClientByPhone(orgId, phone)` (used by partner + admin), `listSelfDeclaredLoans`, `addSelfDeclaredLoan`.
-- `src/components/admin/MfiOrgDetailSheet.tsx`: add **Clients** section — list linked clients, "Add by phone" button, per-row Unlink.
-- `src/pages/partner/PartnerClients.tsx`: add **"Add client"** button → phone input → calls `linkClientByPhone` (RPC, security-definer, scoped to caller's org).
-- `src/pages/Onboarding.tsx`: replace MFI-picker step with "Do you have an existing loan?" form that writes to `self_declared_loans`.
-- `src/pages/You.tsx`: add **"My loans"** card showing self-declared loans + "Add a loan" button. No MFI picker.
-- New RPC `link_client_to_org(_phone, _org_id)`: security-definer, checks caller is owner/officer of `_org_id` (or admin), looks up profile by phone, sets `mfi_id` only if currently null. Returns status: `linked` | `already_linked_other` | `no_profile_found`.
+### Files (delta)
 
-### Borrower UX copy
-- On the loan declaration form: "Already have a loan? Tell us about it so we can track repayments alongside your business. If your microfinance partner sponsors you on NUSE, they'll appear here automatically."
+- **Edit**: `src/lib/i18n.ts` — add `partnerDemo` namespace with EN + FR keys for every string used in the demo.
+- **New (within still-to-be-built demo)**: `src/components/partner/PartnerDemoLanguageToggle.tsx` — small EN/FR pill wired to `useLanguage`.
+- All `src/pages/partner-demo/*.tsx`, `DemoTour.tsx`, `PartnerDemoNdaGate.tsx`, and `partnerDemoPdf.ts` → consume `t()` instead of hardcoded strings.
+- `partnerDemoData.ts` — keep names/business types neutral (real-sounding names work in both languages); any labels (e.g. business type "Commerce") moved to translation keys.
 
-### Out of scope (deferred)
-- MFI-issued invites for unregistered phones.
-- Admin approval workflow for partner-initiated link requests.
-- Billing/payment proof tracking — for now the link is a trust-based admin/owner action.
+### Out of scope
+- No `ewe` translation for demo screens.
+- No persistent language preference for the demo (uses the app's existing `LanguageContext`, which already persists).
 
