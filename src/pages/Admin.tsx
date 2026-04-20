@@ -73,6 +73,7 @@ export default function Admin() {
         <TabsContent value="loans"><LoansTab toast={toast} /></TabsContent>
         <TabsContent value="phone"><PhoneCodesTab toast={toast} /></TabsContent>
         <TabsContent value="demo"><DemoCodesTab toast={toast} /></TabsContent>
+        <TabsContent value="partner-links"><PartnerDemoLinksTab toast={toast} /></TabsContent>
         {isSuperAdmin && <TabsContent value="mfis"><MfiOrgsTab toast={toast} /></TabsContent>}
         <TabsContent value="settings"><SettingsTab toast={toast} /></TabsContent>
       </Tabs>
