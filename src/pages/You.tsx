@@ -20,10 +20,20 @@ import { getHelpImproveEwe, setHelpImproveEwe } from '@/lib/voiceSettings';
 export default function You() {
   const { language, changeLanguage } = useLanguage();
   const { user, profile, refreshProfile } = useAuth();
+  const { toast } = useToast();
+  const qc = useQueryClient();
   const [name, setName] = useState(profile?.name || '');
   const [lang, setLang] = useState<'en' | 'fr' | 'ewe'>(language);
   const [saved, setSaved] = useState(false);
   const [helpEwe, setHelpEwe] = useState(() => getHelpImproveEwe(user?.id));
+
+  // Self-declared loan form state
+  const [showAddLoan, setShowAddLoan] = useState(false);
+  const [lenderName, setLenderName] = useState('');
+  const [loanAmount, setLoanAmount] = useState('');
+  const [loanTerm, setLoanTerm] = useState('');
+  const [loanMonthly, setLoanMonthly] = useState('');
+  const [loanBusy, setLoanBusy] = useState(false);
 
   const { data: transactions = [] } = useQuery({
     queryKey: ['transactions', user?.id],
@@ -33,6 +43,11 @@ export default function You() {
   const { data: lessonProgress = [] } = useQuery({
     queryKey: ['lessonProgress', user?.id],
     queryFn: () => getLessonProgress(user!.id),
+    enabled: !!user,
+  });
+  const { data: selfLoans = [] } = useQuery({
+    queryKey: ['self-loans', user?.id],
+    queryFn: () => listSelfDeclaredLoans(user!.id),
     enabled: !!user,
   });
 
