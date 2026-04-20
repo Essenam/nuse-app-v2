@@ -2,25 +2,38 @@ import { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { LogOut, Download, User, Globe, Mic } from 'lucide-react';
+import { LogOut, Download, User, Globe, Mic, Wallet, Plus, Trash2 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { updateProfile, getTransactions, getLessonProgress } from '@/lib/api';
+import { listSelfDeclaredLoans, addSelfDeclaredLoan, deleteSelfDeclaredLoan } from '@/lib/mfiApi';
 import { supabase } from '@/integrations/supabase/client';
 import { t } from '@/lib/i18n';
 import { useLanguage } from '@/lib/LanguageContext';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useToast } from '@/hooks/use-toast';
 import { AchievementsCard } from '@/components/AchievementsCard';
 import { getHelpImproveEwe, setHelpImproveEwe } from '@/lib/voiceSettings';
 
 export default function You() {
   const { language, changeLanguage } = useLanguage();
   const { user, profile, refreshProfile } = useAuth();
+  const { toast } = useToast();
+  const qc = useQueryClient();
   const [name, setName] = useState(profile?.name || '');
   const [lang, setLang] = useState<'en' | 'fr' | 'ewe'>(language);
   const [saved, setSaved] = useState(false);
   const [helpEwe, setHelpEwe] = useState(() => getHelpImproveEwe(user?.id));
+
+  // Self-declared loan form state
+  const [showAddLoan, setShowAddLoan] = useState(false);
+  const [lenderName, setLenderName] = useState('');
+  const [loanAmount, setLoanAmount] = useState('');
+  const [loanTerm, setLoanTerm] = useState('');
+  const [loanMonthly, setLoanMonthly] = useState('');
+  const [loanBusy, setLoanBusy] = useState(false);
 
   const { data: transactions = [] } = useQuery({
     queryKey: ['transactions', user?.id],
@@ -30,6 +43,11 @@ export default function You() {
   const { data: lessonProgress = [] } = useQuery({
     queryKey: ['lessonProgress', user?.id],
     queryFn: () => getLessonProgress(user!.id),
+    enabled: !!user,
+  });
+  const { data: selfLoans = [] } = useQuery({
+    queryKey: ['self-loans', user?.id],
+    queryFn: () => listSelfDeclaredLoans(user!.id),
     enabled: !!user,
   });
 
@@ -61,11 +79,113 @@ export default function You() {
     await supabase.auth.signOut();
   };
 
+  const handleAddLoan = async () => {
+    if (!user) return;
+    if (!lenderName.trim() || !(Number(loanAmount) > 0)) {
+      toast({ title: 'Lender name and amount are required', variant: 'destructive' });
+      return;
+    }
+    setLoanBusy(true);
+    try {
+      await addSelfDeclaredLoan({
+        user_id: user.id,
+        lender_name: lenderName.trim().slice(0, 120),
+        amount: Number(loanAmount),
+        term_months: loanTerm ? Number(loanTerm) : null,
+        monthly_payment: loanMonthly ? Number(loanMonthly) : null,
+        started_on: null,
+        notes: null,
+      });
+      toast({ title: 'Loan added' });
+      setLenderName(''); setLoanAmount(''); setLoanTerm(''); setLoanMonthly('');
+      setShowAddLoan(false);
+      qc.invalidateQueries({ queryKey: ['self-loans', user.id] });
+    } catch (e: any) {
+      toast({ title: e?.message ?? 'Failed', variant: 'destructive' });
+    } finally {
+      setLoanBusy(false);
+    }
+  };
+
+  const handleDeleteLoan = async (id: string) => {
+    try {
+      await deleteSelfDeclaredLoan(id);
+      qc.invalidateQueries({ queryKey: ['self-loans', user?.id] });
+    } catch (e: any) {
+      toast({ title: e?.message ?? 'Failed', variant: 'destructive' });
+    }
+  };
+
   return (
     <div className="pb-20 px-4 pt-4 max-w-lg mx-auto">
       <h1 className="text-xl font-bold mb-4">{t('settings')}</h1>
 
       <AchievementsCard transactions={transactions} lessonProgress={lessonProgress} />
+
+      <Card className="mb-4">
+        <CardContent className="pt-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-semibold flex items-center gap-2">
+              <Wallet className="w-4 h-4 text-primary" /> My loans
+            </h3>
+            <Button size="sm" variant="outline" onClick={() => setShowAddLoan((v) => !v)} className="h-8 gap-1">
+              <Plus className="w-3.5 h-3.5" /> Add
+            </Button>
+          </div>
+
+          {selfLoans.length === 0 && !showAddLoan && (
+            <p className="text-xs text-muted-foreground">
+              Already have a loan? Tell us about it so we can track repayments alongside your business.
+              If your microfinance partner sponsors you on NUSE, they'll appear here automatically.
+            </p>
+          )}
+
+          {selfLoans.map((loan) => (
+            <div key={loan.id} className="border rounded-lg p-3 flex items-start justify-between gap-2">
+              <div className="min-w-0 flex-1">
+                <p className="font-medium text-sm">{loan.lender_name}</p>
+                <p className="text-xs text-muted-foreground">
+                  {Math.round(loan.amount).toLocaleString()} CFA
+                  {loan.term_months ? ` · ${loan.term_months} mo` : ''}
+                  {loan.monthly_payment ? ` · ${Math.round(loan.monthly_payment).toLocaleString()}/mo` : ''}
+                </p>
+              </div>
+              <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={() => handleDeleteLoan(loan.id)}>
+                <Trash2 className="w-3.5 h-3.5" />
+              </Button>
+            </div>
+          ))}
+
+          {showAddLoan && (
+            <div className="border rounded-lg p-3 bg-muted/20 space-y-2">
+              <div>
+                <Label className="text-xs">Lender name *</Label>
+                <Input value={lenderName} onChange={(e) => setLenderName(e.target.value)} placeholder="e.g. FUCEC" />
+              </div>
+              <div>
+                <Label className="text-xs">Amount (CFA) *</Label>
+                <Input type="number" inputMode="numeric" value={loanAmount} onChange={(e) => setLoanAmount(e.target.value)} placeholder="100000" />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <Label className="text-xs">Term (months)</Label>
+                  <Input type="number" inputMode="numeric" value={loanTerm} onChange={(e) => setLoanTerm(e.target.value)} placeholder="12" />
+                </div>
+                <div>
+                  <Label className="text-xs">Monthly</Label>
+                  <Input type="number" inputMode="numeric" value={loanMonthly} onChange={(e) => setLoanMonthly(e.target.value)} placeholder="10000" />
+                </div>
+              </div>
+              <div className="flex gap-2">
+                <Button size="sm" onClick={handleAddLoan} disabled={loanBusy} className="flex-1">
+                  {loanBusy ? '…' : 'Save loan'}
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => setShowAddLoan(false)}>Cancel</Button>
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       <Card className="mb-4">
         <CardContent className="pt-4 space-y-4">

@@ -170,6 +170,51 @@ export async function listOrgStaff(org_id: string): Promise<OrgStaffMember[]> {
   return (data as any).staff as OrgStaffMember[];
 }
 
+export type LinkResult = 'linked' | 'already_linked_other' | 'already_linked_same' | 'no_profile_found';
+
+export async function linkClientByPhone(orgId: string, phone: string): Promise<LinkResult> {
+  const { data, error } = await supabase.rpc('link_client_to_org' as any, { _phone: phone, _org_id: orgId });
+  if (error) throw new Error(error.message);
+  return (data as LinkResult) ?? 'no_profile_found';
+}
+
+export async function unlinkClient(clientId: string): Promise<void> {
+  const { error } = await supabase.rpc('unlink_client_from_org' as any, { _client_id: clientId });
+  if (error) throw new Error(error.message);
+}
+
+export type SelfDeclaredLoan = {
+  id: string;
+  user_id: string;
+  lender_name: string;
+  amount: number;
+  term_months: number | null;
+  monthly_payment: number | null;
+  started_on: string | null;
+  notes: string | null;
+  created_at: string;
+};
+
+export async function listSelfDeclaredLoans(userId: string): Promise<SelfDeclaredLoan[]> {
+  const { data, error } = await supabase
+    .from('self_declared_loans' as any)
+    .select('*')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+  return (data as any) ?? [];
+}
+
+export async function addSelfDeclaredLoan(input: Omit<SelfDeclaredLoan, 'id' | 'created_at'>): Promise<void> {
+  const { error } = await supabase.from('self_declared_loans' as any).insert(input as any);
+  if (error) throw error;
+}
+
+export async function deleteSelfDeclaredLoan(id: string): Promise<void> {
+  const { error } = await supabase.from('self_declared_loans' as any).delete().eq('id', id);
+  if (error) throw error;
+}
+
 export type StaffAction =
   | { action: 'update_name'; user_id: string; name: string }
   | { action: 'update_email'; user_id: string; email: string }
