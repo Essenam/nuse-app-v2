@@ -796,6 +796,45 @@ export type Database = {
           },
         ]
       }
+      self_declared_loans: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          lender_name: string
+          monthly_payment: number | null
+          notes: string | null
+          started_on: string | null
+          term_months: number | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          amount?: number
+          created_at?: string
+          id?: string
+          lender_name: string
+          monthly_payment?: number | null
+          notes?: string | null
+          started_on?: string | null
+          term_months?: number | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          lender_name?: string
+          monthly_payment?: number | null
+          notes?: string | null
+          started_on?: string | null
+          term_months?: number | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       suppressed_emails: {
         Row: {
           created_at: string
@@ -965,6 +1004,10 @@ export type Database = {
         Returns: boolean
       }
       is_super_admin: { Args: { _user_id: string }; Returns: boolean }
+      link_client_to_org: {
+        Args: { _org_id: string; _phone: string }
+        Returns: string
+      }
       move_to_dlq: {
         Args: {
           dlq_name: string
@@ -981,6 +1024,10 @@ export type Database = {
           msg_id: number
           read_ct: number
         }[]
+      }
+      unlink_client_from_org: {
+        Args: { _client_id: string }
+        Returns: undefined
       }
       withdraw_loan_application: {
         Args: { _application_id: string }
