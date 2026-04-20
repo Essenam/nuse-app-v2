@@ -1,12 +1,13 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { businessTypes, workLocations, CategoryItem } from '@/lib/categories';
 import { updateProfile } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
+import { addSelfDeclaredLoan } from '@/lib/mfiApi';
 import { t } from '@/lib/i18n';
 import { useLanguage } from '@/lib/LanguageContext';
-import { supabase } from '@/integrations/supabase/client';
 
 function IconGrid({
   items,
@@ -51,16 +52,14 @@ export default function Onboarding() {
   const [selectedLocation, setSelectedLocation] = useState<string>('');
   const [otherTypeText, setOtherTypeText] = useState('');
   const [otherLocationText, setOtherLocationText] = useState('');
-  const [orgs, setOrgs] = useState<{ id: string; name: string }[]>([]);
-  const [selectedOrgId, setSelectedOrgId] = useState<string | null>(null);
 
-  useEffect(() => {
-    supabase
-      .from('organizations' as any)
-      .select('id, name')
-      .eq('status', 'active')
-      .then(({ data }) => setOrgs((data as any) ?? []));
-  }, []);
+  // Loan declaration state
+  const [hasLoan, setHasLoan] = useState<null | boolean>(null);
+  const [lenderName, setLenderName] = useState('');
+  const [loanAmount, setLoanAmount] = useState('');
+  const [loanTerm, setLoanTerm] = useState('');
+  const [monthlyPayment, setMonthlyPayment] = useState('');
+  const [busy, setBusy] = useState(false);
 
   const showOtherType = selectedTypes.includes('other');
   const showOtherLocation = selectedLocation === 'other_place';
@@ -74,26 +73,45 @@ export default function Onboarding() {
     selectedTypes.length > 0 && (!showOtherType || otherTypeText.trim().length > 0);
   const canContinueStep1 =
     !!selectedLocation && (!showOtherLocation || otherLocationText.trim().length > 0);
+  const canFinishLoanStep =
+    hasLoan === false || (hasLoan === true && lenderName.trim().length > 0 && Number(loanAmount) > 0);
 
   const handleFinish = async () => {
     if (!user) return;
-    const types = selectedTypes.map((id) =>
-      id === 'other' && otherTypeText.trim() ? `other:${otherTypeText.trim().slice(0, 80)}` : id
-    );
-    const location =
-      selectedLocation === 'other_place' && otherLocationText.trim()
-        ? `other_place:${otherLocationText.trim().slice(0, 80)}`
-        : selectedLocation;
-    await updateProfile(user.id, {
-      business_types: types,
-      work_location: location,
-      onboarding_complete: true,
-      ...(selectedOrgId ? { mfi_id: selectedOrgId } : {}),
-    } as any);
-    await refreshProfile();
+    setBusy(true);
+    try {
+      const types = selectedTypes.map((id) =>
+        id === 'other' && otherTypeText.trim() ? `other:${otherTypeText.trim().slice(0, 80)}` : id
+      );
+      const location =
+        selectedLocation === 'other_place' && otherLocationText.trim()
+          ? `other_place:${otherLocationText.trim().slice(0, 80)}`
+          : selectedLocation;
+      await updateProfile(user.id, {
+        business_types: types,
+        work_location: location,
+        onboarding_complete: true,
+      } as any);
+
+      if (hasLoan && lenderName.trim() && Number(loanAmount) > 0) {
+        await addSelfDeclaredLoan({
+          user_id: user.id,
+          lender_name: lenderName.trim().slice(0, 120),
+          amount: Number(loanAmount),
+          term_months: loanTerm ? Number(loanTerm) : null,
+          monthly_payment: monthlyPayment ? Number(monthlyPayment) : null,
+          started_on: null,
+          notes: null,
+        });
+      }
+
+      await refreshProfile();
+    } finally {
+      setBusy(false);
+    }
   };
 
-  const totalSteps = orgs.length > 0 ? 3 : 2;
+  const totalSteps = 3;
 
   return (
     <div className="min-h-screen bg-background flex flex-col px-6 py-8">
@@ -143,44 +161,67 @@ export default function Onboarding() {
             </div>
             <div className="flex gap-3 mt-6">
               <Button variant="outline" onClick={() => setStep(0)} className="flex-1 h-12 text-base">{t('back')}</Button>
-              {orgs.length > 0 ? (
-                <Button onClick={() => setStep(2)} className="flex-1 h-12 text-base font-semibold" disabled={!canContinueStep1}>{t('next')}</Button>
-              ) : (
-                <Button onClick={handleFinish} className="flex-1 h-12 text-base font-semibold" disabled={!canContinueStep1}>{t('finish')}</Button>
-              )}
+              <Button onClick={() => setStep(2)} className="flex-1 h-12 text-base font-semibold" disabled={!canContinueStep1}>{t('next')}</Button>
             </div>
           </div>
         )}
 
         {step === 2 && (
           <div className="flex-1 flex flex-col">
-            <h1 className="text-2xl font-bold text-foreground mb-1">Are you with a microfinance partner?</h1>
-            <p className="text-muted-foreground mb-6">Optional — link your account so they can support your loans.</p>
-            <div className="flex-1 overflow-y-auto space-y-2">
+            <h1 className="text-2xl font-bold text-foreground mb-1">Do you currently have a loan?</h1>
+            <p className="text-muted-foreground mb-4 text-sm">
+              Tell us about it so we can track repayments alongside your business. If your microfinance partner sponsors you on NUSE, they'll appear here automatically.
+            </p>
+
+            <div className="grid grid-cols-2 gap-3 mb-4">
               <button
-                onClick={() => setSelectedOrgId(null)}
-                className={`w-full text-left p-4 rounded-xl border-2 transition-all ${
-                  selectedOrgId === null ? 'border-primary bg-primary/10' : 'border-border bg-card'
+                onClick={() => setHasLoan(false)}
+                className={`p-4 rounded-xl border-2 transition-all text-center ${
+                  hasLoan === false ? 'border-primary bg-primary/10' : 'border-border bg-card'
                 }`}
               >
-                <p className="font-medium">No partner</p>
-                <p className="text-xs text-muted-foreground">I'm not currently with an MFI</p>
+                <p className="font-medium">No</p>
+                <p className="text-xs text-muted-foreground">No loans right now</p>
               </button>
-              {orgs.map((o) => (
-                <button
-                  key={o.id}
-                  onClick={() => setSelectedOrgId(o.id)}
-                  className={`w-full text-left p-4 rounded-xl border-2 transition-all ${
-                    selectedOrgId === o.id ? 'border-primary bg-primary/10' : 'border-border bg-card'
-                  }`}
-                >
-                  <p className="font-medium">{o.name}</p>
-                </button>
-              ))}
+              <button
+                onClick={() => setHasLoan(true)}
+                className={`p-4 rounded-xl border-2 transition-all text-center ${
+                  hasLoan === true ? 'border-primary bg-primary/10' : 'border-border bg-card'
+                }`}
+              >
+                <p className="font-medium">Yes</p>
+                <p className="text-xs text-muted-foreground">I have an active loan</p>
+              </button>
             </div>
+
+            {hasLoan === true && (
+              <div className="space-y-3 flex-1 overflow-y-auto">
+                <div>
+                  <Label className="text-sm">Lender name *</Label>
+                  <Input value={lenderName} onChange={(e) => setLenderName(e.target.value)} placeholder="e.g. FUCEC, MFI Test1…" />
+                </div>
+                <div>
+                  <Label className="text-sm">Loan amount (CFA) *</Label>
+                  <Input type="number" inputMode="numeric" value={loanAmount} onChange={(e) => setLoanAmount(e.target.value)} placeholder="100000" />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <Label className="text-sm">Term (months)</Label>
+                    <Input type="number" inputMode="numeric" value={loanTerm} onChange={(e) => setLoanTerm(e.target.value)} placeholder="12" />
+                  </div>
+                  <div>
+                    <Label className="text-sm">Monthly payment</Label>
+                    <Input type="number" inputMode="numeric" value={monthlyPayment} onChange={(e) => setMonthlyPayment(e.target.value)} placeholder="10000" />
+                  </div>
+                </div>
+              </div>
+            )}
+
             <div className="flex gap-3 mt-6">
               <Button variant="outline" onClick={() => setStep(1)} className="flex-1 h-12 text-base">{t('back')}</Button>
-              <Button onClick={handleFinish} className="flex-1 h-12 text-base font-semibold">{t('finish')}</Button>
+              <Button onClick={handleFinish} className="flex-1 h-12 text-base font-semibold" disabled={!canFinishLoanStep || busy}>
+                {busy ? '…' : t('finish')}
+              </Button>
             </div>
           </div>
         )}
