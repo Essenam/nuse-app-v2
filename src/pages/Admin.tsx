@@ -22,6 +22,7 @@ import LoansTab from '@/components/admin/LoansTab';
 import DemoCodesTab from '@/components/admin/DemoCodesTab';
 import MfiOrgsTab from '@/components/admin/MfiOrgsTab';
 import PhoneCodesTab from '@/components/admin/PhoneCodesTab';
+import PartnerDemoLinksTab from '@/components/admin/PartnerDemoLinksTab';
 
 export default function Admin() {
   useLanguage();
