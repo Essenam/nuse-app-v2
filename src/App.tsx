@@ -35,6 +35,14 @@ import PartnerReports from '@/pages/partner/PartnerReports';
 import PartnerAlerts from '@/pages/partner/PartnerAlerts';
 import PartnerSettings from '@/pages/partner/PartnerSettings';
 import PartnerHelp from '@/pages/partner/PartnerHelp';
+import PartnerDemoLayout from '@/components/partner/PartnerDemoLayout';
+import PartnerDemoNdaGate from '@/components/partner/PartnerDemoNdaGate';
+import PartnerDemoDashboard from '@/pages/partner-demo/DemoDashboard';
+import DemoClients from '@/pages/partner-demo/DemoClients';
+import DemoClientDetail from '@/pages/partner-demo/DemoClientDetail';
+import DemoLoans from '@/pages/partner-demo/DemoLoans';
+import DemoImpactReport from '@/pages/partner-demo/DemoImpactReport';
+import DemoTour from '@/pages/partner-demo/DemoTour';
 
 // Persisted React Query cache so the app loads with last-known data when offline.
 const queryClient = new QueryClient({
