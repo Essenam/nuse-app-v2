@@ -12,6 +12,7 @@ import Brand from '@/components/Brand';
 import { PhoneInput } from '@/components/PhoneInput';
 import { defaultLanguageForCountry } from '@/lib/defaultLanguageForCountry';
 import { defaultCurrencyForCountry } from '@/lib/defaultCurrencyForCountry';
+import { PHONE_VERIFICATION_REQUIRED } from '@/lib/featureFlags';
 import type { Country } from 'react-phone-number-input';
 
 // Login uses derived email from phone for Supabase auth (mirrors what signup-verified-user does on the server).
@@ -88,18 +89,21 @@ export default function Login() {
     }
   };
 
-  // ───────── Signup step 1: phone → request code ─────────
+  // ───────── Signup step 1: phone → request code (or skip if verification disabled) ─────────
   const handleRequestCode = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     if (!signupPhone || signupPhone.length < 7) { setError(t('invalidPhone')); return; }
+    if (!PHONE_VERIFICATION_REQUIRED) {
+      setStep('profile');
+      return;
+    }
     setLoading(true);
     try {
       const { data, error: fnErr } = await supabase.functions.invoke('request-phone-code', {
         body: { phone: signupPhone },
       });
       if (fnErr) {
-        // Edge function returns structured errors as non-2xx; supabase-js puts them in fnErr.context
         const ctx: any = (fnErr as any).context;
         const errCode = ctx?.error || (await ctx?.json?.())?.error;
         if (errCode === 'phone_already_registered') setError(t('phoneAlreadyRegistered'));
@@ -156,14 +160,16 @@ export default function Login() {
     setError('');
     if (!signupName.trim()) return;
     if (signupPin.length !== 4) { setError(t('enterPin')); return; }
-    if (!verifyToken) { setError(t('codeExpired')); setStep('phone'); return; }
+    if (PHONE_VERIFICATION_REQUIRED && !verifyToken) { setError(t('codeExpired')); setStep('phone'); return; }
     setLoading(true);
     try {
       const language = defaultLanguageForCountry(signupCountry);
       const currency = defaultCurrencyForCountry(signupCountry);
-      const { data, error: fnErr } = await supabase.functions.invoke('signup-verified-user', {
-        body: { token: verifyToken, phone: signupPhone, name: signupName.trim(), pin: signupPin, language, currency },
-      });
+      const body: Record<string, unknown> = {
+        phone: signupPhone, name: signupName.trim(), pin: signupPin, language, currency,
+      };
+      if (verifyToken) body.token = verifyToken;
+      const { data, error: fnErr } = await supabase.functions.invoke('signup-verified-user', { body });
       if (fnErr || data?.error) {
         const code = data?.error;
         if (code === 'phone_already_registered') setError(t('phoneAlreadyRegistered'));
@@ -234,6 +240,11 @@ export default function Login() {
             <form onSubmit={handleRequestCode} className="space-y-4">
               <h2 className="text-lg font-semibold text-foreground">{t('signupStepPhone')}</h2>
               <p className="text-sm text-muted-foreground">{t('signupStepPhoneHelp')}</p>
+              {!PHONE_VERIFICATION_REQUIRED && (
+                <p className="text-xs text-muted-foreground italic bg-muted/50 rounded-md px-3 py-2 border border-border">
+                  Vérification par WhatsApp temporairement désactivée.
+                </p>
+              )}
               <PhoneInput
                 value={signupPhone}
                 onChange={setSignupPhone}
