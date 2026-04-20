@@ -13,9 +13,10 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Building2, MoreVertical, UserPlus, Save, Mail, KeyRound, UserCog, Trash2, Shield } from 'lucide-react';
+import { Building2, MoreVertical, UserPlus, Save, Mail, KeyRound, UserCog, Trash2, Shield, Users, Link as LinkIcon, Unlink } from 'lucide-react';
 import {
   Organization, OrgStaffMember, listOrgStaff, updateOrganization, updateMfiStaff, provisionMfiOwner,
+  listManagedClients, linkClientByPhone, unlinkClient,
 } from '@/lib/mfiApi';
 
 type Props = {
@@ -370,6 +371,8 @@ export default function MfiOrgDetailSheet({ org, open, onOpenChange, toast }: Pr
               )}
             </div>
           </section>
+
+          <ClientsSection orgId={org.id} toast={toast} />
         </SheetContent>
       </Sheet>
 
