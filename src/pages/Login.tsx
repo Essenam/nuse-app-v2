@@ -240,6 +240,11 @@ export default function Login() {
             <form onSubmit={handleRequestCode} className="space-y-4">
               <h2 className="text-lg font-semibold text-foreground">{t('signupStepPhone')}</h2>
               <p className="text-sm text-muted-foreground">{t('signupStepPhoneHelp')}</p>
+              {!PHONE_VERIFICATION_REQUIRED && (
+                <p className="text-xs text-muted-foreground italic bg-muted/50 rounded-md px-3 py-2 border border-border">
+                  Vérification par WhatsApp temporairement désactivée.
+                </p>
+              )}
               <PhoneInput
                 value={signupPhone}
                 onChange={setSignupPhone}
