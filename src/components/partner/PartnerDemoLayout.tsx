@@ -3,7 +3,7 @@
 // consistent product chrome that mirrors the real partner workspace.
 
 import { NavLink, Outlet, useSearchParams, Link } from 'react-router-dom';
-import { LayoutDashboard, Users, Building2, BarChart3, MapPin, ExternalLink } from 'lucide-react';
+import { LayoutDashboard, Users, Building2, BarChart3, MapPin, ExternalLink, Eye } from 'lucide-react';
 import { t } from '@/lib/i18n';
 import { useLanguage } from '@/lib/useLanguage';
 import PartnerDemoLanguageToggle from '@/components/partner/PartnerDemoLanguageToggle';
@@ -22,7 +22,8 @@ export default function PartnerDemoLayout() {
     { to: `/partner-demo/clients${qs}`,  end: false, label: t('pd_nav_clients'),   icon: Users },
     { to: `/partner-demo/loans${qs}`,    end: false, label: t('pd_nav_loans'),     icon: Building2 },
     { to: `/partner-demo/impact${qs}`,   end: false, label: t('pd_nav_impact'),    icon: BarChart3 },
-    { to: `/partner-demo/tour${qs}`,     end: false, label: t('pd_nav_tour'),      icon: MapPin },
+    { to: `/partner-demo/tour${qs}`,         end: false, label: t('pd_nav_tour'),         icon: MapPin },
+    { to: `/partner-demo/live-preview${qs}`, end: false, label: t('pd_nav_live_preview'), icon: Eye },
   ];
 
   return (
@@ -67,7 +68,7 @@ export default function PartnerDemoLayout() {
         </div>
 
         {/* Mobile bottom nav */}
-        <nav className="md:hidden fixed bottom-0 inset-x-0 bg-card border-t z-30 grid grid-cols-5">
+        <nav className="md:hidden fixed bottom-0 inset-x-0 bg-card border-t z-30 grid grid-cols-6">
           {NAV.map((item) => (
             <NavLink
               key={item.to}
