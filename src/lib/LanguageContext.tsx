@@ -1,14 +1,15 @@
-import { createContext, useContext, useState, useCallback, type ReactNode } from 'react';
+import { createContext, useState, useCallback, type ReactNode } from 'react';
 import { setLanguage as setLangStorage, getLanguage } from '@/lib/i18n';
 
 type Lang = 'en' | 'fr' | 'ewe';
 
-interface LanguageContextType {
+export interface LanguageContextType {
   language: Lang;
   changeLanguage: (lang: Lang) => void;
 }
 
-const LanguageContext = createContext<LanguageContextType>({
+// eslint-disable-next-line react-refresh/only-export-components
+export const LanguageContext = createContext<LanguageContextType>({
   language: 'en',
   changeLanguage: () => {},
 });
@@ -26,8 +27,4 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
       {children}
     </LanguageContext.Provider>
   );
-}
-
-export function useLanguage() {
-  return useContext(LanguageContext);
 }

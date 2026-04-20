@@ -4,7 +4,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import { t } from '@/lib/i18n';
-import { useLanguage } from '@/lib/LanguageContext';
+import { useLanguage } from '@/lib/useLanguage';
 import { demoClients } from '@/lib/partnerDemoData';
 
 export default function DemoClients() {

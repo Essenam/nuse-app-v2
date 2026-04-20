@@ -6,7 +6,7 @@ import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip } from 'recha
 import { useAuth } from '@/hooks/useAuth';
 import { getTransactions, getLessonProgress } from '@/lib/api';
 import { t } from '@/lib/i18n';
-import { useLanguage } from '@/lib/LanguageContext';
+import { useLanguage } from '@/lib/useLanguage';
 import { useQuery } from '@tanstack/react-query';
 import { computeStreak } from '@/lib/gamification';
 import { StreakChip } from '@/components/StreakChip';

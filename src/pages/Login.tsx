@@ -4,7 +4,7 @@ import { Input } from '@/components/ui/input';
 import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp';
 import { supabase } from '@/integrations/supabase/client';
 import { t } from '@/lib/i18n';
-import { useLanguage } from '@/lib/LanguageContext';
+import { useLanguage } from '@/lib/useLanguage';
 import { getSetting, SETTING_ADMIN_WHATSAPP } from '@/lib/appSettings';
 import { openWhatsApp, formatMessage } from '@/lib/whatsapp';
 import { MessageCircle, Shield } from 'lucide-react';

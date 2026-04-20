@@ -12,7 +12,7 @@ import { getTransactions } from '@/lib/api';
 import { computeNuseScore } from '@/lib/nuseScore';
 import { calcLoanSummary, affordabilityFromIncome, affordabilityColor } from '@/lib/loans';
 import { t } from '@/lib/i18n';
-import { useLanguage } from '@/lib/LanguageContext';
+import { useLanguage } from '@/lib/useLanguage';
 
 export default function LoanCalculator() {
   useLanguage();

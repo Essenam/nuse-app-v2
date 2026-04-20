@@ -11,7 +11,7 @@ import {
   deleteCustomCategory, getAllLessonProgress, adminCreateUser, adminResetPin,
 } from '@/lib/api';
 import { t } from '@/lib/i18n';
-import { useLanguage } from '@/lib/LanguageContext';
+import { useLanguage } from '@/lib/useLanguage';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/hooks/use-toast';
 import SendPinDialog from '@/components/SendPinDialog';

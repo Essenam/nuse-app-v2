@@ -5,7 +5,7 @@
 import { NavLink, Outlet, useSearchParams, Link } from 'react-router-dom';
 import { LayoutDashboard, Users, Building2, BarChart3, MapPin, ExternalLink } from 'lucide-react';
 import { t } from '@/lib/i18n';
-import { useLanguage } from '@/lib/LanguageContext';
+import { useLanguage } from '@/lib/useLanguage';
 import PartnerDemoLanguageToggle from '@/components/partner/PartnerDemoLanguageToggle';
 import { Badge } from '@/components/ui/badge';
 

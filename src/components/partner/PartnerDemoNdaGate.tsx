@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ShieldCheck } from 'lucide-react';
 import { t } from '@/lib/i18n';
-import { useLanguage } from '@/lib/LanguageContext';
+import { useLanguage } from '@/lib/useLanguage';
 import PartnerDemoLanguageToggle from './PartnerDemoLanguageToggle';
 
 const NDA_KEY = 'nuse_partner_demo_nda_v1';

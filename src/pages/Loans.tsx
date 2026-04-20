@@ -12,7 +12,7 @@ import NuseScoreCard from '@/components/loans/NuseScoreCard';
 import LenderCard from '@/components/loans/LenderCard';
 import EligibilityProgress from '@/components/loans/EligibilityProgress';
 import { t } from '@/lib/i18n';
-import { useLanguage } from '@/lib/LanguageContext';
+import { useLanguage } from '@/lib/useLanguage';
 import { statusColor, type LoanApplication } from '@/lib/loans';
 
 export default function Loans() {

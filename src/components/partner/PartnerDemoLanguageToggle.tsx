@@ -2,7 +2,7 @@
 // (which already persists to localStorage). Defaults aren't enforced here — Demo route picks FR
 // the first time a session lands without a saved preference.
 
-import { useLanguage } from '@/lib/LanguageContext';
+import { useLanguage } from '@/lib/useLanguage';
 import { t } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
