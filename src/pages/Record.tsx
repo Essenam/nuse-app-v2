@@ -1,10 +1,9 @@
 import { useState, useRef, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Card, CardContent } from '@/components/ui/card';
 import {
   Dialog,
   DialogContent,
@@ -230,24 +229,24 @@ async function fileToResizedBase64(file: File, maxDim = 1600, quality = 0.8): Pr
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Entry sheet (opens when user taps a summary card)                         */
+/*  Unified entry sheet — same form for manual / voice / photo / quick-item   */
 /* -------------------------------------------------------------------------- */
 
 function EntrySheet({
   open,
   onClose,
   txType,
-  method,
   date,
   categories,
+  prefillCategory,
   onAddCategoryClick,
 }: {
   open: boolean;
   onClose: () => void;
   txType: TxType;
-  method: InputMethod;
   date: string;
   categories: CategoryItem[];
+  prefillCategory?: string;
   onAddCategoryClick: () => void;
 }) {
   const { user } = useAuth();
@@ -255,9 +254,10 @@ function EntrySheet({
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
+  const [method, setMethod] = useState<InputMethod>('manual');
   const [amount, setAmount] = useState('');
   const [description, setDescription] = useState('');
-  const [category, setCategory] = useState('');
+  const [category, setCategory] = useState(prefillCategory ?? '');
   const [recording, setRecording] = useState(false);
   const [transcribing, setTranscribing] = useState(false);
   const [transcript, setTranscript] = useState('');
@@ -273,14 +273,22 @@ function EntrySheet({
   const title = isIncome ? t('mesVentes') : t('mesDepenses');
   const emoji = isIncome ? '💰' : '💸';
 
+  // Sync prefill when reopened with different category
+  const prefillRef = useRef(prefillCategory);
+  if (open && prefillRef.current !== prefillCategory) {
+    prefillRef.current = prefillCategory;
+    if (prefillCategory) setCategory(prefillCategory);
+  }
+
   const reset = () => {
     setAmount('');
     setDescription('');
-    setCategory('');
+    setCategory(prefillCategory ?? '');
     setPhotoPreview(null);
     setLowConfidence(false);
     setTranscript('');
     setOrigTranscript('');
+    setMethod('manual');
     recordedBlobRef.current = null;
   };
 
@@ -302,10 +310,7 @@ function EntrySheet({
   };
 
   const buildKeywords = (): string => {
-    // Bias Scribe with category labels in the user's language — these are
-    // exactly the words we expect them to say (banana, manioc, transport...).
     const labels = categories.map((c) => t(c.labelKey));
-    // Add CFA + numerals — common in any transaction utterance.
     return [...labels, 'CFA', 'francs'].filter(Boolean).join(',');
   };
 
@@ -363,7 +368,6 @@ function EntrySheet({
       const text: string = data?.text ?? '';
       setOrigTranscript(text);
       setTranscript(text);
-      // Parse numbers → amount
       const numbers = text.replace(/[\s\u00A0]/g, '').match(/\d+/g);
       if (numbers && !amount) setAmount(numbers[0]);
     } catch (e) {
@@ -378,7 +382,6 @@ function EntrySheet({
     const corrected = transcript.trim();
     setDescription((prev) => (prev ? `${prev} ${corrected}` : corrected));
 
-    // If user edited and opted in to share corrections, persist for future training.
     const blob = recordedBlobRef.current;
     if (
       user &&
@@ -412,7 +415,6 @@ function EntrySheet({
     setOrigTranscript('');
     recordedBlobRef.current = null;
   };
-
 
   const scanReceipt = async (file: File) => {
     setScanning(true);
@@ -473,15 +475,36 @@ function EntrySheet({
         </DialogHeader>
 
         <div className="p-4 space-y-4">
-          {/* Expense category first */}
-          {!isIncome && (
-            <CategoryGrid
-              items={categories}
-              selected={category}
-              onSelect={setCategory}
-              onAdd={onAddCategoryClick}
-            />
-          )}
+          {/* Method switcher (now lives inside the unified form) */}
+          <Tabs value={method} onValueChange={(v) => setMethod(v as InputMethod)}>
+            <TabsList className="w-full grid grid-cols-3">
+              <TabsTrigger value="manual">{t('manual')}</TabsTrigger>
+              <TabsTrigger value="voice" disabled className="opacity-60">
+                <span className="flex items-center gap-1">
+                  {t('voice')}
+                  <span className="text-[9px] bg-muted text-muted-foreground px-1 py-0.5 rounded">
+                    bientôt
+                  </span>
+                </span>
+              </TabsTrigger>
+              <TabsTrigger value="photo" disabled className="opacity-60">
+                <span className="flex items-center gap-1">
+                  {t('photo')}
+                  <span className="text-[9px] bg-muted text-muted-foreground px-1 py-0.5 rounded">
+                    bientôt
+                  </span>
+                </span>
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
+
+          {/* Category grid — always visible for both income & expense */}
+          <CategoryGrid
+            items={categories}
+            selected={category}
+            onSelect={setCategory}
+            onAdd={onAddCategoryClick}
+          />
 
           {/* Method-specific input */}
           {method === 'manual' && <AmountKeypad amount={amount} setAmount={setAmount} />}
@@ -663,93 +686,19 @@ function SummaryCard({
 }
 
 /* -------------------------------------------------------------------------- */
-/*  Article amount sheet (tap an article → enter the amount)                  */
-/* -------------------------------------------------------------------------- */
-
-function ArticleAmountSheet({
-  article,
-  date,
-  onClose,
-}: {
-  article: CategoryItem | null;
-  date: string;
-  onClose: () => void;
-}) {
-  const { user } = useAuth();
-  const { toast } = useToast();
-  const queryClient = useQueryClient();
-  const [amount, setAmount] = useState('');
-
-  const open = !!article;
-
-  const handleClose = () => {
-    setAmount('');
-    onClose();
-  };
-
-  const handleSave = async () => {
-    const amt = parseFloat(amount);
-    if (!amt || amt <= 0 || !user || !article) return;
-    await saveTransaction({
-      user_id: user.id,
-      type: 'income',
-      amount: amt,
-      description: t(article.labelKey),
-      category: article.id,
-      date,
-    });
-    queryClient.invalidateQueries({ queryKey: ['transactions'] });
-    toast({ title: `✓ ${t(article.labelKey)} — ${amt.toLocaleString()} CFA`, duration: 2000 });
-    handleClose();
-  };
-
-  return (
-    <Dialog open={open} onOpenChange={(o) => (o ? null : handleClose())}>
-      <DialogContent className="max-w-sm p-0 gap-0">
-        <DialogHeader className="px-4 pt-4 pb-2 border-b">
-          <DialogTitle className="flex items-center gap-3 text-base">
-            <span className="text-3xl">{article?.icon}</span>
-            <div className="flex-1 min-w-0 text-left">
-              <p className="font-bold truncate">{article ? t(article.labelKey) : ''}</p>
-              <p className="text-xs font-normal text-muted-foreground">{t('enterAmountFor')}</p>
-            </div>
-          </DialogTitle>
-        </DialogHeader>
-        <div className="p-4">
-          <AmountKeypad amount={amount} setAmount={setAmount} />
-        </div>
-        <DialogFooter className="px-4 pb-4 pt-2 border-t gap-2 sm:gap-2">
-          <Button variant="outline" onClick={handleClose} className="flex-1 h-11">
-            {t('cancel')}
-          </Button>
-          <Button
-            onClick={handleSave}
-            disabled={!amount}
-            className="flex-1 h-11 text-base font-semibold"
-          >
-            {t('save')}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-/* -------------------------------------------------------------------------- */
 /*  Main page                                                                 */
 /* -------------------------------------------------------------------------- */
 
 export default function Record() {
   const { user, profile } = useAuth();
-  const [method, setMethod] = useState<InputMethod>('manual');
-  const [view, setView] = useState<'maCaisse' | 'articles'>('maCaisse');
-  const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
+  const today = new Date().toISOString().slice(0, 10);
+  const [date, setDate] = useState(today);
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [openSheet, setOpenSheet] = useState<TxType | null>(null);
+  const [prefillCategory, setPrefillCategory] = useState<string | undefined>(undefined);
   const [addOpenIncome, setAddOpenIncome] = useState(false);
   const [addOpenExpense, setAddOpenExpense] = useState(false);
   const [addOpenArticle, setAddOpenArticle] = useState(false);
-  const [selectedArticle, setSelectedArticle] = useState<CategoryItem | null>(null);
   const [catVersion, setCatVersion] = useState(0);
 
   const incomeCats = useMemo(
@@ -767,7 +716,6 @@ export default function Record() {
     enabled: !!user,
   });
 
-  const today = new Date().toISOString().slice(0, 10);
   const todays = transactions.filter((tx: any) => tx.date === today);
   const todayIncome = todays
     .filter((tx: any) => tx.type === 'income')
@@ -775,10 +723,8 @@ export default function Record() {
   const todayExpense = todays
     .filter((tx: any) => tx.type === 'expense')
     .reduce((s: number, tx: any) => s + Number(tx.amount), 0);
-  const todayItems = todays.filter((tx: any) => tx.type === 'income');
 
-  // "Articles" = visual items (business-derived + user-added custom).
-  // Filter out generic income categories (sales/salary/gift/other).
+  // Quick items: visual income tiles (business-derived + user-added).
   const GENERIC_INCOME = new Set(['sales', 'salary', 'gift', 'other']);
   const articles = useMemo(
     () => incomeCats.filter((c) => !GENERIC_INCOME.has(c.id)),
@@ -792,155 +738,154 @@ export default function Record() {
       setCatVersion((v) => v + 1);
     };
 
+  const openIncome = (categoryId?: string) => {
+    setPrefillCategory(categoryId);
+    setOpenSheet('income');
+  };
+  const openExpense = () => {
+    setPrefillCategory(undefined);
+    setOpenSheet('expense');
+  };
+
+  // Format date for the chip
+  const dateLabel = (() => {
+    if (date === today) return t('today');
+    try {
+      return new Date(date).toLocaleDateString(undefined, {
+        day: 'numeric',
+        month: 'short',
+      });
+    } catch {
+      return date;
+    }
+  })();
+
   return (
     <div className="pb-24 px-4 pt-4 max-w-lg mx-auto">
-      <h1 className="text-xl font-bold mb-4 text-center">{t('record')}</h1>
+      <h1 className="text-xl font-bold mb-3 text-center">{t('record')}</h1>
 
-      {/* Input methods (top) */}
-      <Tabs value={method} onValueChange={(v) => setMethod(v as InputMethod)} className="mb-4">
-        <TabsList className="w-full grid grid-cols-3">
-          <TabsTrigger value="manual">{t('manual')}</TabsTrigger>
-          <TabsTrigger value="voice" disabled className="opacity-60">
-            <span className="flex items-center gap-1">
-              {t('voice')}
-              <span className="text-[9px] bg-muted text-muted-foreground px-1 py-0.5 rounded">bientôt</span>
-            </span>
-          </TabsTrigger>
-          <TabsTrigger value="photo" disabled className="opacity-60">
-            <span className="flex items-center gap-1">
-              {t('photo')}
-              <span className="text-[9px] bg-muted text-muted-foreground px-1 py-0.5 rounded">bientôt</span>
-            </span>
-          </TabsTrigger>
-        </TabsList>
-      </Tabs>
-
-      {/* Data view tabs */}
-      <Tabs value={view} onValueChange={(v) => setView(v as 'maCaisse' | 'articles')}>
-        <TabsList className="w-full grid grid-cols-2 mb-4">
-          <TabsTrigger value="maCaisse">{t('maCaisse')}</TabsTrigger>
-          <TabsTrigger value="articles">{t('articles')}</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="maCaisse" className="space-y-4">
-          <SummaryCard
-            emoji="💰"
-            title={t('mesVentes')}
-            total={todayIncome}
-            accent="primary"
-            onClick={() => setOpenSheet('income')}
-          />
-          <SummaryCard
-            emoji="💸"
-            title={t('mesDepenses')}
-            total={todayExpense}
-            accent="destructive"
-            onClick={() => setOpenSheet('expense')}
-          />
-        </TabsContent>
-
-        <TabsContent value="articles" className="space-y-3">
-          {/* Visual article grid */}
-          <div className="grid grid-cols-3 gap-2">
-            {articles.map((a) => (
-              <button
-                key={a.id}
-                onClick={() => setSelectedArticle(a)}
-                className="flex flex-col items-center justify-center gap-1 p-3 rounded-2xl border border-border bg-card hover:bg-accent/40 active:bg-accent/60 transition-colors shadow-sm"
-              >
-                <span className="text-3xl">{a.icon}</span>
-                <span className="text-xs font-medium text-foreground leading-tight text-center">
-                  {t(a.labelKey)}
-                </span>
-              </button>
-            ))}
-            <button
-              onClick={() => setAddOpenArticle(true)}
-              className="flex flex-col items-center justify-center gap-1 p-3 rounded-2xl border-2 border-dashed border-border bg-card hover:bg-accent/40 transition-colors"
-            >
-              <Plus className="w-6 h-6 text-primary" />
-              <span className="text-xs font-medium text-foreground leading-tight text-center">
-                {t('addArticle')}
-              </span>
-            </button>
-          </div>
-
-          {/* Today's recorded items */}
-          {todayItems.length > 0 && (
-            <div className="pt-2">
-              <p className="text-xs font-medium text-muted-foreground mb-2">{t('todaysItems')}</p>
-              <ul className="space-y-2">
-                {todayItems.map((tx: any) => {
-                  const cat = incomeCats.find((c) => c.id === tx.category);
-                  const label = cat ? t(cat.labelKey) : tx.description || tx.category || t('other');
-                  const icon = cat?.icon || '🧺';
-                  return (
-                    <li
-                      key={tx.id}
-                      className="flex items-center gap-3 p-2 rounded-lg border border-border bg-card"
-                    >
-                      <span className="text-xl">{icon}</span>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium truncate">{label}</p>
-                      </div>
-                      <span className="text-sm font-semibold text-primary">
-                        {Number(tx.amount).toLocaleString()} CFA
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          )}
-        </TabsContent>
-      </Tabs>
-
-      {/* Add for another date (optional, hidden by default) */}
-      <div className="mt-6 text-center">
+      {/* Date chip — defaults to Today, tap to change */}
+      <div className="flex justify-center mb-4">
         <button
           onClick={() => setShowDatePicker((v) => !v)}
-          className="text-xs text-muted-foreground hover:text-foreground inline-flex items-center gap-1"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border bg-card text-xs font-medium text-foreground hover:bg-accent/50 transition-colors"
         >
           <CalendarDays className="w-3.5 h-3.5" />
-          {t('addForOtherDate')}
+          {dateLabel}
         </button>
-        {showDatePicker && (
-          <div className="mt-2 flex items-center justify-center gap-2">
-            <Input
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              className="h-10 max-w-[200px]"
-            />
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                setDate(today);
-                setShowDatePicker(false);
-              }}
-            >
-              {t('cancel')}
-            </Button>
-          </div>
-        )}
+      </div>
+      {showDatePicker && (
+        <div className="mb-4 flex items-center justify-center gap-2">
+          <Input
+            type="date"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+            className="h-10 max-w-[200px]"
+          />
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setDate(today);
+              setShowDatePicker(false);
+            }}
+          >
+            {t('cancel')}
+          </Button>
+        </div>
+      )}
+
+      {/* Summary cards */}
+      <div className="space-y-4">
+        <SummaryCard
+          emoji="💰"
+          title={t('mesVentes')}
+          total={todayIncome}
+          accent="primary"
+          onClick={() => openIncome()}
+        />
+        <SummaryCard
+          emoji="💸"
+          title={t('mesDepenses')}
+          total={todayExpense}
+          accent="destructive"
+          onClick={openExpense}
+        />
       </div>
 
-      {/* Entry sheet */}
+      {/* Quick items — tap to open the same unified form pre-filled */}
+      <div className="mt-6">
+        <p className="text-xs font-medium text-muted-foreground mb-2">{t('quickItems')}</p>
+        <div className="grid grid-cols-4 gap-2">
+          {articles.map((a) => (
+            <button
+              key={a.id}
+              onClick={() => openIncome(a.id)}
+              className="flex flex-col items-center justify-center gap-1 p-2 rounded-2xl border border-border bg-card hover:bg-accent/40 active:bg-accent/60 transition-colors shadow-sm"
+            >
+              <span className="text-2xl">{a.icon}</span>
+              <span className="text-[10px] font-medium text-foreground leading-tight text-center line-clamp-2">
+                {t(a.labelKey)}
+              </span>
+            </button>
+          ))}
+          <button
+            onClick={() => setAddOpenArticle(true)}
+            className="flex flex-col items-center justify-center gap-1 p-2 rounded-2xl border-2 border-dashed border-border bg-card hover:bg-accent/40 transition-colors"
+          >
+            <Plus className="w-5 h-5 text-primary" />
+            <span className="text-[10px] font-medium text-foreground leading-tight text-center">
+              {t('addArticle')}
+            </span>
+          </button>
+        </div>
+      </div>
+
+      {/* Today's entries — all transactions, income + expense */}
+      {todays.length > 0 && (
+        <div className="mt-6">
+          <p className="text-xs font-medium text-muted-foreground mb-2">{t('todaysEntries')}</p>
+          <ul className="space-y-2">
+            {todays.map((tx: any) => {
+              const cats = tx.type === 'income' ? incomeCats : expenseCats;
+              const cat = cats.find((c) => c.id === tx.category);
+              const label = cat ? t(cat.labelKey) : tx.description || tx.category || t('other');
+              const icon = cat?.icon || (tx.type === 'income' ? '💰' : '💸');
+              const amountColor = tx.type === 'income' ? 'text-primary' : 'text-destructive';
+              const sign = tx.type === 'income' ? '+' : '−';
+              return (
+                <li
+                  key={tx.id}
+                  className="flex items-center gap-3 p-2 rounded-lg border border-border bg-card"
+                >
+                  <span className="text-xl">{icon}</span>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium truncate">{label}</p>
+                  </div>
+                  <span className={`text-sm font-semibold ${amountColor}`}>
+                    {sign} {Number(tx.amount).toLocaleString()} CFA
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+
+      {/* Unified entry sheet */}
       <EntrySheet
         open={openSheet === 'income'}
         onClose={() => setOpenSheet(null)}
         txType="income"
-        method={method}
         date={date}
         categories={incomeCats}
+        prefillCategory={prefillCategory}
         onAddCategoryClick={() => setAddOpenIncome(true)}
       />
       <EntrySheet
         open={openSheet === 'expense'}
         onClose={() => setOpenSheet(null)}
         txType="expense"
-        method={method}
         date={date}
         categories={expenseCats}
         onAddCategoryClick={() => setAddOpenExpense(true)}
@@ -960,12 +905,6 @@ export default function Record() {
         open={addOpenArticle}
         onOpenChange={setAddOpenArticle}
         onAdd={handleAddCategory('income')}
-      />
-
-      <ArticleAmountSheet
-        article={selectedArticle}
-        date={date}
-        onClose={() => setSelectedArticle(null)}
       />
     </div>
   );
