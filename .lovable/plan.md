@@ -1,52 +1,61 @@
 
 ## Goal
-Add a "Live preview" page to the MFI partner demo showing a read-only mock of the actual partner workspace populated with the existing demo data — without duplicating components or data already in the codebase.
+Simplify the Record page so there's **one unified entry form** for every input method (manual / voice / photo / item-tap), drop the "TODAY" wording, and remove the "My Cash" vs "Items" tab split.
 
-## Anti-redundancy approach
+## Resulting UX
 
-Instead of rebuilding Dashboard / Clients / Loans / ClientDetail markup inside a new file, **reuse the real partner pages directly** by rendering them inside a wrapper that injects the demo dataset.
+```text
+┌─────────────────────────────┐
+│        Record               │
+│                             │
+│  📅 Today  (tap to change)  │   ← inline date chip, defaults to today
+│                             │
+│  💰 My sales       12 000 ▸ │   ← tap → unified EntrySheet (income)
+│  💸 My expenses     4 500 ▸ │   ← tap → unified EntrySheet (expense)
+│                             │
+│  Quick items                │   ← horizontal grid of article icons
+│  🍞 🥤 🌽 🧴 ➕               │   ← tap → unified EntrySheet pre-filled
+│                             │
+│  Today's entries            │
+│  🍞 Bread          1 500 CFA│
+│  🥤 Drinks         2 000 CFA│
+└─────────────────────────────┘
+```
 
-The real pages (`PartnerDashboard`, `PartnerClients`, `PartnerLoans`, `PartnerClientDetail`) already exist. We mount them as-is inside a device-frame wrapper, and provide the demo data via a thin context override — no copy-pasted JSX, no parallel KPI tiles, no duplicated tables.
+Inside the EntrySheet (one component, all methods):
+- Top: method switcher (Manual / Voice / Photo) — same 3-tab strip moved INTO the sheet
+- Category grid (always visible for both income & expense)
+- Method-specific input area (keypad / mic / camera) — already exists
+- Save button
 
-## What gets built
+When the user taps a quick-item tile, the same EntrySheet opens with `txType=income`, the matching category pre-selected, method defaulted to `manual`, keypad ready.
 
-### 1. New page: `src/pages/partner-demo/DemoLivePreview.tsx`
-- Renders a device frame (rounded border + chrome bar showing `your-mfi.nuse.app`).
-- Inside the frame: a small in-page tab strip (Dashboard / Clients / Loans) that swaps which real partner page is mounted.
-- Wraps the mounted page in a `<DemoDataProvider>` that supplies `demoClients`, `demoStats`, etc. from the existing `src/lib/partnerDemoData.ts`.
-- Read-only: intercepts navigation/mutations at the provider level (any `onClick` that would navigate just opens the existing client-detail Sheet with demo data).
+## Changes to `src/pages/Record.tsx`
 
-### 2. Data injection (no duplication)
-- Add a tiny `PartnerDataContext` (new file `src/lib/partnerDataContext.tsx`) with a default that calls the real Supabase hooks, and a demo override that returns `partnerDemoData`.
-- Refactor the 4 real partner pages to read their data from this context instead of calling Supabase directly inline. **This is the only change to existing partner pages** — same JSX, same styling, just data source swapped.
-- Result: the real `/partner/*` pages keep working unchanged for MFI staff; the demo mounts the same components with demo data.
+1. **Remove the outer "Input methods" Tabs** (lines 800–816). Move that 3-tab strip into `EntrySheet` as the first element above the category grid. EntrySheet gets local `method` state instead of receiving it as a prop.
+2. **Remove the "Ma Caisse / Articles" Tabs wrapper** (lines 819–896). Render a single flat layout:
+   - Date chip at top (replaces the bottom "Add for another date" link)
+   - Two `SummaryCard`s (sales / expenses)
+   - "Quick items" article grid (was Articles tab content)
+   - "Today's entries" list — show **all** today's transactions (income + expense), not just income
+3. **Quick-item tap behavior**: instead of opening `ArticleAmountSheet` (keypad-only), open the unified `EntrySheet` with `txType='income'` + a new `prefillCategory` prop that seeds `category` state. Delete `ArticleAmountSheet` (no longer needed → less code).
+4. **Date control**: replace the bottom collapsible date row with a top inline pill button `"📅 {formatted date}"` that toggles a native `<input type="date">`. Default stays `today`. Value flows into EntrySheet as before.
+5. **Drop `view` state** (`maCaisse`/`articles`) entirely.
 
-### 3. Nav + route
-- `PartnerDemoLayout.tsx`: add one nav entry "Live preview" (icon `Eye`), bump mobile bottom nav from `grid-cols-5` → `grid-cols-6`.
-- `App.tsx`: add `<Route path="live-preview" element={<DemoLivePreview />} />` inside the existing `/partner-demo` route block.
+## i18n changes (`src/lib/i18n.ts`)
 
-### 4. i18n (only new strings, no duplicates of existing ones)
-Add to `src/lib/i18n.ts`:
-- `pd_nav_live_preview` — "Live preview" / "Aperçu en direct"
-- `pd_lp_intro` — "This is your team's workspace, populated with the demo clients above." / FR equivalent
-- `pd_lp_frame_url` — "your-mfi.nuse.app"
-- `pd_lp_readonly_badge` — "Read-only preview" / "Aperçu lecture seule"
-
-All KPI / table / status labels reuse existing `pd_*` and partner-page keys.
+Update labels in EN / FR / EW:
+- `mesVentes`: `"My sales today"` → `"My sales"` ; `"Mes ventes d'aujourd'hui"` → `"Mes ventes"` ; `"Nye nudzraƒe egbe"` → `"Nye nudzraƒe"`
+- `mesDepenses`: `"My expenses today"` → `"My expenses"` ; `"Mes dépenses d'aujourd'hui"` → `"Mes dépenses"` ; `"Nye gazazã egbe"` → `"Nye gazazã"`
+- Add `quickItems` key: `"Quick items"` / `"Articles rapides"` / `"Nu kpata"`
+- Add `todaysEntries` key: `"Today's entries"` / `"Entrées d'aujourd'hui"` / `"Egbe ƒe nuŋlɔɖiwo"`
+- Keep `maCaisse` / `articles` / `addForOtherDate` keys in the file (still referenced elsewhere, e.g. BottomNav/Demo) but no longer used here.
 
 ## Files touched
-- **new** `src/pages/partner-demo/DemoLivePreview.tsx` (~80 lines: frame + tab switcher + provider wrapper)
-- **new** `src/lib/partnerDataContext.tsx` (~40 lines: context + default Supabase-backed hook + demo override)
-- **edit** `src/pages/partner/PartnerDashboard.tsx`, `PartnerClients.tsx`, `PartnerLoans.tsx`, `PartnerClientDetail.tsx` — replace inline data fetching with `usePartnerData()` from the new context (no UI changes)
-- **edit** `src/components/partner/PartnerDemoLayout.tsx` — one nav item, grid-cols bump
-- **edit** `src/App.tsx` — one route line
-- **edit** `src/lib/i18n.ts` — 4 new keys × 2 languages
+- **edit** `src/pages/Record.tsx` — restructure as above; remove `ArticleAmountSheet`; `EntrySheet` owns method state
+- **edit** `src/lib/i18n.ts` — copy updates + 2 new keys × 3 languages
 
-## What we explicitly do NOT do
-- No new KPI tile components, no new tables, no new client-detail layout — all reused.
-- No copy of `generateCashflow` rendering — the existing client detail page already renders it.
-- No replication of Alerts / Payments / Reports / Settings (only the 4 highest-impact screens).
-- No new device-frame component library — plain Tailwind div with rounded border + URL bar.
-
-## Risks
-- Refactoring 4 real partner pages to use a context is a touch invasive; mitigated by keeping the default context implementation identical to today's inline fetching, so behavior for real MFI staff is byte-for-byte the same.
+## Out of scope
+- Changing how transactions are saved (same `saveTransaction` payload)
+- Touching History / Demo pages that also use `maCaisse`/`articles` keys
+- Enabling voice / photo (still gated `bientôt`)
