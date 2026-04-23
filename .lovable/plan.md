@@ -1,61 +1,68 @@
 
+
 ## Goal
-Simplify the Record page so there's **one unified entry form** for every input method (manual / voice / photo / item-tap), drop the "TODAY" wording, and remove the "My Cash" vs "Items" tab split.
+When a transaction has no specific category or description, display a friendly fallback like **"Expense 23.04.2026"** or **"Income 23.04.2026"** instead of the literal word "other".
 
-## Resulting UX
+## Where the fallback is rendered
+Three places use `'other'` / `t('other')` as a label fallback:
 
-```text
-┌─────────────────────────────┐
-│        Record               │
-│                             │
-│  📅 Today  (tap to change)  │   ← inline date chip, defaults to today
-│                             │
-│  💰 My sales       12 000 ▸ │   ← tap → unified EntrySheet (income)
-│  💸 My expenses     4 500 ▸ │   ← tap → unified EntrySheet (expense)
-│                             │
-│  Quick items                │   ← horizontal grid of article icons
-│  🍞 🥤 🌽 🧴 ➕               │   ← tap → unified EntrySheet pre-filled
-│                             │
-│  Today's entries            │
-│  🍞 Bread          1 500 CFA│
-│  🥤 Drinks         2 000 CFA│
-└─────────────────────────────┘
+1. `src/pages/Record.tsx` line 852 — "Today's entries" list on Record page
+2. `src/pages/History.tsx` line 102 — main label on each row
+3. `src/pages/History.tsx` line 109 — secondary line (date · category)
+
+The category itself is still saved as `'other'` in the DB (line 303 in Record.tsx) — that's fine, we only change how it's *displayed*.
+
+## Implementation
+
+Add a small helper that returns the fallback label:
+
+```ts
+// New i18n keys
+income: { en: 'Income', fr: 'Revenu', ew: 'Gakpɔkpɔ' }
+expense: { en: 'Expense', fr: 'Dépense', ew: 'Gazazã' }
+
+// Helper inline (no new file — used twice)
+const fallbackLabel = (tx) =>
+  `${t(tx.type)} ${new Date(tx.date).toLocaleDateString()}`;
 ```
 
-Inside the EntrySheet (one component, all methods):
-- Top: method switcher (Manual / Voice / Photo) — same 3-tab strip moved INTO the sheet
-- Category grid (always visible for both income & expense)
-- Method-specific input area (keypad / mic / camera) — already exists
-- Save button
+### `src/pages/Record.tsx` (line 852)
+Replace:
+```ts
+const label = cat ? t(cat.labelKey) : tx.description || tx.category || t('other');
+```
+with:
+```ts
+const isOther = !cat && (!tx.category || tx.category === 'other');
+const label = cat
+  ? t(cat.labelKey)
+  : tx.description?.trim() || (isOther ? `${t(tx.type)} ${new Date(tx.date).toLocaleDateString()}` : tx.category);
+```
 
-When the user taps a quick-item tile, the same EntrySheet opens with `txType=income`, the matching category pre-selected, method defaulted to `manual`, keypad ready.
+### `src/pages/History.tsx` (lines 102 & 109)
+- **Line 102** (main label): show `tx.description` if set, else the matched category translation, else the `Expense/Income DD.MM.YYYY` fallback.
+- **Line 109** (subline): keep the date but for the category portion show the translated category name when known, and just omit the trailing "· other" when the category is missing/`other` (since the main label already conveys that).
 
-## Changes to `src/pages/Record.tsx`
+```tsx
+// line 102
+{tx.description?.trim()
+  || (tx.category && tx.category !== 'other' ? t(tx.category) : `${t(tx.type)} ${new Date(tx.date).toLocaleDateString()}`)}
 
-1. **Remove the outer "Input methods" Tabs** (lines 800–816). Move that 3-tab strip into `EntrySheet` as the first element above the category grid. EntrySheet gets local `method` state instead of receiving it as a prop.
-2. **Remove the "Ma Caisse / Articles" Tabs wrapper** (lines 819–896). Render a single flat layout:
-   - Date chip at top (replaces the bottom "Add for another date" link)
-   - Two `SummaryCard`s (sales / expenses)
-   - "Quick items" article grid (was Articles tab content)
-   - "Today's entries" list — show **all** today's transactions (income + expense), not just income
-3. **Quick-item tap behavior**: instead of opening `ArticleAmountSheet` (keypad-only), open the unified `EntrySheet` with `txType='income'` + a new `prefillCategory` prop that seeds `category` state. Delete `ArticleAmountSheet` (no longer needed → less code).
-4. **Date control**: replace the bottom collapsible date row with a top inline pill button `"📅 {formatted date}"` that toggles a native `<input type="date">`. Default stays `today`. Value flows into EntrySheet as before.
-5. **Drop `view` state** (`maCaisse`/`articles`) entirely.
+// line 109
+{new Date(tx.date).toLocaleDateString()}
+{tx.category && tx.category !== 'other' ? ` · ${t(tx.category)}` : ''}
+```
 
-## i18n changes (`src/lib/i18n.ts`)
-
-Update labels in EN / FR / EW:
-- `mesVentes`: `"My sales today"` → `"My sales"` ; `"Mes ventes d'aujourd'hui"` → `"Mes ventes"` ; `"Nye nudzraƒe egbe"` → `"Nye nudzraƒe"`
-- `mesDepenses`: `"My expenses today"` → `"My expenses"` ; `"Mes dépenses d'aujourd'hui"` → `"Mes dépenses"` ; `"Nye gazazã egbe"` → `"Nye gazazã"`
-- Add `quickItems` key: `"Quick items"` / `"Articles rapides"` / `"Nu kpata"`
-- Add `todaysEntries` key: `"Today's entries"` / `"Entrées d'aujourd'hui"` / `"Egbe ƒe nuŋlɔɖiwo"`
-- Keep `maCaisse` / `articles` / `addForOtherDate` keys in the file (still referenced elsewhere, e.g. BottomNav/Demo) but no longer used here.
-
-## Files touched
-- **edit** `src/pages/Record.tsx` — restructure as above; remove `ArticleAmountSheet`; `EntrySheet` owns method state
-- **edit** `src/lib/i18n.ts` — copy updates + 2 new keys × 3 languages
+### `src/lib/i18n.ts`
+Add the two new keys (`income`, `expense`) in EN / FR / EW if not already present (they exist for tx-type filters in some places — verify and only add if missing).
 
 ## Out of scope
-- Changing how transactions are saved (same `saveTransaction` payload)
-- Touching History / Demo pages that also use `maCaisse`/`articles` keys
-- Enabling voice / photo (still gated `bientôt`)
+- Demo / partner pages (they render their own labels).
+- Changing what's stored in the DB — `category: 'other'` stays as-is; this is purely a display change.
+- The `t('other')` key itself remains for any other callers.
+
+## Files touched
+- `src/pages/Record.tsx`
+- `src/pages/History.tsx`
+- `src/lib/i18n.ts` (only if `income` / `expense` keys are missing)
+
