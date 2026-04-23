@@ -849,7 +849,9 @@ export default function Record() {
             {todays.map((tx: any) => {
               const cats = tx.type === 'income' ? incomeCats : expenseCats;
               const cat = cats.find((c) => c.id === tx.category);
-              const label = cat ? t(cat.labelKey) : tx.description || tx.category || t('other');
+              const desc = (tx.description || '').trim();
+              const fallback = `${t(tx.type)} ${new Date(tx.date).toLocaleDateString()}`;
+              const label = desc || (cat ? t(cat.labelKey) : fallback);
               const icon = cat?.icon || (tx.type === 'income' ? '💰' : '💸');
               const amountColor = tx.type === 'income' ? 'text-primary' : 'text-destructive';
               const sign = tx.type === 'income' ? '+' : '−';
