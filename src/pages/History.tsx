@@ -99,14 +99,20 @@ export default function History() {
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="font-medium text-sm truncate flex items-center gap-1.5">
-                        {tx.description || t(tx.category || 'other')}
+                        {(tx.description || '').trim()
+                          || (tx.category && tx.category !== 'other'
+                            ? t(tx.category)
+                            : `${t(tx.type)} ${new Date(tx.date).toLocaleDateString()}`)}
                         {isPending(tx.id) && (
                           <span title={t('pendingTx')} className="inline-flex items-center text-primary">
                             <CloudUpload className="w-3.5 h-3.5" />
                           </span>
                         )}
                       </p>
-                      <p className="text-xs text-muted-foreground">{new Date(tx.date).toLocaleDateString()} · {t(tx.category || 'other')}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {new Date(tx.date).toLocaleDateString()}
+                        {tx.category && tx.category !== 'other' ? ` · ${t(tx.category)}` : ''}
+                      </p>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
