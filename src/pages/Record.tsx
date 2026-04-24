@@ -476,17 +476,17 @@ function EntrySheet({
 
         <div className="p-4 space-y-4">
           {/* Method switcher (now lives inside the unified form) */}
-          <Tabs value={method} onValueChange={(v) => setMethod(v as InputMethod)}>
+          <Tabs
+            value={method}
+            onValueChange={(v) => {
+              // If leaving voice tab while still recording, stop the mic.
+              if (method === 'voice' && v !== 'voice' && recording) stopVoice();
+              setMethod(v as InputMethod);
+            }}
+          >
             <TabsList className="w-full grid grid-cols-3">
               <TabsTrigger value="manual">{t('manual')}</TabsTrigger>
-              <TabsTrigger value="voice" disabled className="opacity-60">
-                <span className="flex items-center gap-1">
-                  {t('voice')}
-                  <span className="text-[9px] bg-muted text-muted-foreground px-1 py-0.5 rounded">
-                    bientôt
-                  </span>
-                </span>
-              </TabsTrigger>
+              <TabsTrigger value="voice">{t('voice')}</TabsTrigger>
               <TabsTrigger value="photo" disabled className="opacity-60">
                 <span className="flex items-center gap-1">
                   {t('photo')}
@@ -634,7 +634,7 @@ function EntrySheet({
           </Button>
           <Button
             onClick={handleSave}
-            disabled={!amount || scanning}
+            disabled={!amount || scanning || transcribing || recording}
             className="flex-1 h-11 text-base font-semibold"
           >
             {t('save')}
