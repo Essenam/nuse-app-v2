@@ -1,68 +1,63 @@
 
 
 ## Goal
-When a transaction has no specific category or description, display a friendly fallback like **"Expense 23.04.2026"** or **"Income 23.04.2026"** instead of the literal word "other".
+Enable the Voice tab in the Record entry sheet so users can record speech, get it transcribed (French primary, EN/EW also work since the backend already supports them), and have the amount + description auto-filled.
 
-## Where the fallback is rendered
-Three places use `'other'` / `t('other')` as a label fallback:
+## Why this is small
+The full pipeline is already implemented in `src/pages/Record.tsx`:
+- `startVoice` / `stopVoice` (MediaRecorder)
+- `transcribeBlob` (calls `transcribe-voice` edge function with `language` + `keywords`)
+- Transcript editor + "Confirm" button that appends to description
+- Amount auto-extraction from spoken digits
+- Optional "help improve Ewe" correction upload to `voice-corrections` bucket
 
-1. `src/pages/Record.tsx` line 852 — "Today's entries" list on Record page
-2. `src/pages/History.tsx` line 102 — main label on each row
-3. `src/pages/History.tsx` line 109 — secondary line (date · category)
+The edge function `supabase/functions/transcribe-voice/index.ts` already maps `fr → fra` for ElevenLabs Scribe v2 and `ELEVENLABS_API_KEY` is set.
 
-The category itself is still saved as `'other'` in the DB (line 303 in Record.tsx) — that's fine, we only change how it's *displayed*.
+**The only thing blocking it is the `disabled` flag + `bientôt` badge on the Voice tab trigger** (lines 482–488 of `Record.tsx`).
 
-## Implementation
+## Changes
 
-Add a small helper that returns the fallback label:
-
-```ts
-// New i18n keys
-income: { en: 'Income', fr: 'Revenu', ew: 'Gakpɔkpɔ' }
-expense: { en: 'Expense', fr: 'Dépense', ew: 'Gazazã' }
-
-// Helper inline (no new file — used twice)
-const fallbackLabel = (tx) =>
-  `${t(tx.type)} ${new Date(tx.date).toLocaleDateString()}`;
-```
-
-### `src/pages/Record.tsx` (line 852)
+### 1. `src/pages/Record.tsx` — enable the tab (lines 482–488)
 Replace:
-```ts
-const label = cat ? t(cat.labelKey) : tx.description || tx.category || t('other');
-```
-with:
-```ts
-const isOther = !cat && (!tx.category || tx.category === 'other');
-const label = cat
-  ? t(cat.labelKey)
-  : tx.description?.trim() || (isOther ? `${t(tx.type)} ${new Date(tx.date).toLocaleDateString()}` : tx.category);
-```
-
-### `src/pages/History.tsx` (lines 102 & 109)
-- **Line 102** (main label): show `tx.description` if set, else the matched category translation, else the `Expense/Income DD.MM.YYYY` fallback.
-- **Line 109** (subline): keep the date but for the category portion show the translated category name when known, and just omit the trailing "· other" when the category is missing/`other` (since the main label already conveys that).
-
 ```tsx
-// line 102
-{tx.description?.trim()
-  || (tx.category && tx.category !== 'other' ? t(tx.category) : `${t(tx.type)} ${new Date(tx.date).toLocaleDateString()}`)}
-
-// line 109
-{new Date(tx.date).toLocaleDateString()}
-{tx.category && tx.category !== 'other' ? ` · ${t(tx.category)}` : ''}
+<TabsTrigger value="voice" disabled className="opacity-60">
+  <span className="flex items-center gap-1">
+    {t('voice')}
+    <span className="text-[9px] bg-muted text-muted-foreground px-1 py-0.5 rounded">
+      bientôt
+    </span>
+  </span>
+</TabsTrigger>
+```
+with a normal enabled trigger:
+```tsx
+<TabsTrigger value="voice">{t('voice')}</TabsTrigger>
 ```
 
-### `src/lib/i18n.ts`
-Add the two new keys (`income`, `expense`) in EN / FR / EW if not already present (they exist for tx-type filters in some places — verify and only add if missing).
+### 2. Small UX safety tweak (same file)
+- When the user switches **away** from the voice tab while still recording, call `stopVoice()` so the mic doesn't stay hot. Hook into the `Tabs onValueChange` already present.
+- Disable the **Save** button while `transcribing` (currently only blocked while `scanning`) — prevents saving with a stale empty amount mid-transcription. Update the disabled prop on the Save button (line 637).
 
-## Out of scope
-- Demo / partner pages (they render their own labels).
-- Changing what's stored in the DB — `category: 'other'` stays as-is; this is purely a display change.
-- The `t('other')` key itself remains for any other callers.
+### 3. i18n sanity check — `src/lib/i18n.ts`
+Verify these keys exist in **fr / en / ew** (most already do based on the code paths). Add any that are missing:
+`voice`, `tapToRecord`, `listening`, `transcribing`, `transcribeFailed`, `voiceNotSupported`, `micPermissionDenied`, `transcriptHeading`, `editTranscript`, `confirmTranscript`, `correctionThanks`.
+
+If a key is already defined, leave it alone — French is the priority per the request, so at minimum every key above must have a `fr` value.
+
+## What is intentionally NOT changed
+- The Photo tab stays disabled with `bientôt` (out of scope).
+- The edge function is unchanged — already correct for FR.
+- No new dependencies, no schema changes, no new edge functions.
+- `voice-corrections` bucket + `voice_corrections` table already exist and are used by the existing confirm-transcript flow.
+
+## Manual test plan (after deploy)
+1. Open Record → tap "My sales" or "My expenses" → switch to **Voice** tab.
+2. Tap mic, say in French: *« Trois mille cinq cents francs, vente de tomates »*.
+3. Tap mic again to stop → transcript appears in editable textarea, amount field auto-fills with the first detected number.
+4. Edit transcript if needed → tap **Confirmer** → text moves into description.
+5. Pick a category → **Enregistrer** → entry appears in "Today's entries".
 
 ## Files touched
-- `src/pages/Record.tsx`
-- `src/pages/History.tsx`
-- `src/lib/i18n.ts` (only if `income` / `expense` keys are missing)
+- `src/pages/Record.tsx` (enable tab, auto-stop on tab switch, disable Save while transcribing)
+- `src/lib/i18n.ts` (only if any of the listed keys are missing in `fr`)
 
