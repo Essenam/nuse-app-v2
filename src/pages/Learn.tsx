@@ -167,25 +167,26 @@ export default function Learn() {
                     {letter}
                   </div>
                   <p className="flex-1 text-base leading-snug pt-1">{t(optKey)}</p>
-                </div>
-                <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
-                    onClick={() => playQuizAudio(audioLang, optKey, t(optKey))}
-                    className="flex items-center justify-center gap-2 h-12 rounded-lg border border-border bg-muted/40 text-foreground hover:bg-muted transition-colors font-medium"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      playQuizAudio(audioLang, optKey, t(optKey));
+                    }}
+                    aria-label={t('listen')}
+                    className="shrink-0 w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center hover:bg-primary/20 transition-colors"
                   >
                     <Volume2 className="w-5 h-5" />
-                    {t('listen')}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleAnswer(i)}
-                    disabled={selectedAnswer !== null}
-                    className="flex items-center justify-center gap-2 h-12 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors font-semibold disabled:opacity-60"
-                  >
-                    {t('choose')}
                   </button>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => handleAnswer(i)}
+                  disabled={selectedAnswer !== null}
+                  className="w-full flex items-center justify-center h-12 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors font-semibold disabled:opacity-60"
+                >
+                  {t('choose')}
+                </button>
               </div>
             );
           })}
