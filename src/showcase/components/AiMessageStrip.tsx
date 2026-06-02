@@ -1,0 +1,25 @@
+import { Sparkles } from 'lucide-react';
+
+export default function AiMessageStrip({ messages }: { messages: string[] }) {
+  return (
+    <div
+      className="rounded-2xl p-4 flex gap-3"
+      style={{ background: 'linear-gradient(135deg,#09423A,#0c5a4e)', color: '#fff' }}
+    >
+      <div
+        className="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
+        style={{ background: 'rgba(201,178,113,.25)' }}
+      >
+        <Sparkles size={18} style={{ color: 'var(--sc-gold)' }} />
+      </div>
+      <div className="flex-1 space-y-1.5">
+        <div className="text-[11px] uppercase tracking-wider opacity-80">Your AI assistant</div>
+        {messages.map((m, i) => (
+          <p key={i} className="text-sm leading-snug">
+            {m}
+          </p>
+        ))}
+      </div>
+    </div>
+  );
+}
