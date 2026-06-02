@@ -8,7 +8,7 @@ import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid,
   AreaChart, Area, Legend,
 } from 'recharts';
-import { Leaf, GraduationCap, HandHeart, Award, Flame, Calendar } from 'lucide-react';
+import { Leaf, GraduationCap, HandHeart, Award, Flame, Calendar, Info } from 'lucide-react';
 import ComingSoonBadge, { comingSoonToast } from '../../components/ComingSoonBadge';
 
 const SDGS = [
@@ -55,21 +55,50 @@ export default function Growth() {
 
       {/* Impact KPIs */}
       <section className="space-y-4">
-        <h2 className="text-sm font-bold uppercase" style={{ color: 'var(--sc-muted)' }}>Impact</h2>
+        <div className="flex items-center justify-between flex-wrap gap-2">
+          <h2 className="text-sm font-bold uppercase" style={{ color: 'var(--sc-muted)' }}>Impact</h2>
+          <span
+            className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-full"
+            style={{ background: 'var(--sc-gold-soft)', color: 'var(--sc-primary)' }}
+          >
+            <Info size={12} /> Illustrative — methodology in development
+          </span>
+        </div>
+
+        <div
+          className="sc-card p-4 text-sm flex gap-3"
+          style={{ borderLeft: '3px solid var(--sc-gold)' }}
+        >
+          <Info size={16} className="shrink-0 mt-0.5" style={{ color: 'var(--sc-gold)' }} />
+          <div style={{ color: 'var(--sc-muted)' }}>
+            <strong style={{ color: 'var(--sc-ink)' }}>How we measure.</strong>{' '}
+            Jobs, women employed, growth and repayment are <strong>directly observed</strong> from
+            bookkeeping and business profiles. CO₂ avoided, waste diverted and households served are{' '}
+            <strong>activity-based estimates</strong> derived from declared business activity and
+            standard emission factors — not third-party verified. SDG mapping is a qualitative tag
+            tied to at least one measurable indicator per goal. See methodology notes below.
+          </div>
+        </div>
+
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <KpiCard label="Jobs created" value={jobs} accent="green" />
-          <KpiCard label="Women employed" value={women} accent="gold" />
-          <KpiCard label="Avg. revenue growth" value={`+${avgGrowth}%`} />
-          <KpiCard label="Portfolio success rate" value="94%" accent="green" />
-          <KpiCard label="CO₂ avoided" value={`${co2.toLocaleString()} kg`} />
-          <KpiCard label="Waste diverted" value={`${waste.toLocaleString()} kg`} />
-          <KpiCard label="Households served" value={households} />
-          <KpiCard label="Cities reached" value={new Set(BUSINESSES.map((b) => b.location)).size} />
+          <KpiCard label="Jobs created" value={jobs} accent="green" hint="Observed" />
+          <KpiCard label="Women employed" value={women} accent="gold" hint="Observed" />
+          <KpiCard label="Avg. revenue growth" value={`+${avgGrowth}%`} hint="Observed" />
+          <KpiCard label="Portfolio success rate" value="94%" accent="green" hint="Observed" />
+          <KpiCard label="CO₂ avoided" value={`${co2.toLocaleString()} kg`} hint="Estimated" />
+          <KpiCard label="Waste diverted" value={`${waste.toLocaleString()} kg`} hint="Estimated" />
+          <KpiCard label="Households served" value={households} hint="Self-reported" />
+          <KpiCard label="Cities reached" value={new Set(BUSINESSES.map((b) => b.location)).size} hint="Observed" />
         </div>
 
         <div className="sc-card p-5">
-          <div className="text-xs font-semibold uppercase mb-3" style={{ color: 'var(--sc-muted)' }}>
-            SDG alignment
+          <div className="flex items-center justify-between mb-3">
+            <div className="text-xs font-semibold uppercase" style={{ color: 'var(--sc-muted)' }}>
+              SDG alignment
+            </div>
+            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full" style={{ background: 'var(--sc-line)', color: 'var(--sc-muted)' }}>
+              Qualitative tag · indicator-backed
+            </span>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             {SDGS.map((s) => (
@@ -79,6 +108,10 @@ export default function Growth() {
               </div>
             ))}
           </div>
+          <p className="text-xs mt-3" style={{ color: 'var(--sc-muted)' }}>
+            Each SDG is mapped at onboarding and tied to a measurable indicator: SDG 5 → women employed,
+            SDG 8 → jobs created, SDG 12 → waste diverted (est.), SDG 13 → CO₂ avoided (est.).
+          </p>
         </div>
 
         <div className="grid md:grid-cols-2 gap-4">
@@ -245,6 +278,23 @@ export default function Growth() {
             })}
           </div>
         </div>
+      </section>
+
+      {/* Methodology footer */}
+      <section className="sc-card p-5 text-xs space-y-3" style={{ color: 'var(--sc-muted)' }}>
+        <div className="flex items-center gap-2 text-sm font-bold uppercase" style={{ color: 'var(--sc-ink)' }}>
+          <Info size={14} /> Methodology notes
+        </div>
+        <div className="grid md:grid-cols-2 gap-x-6 gap-y-2">
+          <p><strong style={{ color: 'var(--sc-ink)' }}>Observed metrics.</strong> Jobs, women employed, revenue growth, repayment compliance and active reach are calculated from NUSE bookkeeping entries and business profile fields. Refreshed nightly.</p>
+          <p><strong style={{ color: 'var(--sc-ink)' }}>Estimated metrics.</strong> CO₂ avoided and waste diverted are derived from declared business activity (units produced, materials processed) multiplied by published emission/waste factors (GHG Protocol, Ecoinvent). Not third-party verified.</p>
+          <p><strong style={{ color: 'var(--sc-ink)' }}>Self-reported metrics.</strong> Households served and impact narratives come from the entrepreneur and are reviewed at coaching sessions, not independently audited.</p>
+          <p><strong style={{ color: 'var(--sc-ink)' }}>SDG mapping.</strong> Each business is mapped to 2–4 relevant SDGs at onboarding. We never display an SDG without a backing quantitative indicator from the lists above.</p>
+        </div>
+        <p className="pt-2 border-t" style={{ borderColor: 'var(--sc-line)' }}>
+          A full methodology document with per-sector conversion factors will accompany Q3 partner reports.
+          Until then, estimated figures are clearly labelled <em>Estimated</em> in every view.
+        </p>
       </section>
     </div>
   );
