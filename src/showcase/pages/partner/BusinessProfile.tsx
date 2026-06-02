@@ -64,7 +64,7 @@ export default function BusinessProfile() {
       </div>
 
       <div className="flex gap-1 border-b" style={{ borderColor: 'var(--sc-line)' }}>
-        {(['financials', 'repayment', 'coaching', 'impact'] as Tab[]).map((t) => (
+        {(['financials', 'repayment', 'impact'] as Tab[]).map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
@@ -149,54 +149,6 @@ export default function BusinessProfile() {
               <ComingSoonBadge variant="soon" size="xs" />
             </div>
           </div>
-        </div>
-      )}
-
-      {tab === 'coaching' && (
-        <div className="sc-card p-5">
-          <div className="flex items-center justify-between mb-4 gap-2 flex-wrap">
-            <div className="text-xs font-semibold uppercase" style={{ color: 'var(--sc-muted)' }}>
-              Coaching log
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                className="sc-btn-ghost text-xs px-3 py-1.5"
-                onClick={() => comingSoonToast('Adding coaching notes')}
-              >
-                Add note
-              </button>
-              <ComingSoonBadge variant="soon" size="xs" />
-            </div>
-          </div>
-          {sessions.length === 0 ? (
-            <p className="text-sm" style={{ color: 'var(--sc-muted)' }}>No sessions recorded yet.</p>
-          ) : (
-            <div className="space-y-3">
-              {sessions.map((s) => (
-                <div key={s.id} className="flex gap-3">
-                  <div
-                    className="w-10 text-center shrink-0 rounded-lg py-1.5"
-                    style={{ background: s.status === 'upcoming' ? 'var(--sc-gold-soft)' : 'var(--sc-primary-50)', color: 'var(--sc-primary)' }}
-                  >
-                    <div className="text-[10px] font-bold uppercase">{s.date.slice(5, 7)}/{s.date.slice(8, 10)}</div>
-                  </div>
-                  <div className="flex-1 pb-3 border-b" style={{ borderColor: 'var(--sc-line)' }}>
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="font-semibold text-sm">{s.topic}</div>
-                      <span
-                        className="text-[10px] uppercase font-bold px-2 py-0.5 rounded"
-                        style={{ background: s.status === 'upcoming' ? 'var(--sc-gold-soft)' : '#e3f4ec', color: s.status === 'upcoming' ? '#8a5b14' : '#1d6b48' }}
-                      >
-                        {s.status}
-                      </span>
-                    </div>
-                    <div className="text-xs mt-0.5" style={{ color: 'var(--sc-muted)' }}>with {s.coach}</div>
-                    <div className="text-sm mt-1">{s.notes}</div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
         </div>
       )}
 
