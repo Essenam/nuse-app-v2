@@ -11,10 +11,9 @@ import {
 import { ArrowLeft, MapPin, Users, Calendar, Check, X, Leaf } from 'lucide-react';
 import ScoreBreakdownCard from '../../components/ScoreBreakdown';
 import { getScoreBreakdown } from '../../data/scoreBreakdown';
-import { SESSIONS } from '../../data/coachingLog';
 import ComingSoonBadge, { comingSoonToast } from '../../components/ComingSoonBadge';
 
-type Tab = 'financials' | 'repayment' | 'coaching' | 'impact';
+type Tab = 'financials' | 'repayment' | 'impact';
 
 export default function BusinessProfile() {
   const { businessId } = useParams();
@@ -23,7 +22,6 @@ export default function BusinessProfile() {
   if (!b) return <div className="p-8">Not found.</div>;
 
   const score = getScoreBreakdown(b.id);
-  const sessions = SESSIONS.filter((s) => s.businessId === b.id);
 
   // Mock 12-row amortization
   const monthsArr = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
