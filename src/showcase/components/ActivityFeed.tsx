@@ -3,7 +3,7 @@ import { Wallet, GraduationCap, Sparkles, AlertTriangle, Award, UserPlus } from 
 import { Alert, AlertType } from '../data/alerts';
 import { getBusiness } from '../data/businesses';
 
-const icons: Record<AlertType, React.ComponentType<{ size?: number }>> = {
+const icons: Record<AlertType, typeof Wallet> = {
   payment: Wallet,
   lesson: GraduationCap,
   insight: Sparkles,
