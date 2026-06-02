@@ -12,6 +12,7 @@ import { ArrowLeft, MapPin, Users, Calendar, Check, X, Leaf } from 'lucide-react
 import ScoreBreakdownCard from '../../components/ScoreBreakdown';
 import { getScoreBreakdown } from '../../data/scoreBreakdown';
 import { SESSIONS } from '../../data/coachingLog';
+import ComingSoonBadge, { comingSoonToast } from '../../components/ComingSoonBadge';
 
 type Tab = 'financials' | 'repayment' | 'coaching' | 'impact';
 
@@ -140,14 +141,34 @@ export default function BusinessProfile() {
             <div className="mt-3 text-sm">
               Next payment <strong>{formatGHS(b.monthlyPayment)}</strong> in {b.nextPaymentDays} days.
             </div>
+            <div className="mt-3 flex items-center gap-2">
+              <button
+                className="sc-btn-ghost text-xs px-3 py-1.5"
+                onClick={() => comingSoonToast('Recording payments')}
+              >
+                Record payment
+              </button>
+              <ComingSoonBadge variant="soon" size="xs" />
+            </div>
           </div>
         </div>
       )}
 
       {tab === 'coaching' && (
         <div className="sc-card p-5">
-          <div className="text-xs font-semibold uppercase mb-4" style={{ color: 'var(--sc-muted)' }}>
-            Coaching log
+          <div className="flex items-center justify-between mb-4 gap-2 flex-wrap">
+            <div className="text-xs font-semibold uppercase" style={{ color: 'var(--sc-muted)' }}>
+              Coaching log
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                className="sc-btn-ghost text-xs px-3 py-1.5"
+                onClick={() => comingSoonToast('Adding coaching notes')}
+              >
+                Add note
+              </button>
+              <ComingSoonBadge variant="soon" size="xs" />
+            </div>
           </div>
           {sessions.length === 0 ? (
             <p className="text-sm" style={{ color: 'var(--sc-muted)' }}>No sessions recorded yet.</p>
