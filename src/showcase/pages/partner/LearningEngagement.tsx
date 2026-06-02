@@ -3,6 +3,7 @@ import { getBusiness } from '../../data/businesses';
 import KpiCard from '../../components/KpiCard';
 import ProgressRow from '../../components/ProgressRow';
 import { GraduationCap, Award, Flame } from 'lucide-react';
+import ComingSoonBadge, { comingSoonToast } from '../../components/ComingSoonBadge';
 
 export default function LearningEngagement() {
   return (
@@ -20,11 +21,11 @@ export default function LearningEngagement() {
         <span className="inline-flex items-center gap-2">
           <button
             className="sc-btn-ghost text-xs px-3 py-1.5"
-            onClick={() => import('../../components/ComingSoonBadge').then((m) => m.comingSoonToast('Assigning learning modules'))}
+            onClick={() => comingSoonToast('Assigning learning modules')}
           >
             Assign module
           </button>
-          <ComingSoonBadgeImport />
+          <ComingSoonBadge variant="soon" size="xs" />
         </span>
       </header>
 
