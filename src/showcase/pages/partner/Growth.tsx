@@ -8,7 +8,7 @@ import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid,
   AreaChart, Area, Legend,
 } from 'recharts';
-import { Leaf, GraduationCap, HandHeart, Award, Flame, Calendar, Info } from 'lucide-react';
+import { Leaf, GraduationCap, HandHeart, Flame, Calendar, Info } from 'lucide-react';
 import ComingSoonBadge, { comingSoonToast } from '../../components/ComingSoonBadge';
 
 const SDGS = [
@@ -154,11 +154,10 @@ export default function Growth() {
           <GraduationCap size={18} style={{ color: 'var(--sc-primary)' }} />
           <h2 className="text-sm font-bold uppercase" style={{ color: 'var(--sc-muted)' }}>Learning engagement</h2>
         </div>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
           <KpiCard label="Lessons completed" value={LEARNING_KPIS.lessonsCompletedThisMonth} hint="This month" accent="green" />
           <KpiCard label="Active learners" value={LEARNING_KPIS.activeLearners} icon={<Flame size={16} />} />
           <KpiCard label="Avg. streak" value={`${LEARNING_KPIS.avgStreak}d`} accent="gold" />
-          <KpiCard label="Certifications" value={LEARNING_KPIS.certifications} icon={<Award size={16} />} />
         </div>
 
         <div className="sc-card overflow-x-auto">
@@ -170,7 +169,6 @@ export default function Growth() {
                   <th key={t} className="text-left px-3 py-3 text-[10px] font-bold uppercase whitespace-nowrap">{t}</th>
                 ))}
                 <th className="text-left px-3 py-3 text-[10px] font-bold uppercase">Streak</th>
-                <th className="text-left px-3 py-3 text-[10px] font-bold uppercase">Certs</th>
               </tr>
             </thead>
             <tbody>
@@ -194,7 +192,6 @@ export default function Growth() {
                     <td className="px-3 py-3 font-bold" style={{ color: e.streakDays >= 14 ? 'var(--sc-success)' : 'var(--sc-ink)' }}>
                       {e.streakDays}d
                     </td>
-                    <td className="px-3 py-3 font-bold">{e.certifications}</td>
                   </tr>
                 );
               })}
