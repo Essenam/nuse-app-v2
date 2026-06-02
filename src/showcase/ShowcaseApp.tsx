@@ -1,4 +1,5 @@
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom';
+import { Toaster } from 'sonner';
 import ViewSwitcher from './components/ViewSwitcher';
 import PhoneFrame from './components/PhoneFrame';
 import BottomNavEntrepreneur from './components/BottomNavEntrepreneur';
@@ -24,6 +25,10 @@ import PartnerInsights from './pages/partner/Insights';
 import Risk from './pages/partner/Risk';
 import Impact from './pages/partner/Impact';
 import Support from './pages/partner/Support';
+import Alerts from './pages/partner/Alerts';
+import Pipeline from './pages/partner/Pipeline';
+import LearningEngagement from './pages/partner/LearningEngagement';
+import Reports from './pages/partner/Reports';
 
 function EntrepreneurLayout() {
   return (
