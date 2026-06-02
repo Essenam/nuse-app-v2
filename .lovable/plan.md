@@ -1,63 +1,158 @@
 
+# NUSE Showcase Demo — Investor-Ready
+
+A self-contained, public demo that lives at `/showcase` (no auth, no NDA, no Supabase calls, no references to any specific partner). It mirrors the real NUSE platform but is generic, scalable, and tells the full ecosystem story.
+
+The existing borrower app, admin shell, MFI partner shell, and `/partner-demo` (lender-specific NDA demo) stay untouched.
 
 ## Goal
-Enable the Voice tab in the Record entry sheet so users can record speech, get it transcribed (French primary, EN/EW also work since the backend already supports them), and have the amount + description auto-filled.
 
-## Why this is small
-The full pipeline is already implemented in `src/pages/Record.tsx`:
-- `startVoice` / `stopVoice` (MediaRecorder)
-- `transcribeBlob` (calls `transcribe-voice` edge function with `language` + `keywords`)
-- Transcript editor + "Confirm" button that appends to description
-- Amount auto-extraction from spoken digits
-- Optional "help improve Ewe" correction upload to `voice-corrections` bucket
+When an investor, NGO, MFI, fund, accelerator, or government program opens the demo, they immediately see:
+- A real, working Entrepreneur Portal (mobile-first)
+- A real, working Partner Dashboard (desktop-first)
+- A one-click view-switcher so they can experience both sides
+- All in NUSE brand colors with realistic data — no lorem ipsum
 
-The edge function `supabase/functions/transcribe-voice/index.ts` already maps `fr → fra` for ElevenLabs Scribe v2 and `ELEVENLABS_API_KEY` is set.
+## Architecture
 
-**The only thing blocking it is the `disabled` flag + `bientôt` badge on the Voice tab trigger** (lines 482–488 of `Record.tsx`).
+New top-level public route, fully isolated from auth (handled like the existing `/partner-demo` branch in `App.tsx`):
 
-## Changes
-
-### 1. `src/pages/Record.tsx` — enable the tab (lines 482–488)
-Replace:
-```tsx
-<TabsTrigger value="voice" disabled className="opacity-60">
-  <span className="flex items-center gap-1">
-    {t('voice')}
-    <span className="text-[9px] bg-muted text-muted-foreground px-1 py-0.5 rounded">
-      bientôt
-    </span>
-  </span>
-</TabsTrigger>
+```text
+/showcase                          → landing + view switcher (Entrepreneur ↔ Partner)
+/showcase/app                      → Entrepreneur Portal shell (mobile frame on desktop)
+  ├─ /                             home dashboard (KPIs + AI messages)
+  ├─ /bookkeeping                  add sale / expense / inventory / payroll / utility + history
+  ├─ /voice                        voice bookkeeping (simulated mic + transcript + auto-categorize)
+  ├─ /insights                     AI business insights
+  ├─ /financing                    financing balance, schedule, payments, progress
+  ├─ /goals                        business + savings goals
+  ├─ /learn                        learning hub (7 topics + progress)
+  ├─ /coach                        conversational AI business coach (scripted answers)
+  └─ /transparency                 "Shared with Your Partner Organization"
+/showcase/partner                  → Partner Dashboard shell (desktop)
+  ├─ /                             portfolio overview KPIs + charts
+  ├─ /portfolio                    portfolio table (status pills, click → profile)
+  ├─ /portfolio/:businessId        business profile + 12-mo financials
+  ├─ /insights                     AI portfolio insights + recommendations
+  ├─ /risk                         risk & performance monitoring
+  ├─ /impact                       impact dashboard
+  └─ /support                      business development support / coaching recs
+/showcase/ecosystem                → 5-step data-flow visualization
 ```
-with a normal enabled trigger:
-```tsx
-<TabsTrigger value="voice">{t('voice')}</TabsTrigger>
+
+A persistent floating "Switch view" pill (top-right) lets the viewer jump between Entrepreneur and Partner at any moment. The landing page (`/showcase`) is a hero with two big entry cards + the ecosystem story.
+
+## Mock data layer
+
+Single source of truth in `src/showcase/data/`:
+- `businesses.ts` — 5 sample businesses (Green Harvest Farms, EcoPack Solutions, Solar Sisters Energy, Fresh Foods Processing, SheBuild Construction) with: owner, location, industry, years operating, employees, financing (amount/outstanding/schedule/payment history), revenue, expenses, profit, cash flow, 12 months of monthly financials, health score, growth trend, impact metrics.
+- `entrepreneur.ts` — the "logged-in" entrepreneur = Ama Mensah / EcoPack Solutions / Accra, Ghana. Today's sales, monthly summaries, transactions feed, goals, learning progress, financing.
+- `transactions.ts` — ~60 realistic transactions across categories (sales, inventory, payroll, transport, utilities) over the last 90 days, deterministic so charts are stable.
+- `insights.ts` — pre-written entrepreneur insights, portfolio insights, coach Q&A pairs.
+- `learning.ts` — 7 topics with lessons + progress.
+- All values in GHS (₵) since the entrepreneur is in Accra; partner dashboard aggregates in GHS too.
+
+Mock data is plain TypeScript — no network, no Supabase, no localStorage required (mutations are stored in a lightweight Zustand store scoped to the showcase so adding a sale during the demo immediately reflects in dashboards).
+
+## Entrepreneur Portal features
+
+- **Home dashboard** — KPI cards (Today's Sales, Monthly Revenue, Expenses, Profit, Cash Flow Status, Health Score, Financing Balance, Next Payment, Growth Trend) + AI message strip with the encouraging copy from the brief.
+- **Bookkeeping** — tabs Sale / Expense / Inventory / Payroll / Utility, each with Date / Amount / Category / Description. Submitting updates the in-memory store. Below: transaction history, revenue / expense / profit / cash position summaries with sparklines.
+- **Voice Bookkeeping** — big mic button → simulated 2-second "listening" → renders one of two scripted transcripts ("I sold 500 cedis of packaging products today" / "I spent 120 cedis on transportation"), shows speech-to-text bubble, auto-detected category pill, and a "Confirm & record" CTA. Positioned as a flagship Nuse capability.
+- **Business Insights** — AI cards with the example insights, each with a chart (recharts: line, bar, area).
+- **Financing** — original amount, current balance, repayment progress bar, schedule table, payment history, "Next payment due in 7 days", "90% repayment compliance".
+- **Goals & Savings** — set/track goals (hire employee, buy equipment, second location, +20% revenue) with progress rings.
+- **Learning Hub** — 7 topic cards with progress %, click → lesson detail.
+- **AI Business Coach** — chat UI with scripted Q&A for the 5 example questions, fully client-side (no LLM call required for the demo).
+- **Transparency Center** — list of exactly what's shared with the partner + the transparency statement.
+
+## Partner Dashboard features
+
+- **Portfolio overview** — KPI cards (Total Businesses, Portfolio Value, Outstanding, Avg Revenue Growth, Repayment Rate, Needs Attention, Jobs Supported, Women Employed) + charts (portfolio growth, repayment rate, sector breakdown).
+- **Portfolio table** — all 5 businesses with sector, financing, revenue trend sparkline, repayment status, health score, last activity, green/yellow/red status. Row click → profile page.
+- **Business profile** — owner, industry, years, employees, financing, location + 12-month revenue/expenses/profit/cash flow charts.
+- **AI portfolio insights** — generated cards with the example portfolio insights + suggested actions.
+- **Risk & Performance** — outstanding balances, repayment history, upcoming payments, risk indicators, health scores, activity heatmap.
+- **Impact dashboard** — jobs created, women employed, revenue growth, businesses expanded, communities served, environmental metrics, success rate, with bar/donut charts.
+- **Business Development Support** — coaching recommendations linked to specific businesses (bookkeeping training, inventory optimization, pricing review, growth planning, expansion financing).
+
+## Ecosystem page
+
+`/showcase/ecosystem` — a 5-step horizontal flow (entrepreneur → Nuse → entrepreneur outputs → partner outputs → opportunities) with icons, copy, and connecting lines. Acts as the "story" page investors land on from the home.
+
+## Generic language enforcement
+
+Throughout the showcase: "Partner Dashboard", "Partner Organization", "your partner", "supporting organizations". No mention of We-Power, CEO Africa, WOCEN, or any specific institution. Sector list is broad (microfinance, community bank, women's program, NGO, cooperative, impact investor, accelerator, dev org) and appears only on the landing page as "Built for".
+
+## Design
+
+- Brand tokens applied locally to the showcase via a CSS scope (`.showcase-root`) so it does not disturb the existing app:
+  - Primary green `#09423A`, gold accent `#C9B271`, ivory background `#F4F3EE`.
+  - Added as HSL semantic tokens in `index.css` under the scope, plus matching Tailwind aliases.
+- Entrepreneur Portal rendered inside a phone-frame mock when viewed on desktop ≥1024px, full-screen on mobile.
+- Partner Dashboard uses a left sidebar (collapsible) + top bar with the view-switcher.
+- Charts: recharts (already in stack). Icons: lucide-react. No new heavy deps.
+
+## File plan
+
+New files only (no edits to existing pages/routes besides the App.tsx routing branch):
+
+```text
+src/App.tsx                                              [edit: add /showcase branch like /partner-demo]
+src/showcase/
+  ShowcaseApp.tsx                                        router + view-switcher provider
+  components/
+    ViewSwitcher.tsx
+    PhoneFrame.tsx
+    KpiCard.tsx
+    InsightCard.tsx
+    StatusPill.tsx
+    SidebarPartner.tsx
+    BottomNavEntrepreneur.tsx
+    AiMessageStrip.tsx
+  data/
+    businesses.ts
+    entrepreneur.ts
+    transactions.ts
+    insights.ts
+    learning.ts
+    coach.ts
+  store/
+    useShowcaseStore.ts                                  Zustand store (transactions, goals, progress)
+  pages/
+    Landing.tsx
+    Ecosystem.tsx
+    entrepreneur/
+      Home.tsx
+      Bookkeeping.tsx
+      Voice.tsx
+      Insights.tsx
+      Financing.tsx
+      Goals.tsx
+      Learn.tsx
+      Coach.tsx
+      Transparency.tsx
+    partner/
+      Overview.tsx
+      Portfolio.tsx
+      BusinessProfile.tsx
+      Insights.tsx
+      Risk.tsx
+      Impact.tsx
+      Support.tsx
+src/index.css                                            [edit: add .showcase-root token scope]
 ```
 
-### 2. Small UX safety tweak (same file)
-- When the user switches **away** from the voice tab while still recording, call `stopVoice()` so the mic doesn't stay hot. Hook into the `Tabs onValueChange` already present.
-- Disable the **Save** button while `transcribing` (currently only blocked while `scanning`) — prevents saving with a stale empty amount mid-transcription. Update the disabled prop on the Save button (line 637).
+## Out of scope (intentionally)
 
-### 3. i18n sanity check — `src/lib/i18n.ts`
-Verify these keys exist in **fr / en / ew** (most already do based on the code paths). Add any that are missing:
-`voice`, `tapToRecord`, `listening`, `transcribing`, `transcribeFailed`, `voiceNotSupported`, `micPermissionDenied`, `transcriptHeading`, `editTranscript`, `confirmTranscript`, `correctionThanks`.
+- No Supabase tables, no edge functions, no auth.
+- No changes to the existing borrower app, admin, MFI partner shell, or `/partner-demo` NDA demo.
+- No real LLM calls — coach + insights are scripted for deterministic demos.
+- No i18n inside the showcase (English only; the production app keeps its EN/FR).
+- No PDF export in v1 (can be added later if needed).
 
-If a key is already defined, leave it alone — French is the priority per the request, so at minimum every key above must have a `fr` value.
+## Technical notes (for non-technical reader, skip if you like)
 
-## What is intentionally NOT changed
-- The Photo tab stays disabled with `bientôt` (out of scope).
-- The edge function is unchanged — already correct for FR.
-- No new dependencies, no schema changes, no new edge functions.
-- `voice-corrections` bucket + `voice_corrections` table already exist and are used by the existing confirm-transcript flow.
-
-## Manual test plan (after deploy)
-1. Open Record → tap "My sales" or "My expenses" → switch to **Voice** tab.
-2. Tap mic, say in French: *« Trois mille cinq cents francs, vente de tomates »*.
-3. Tap mic again to stop → transcript appears in editable textarea, amount field auto-fills with the first detected number.
-4. Edit transcript if needed → tap **Confirmer** → text moves into description.
-5. Pick a category → **Enregistrer** → entry appears in "Today's entries".
-
-## Files touched
-- `src/pages/Record.tsx` (enable tab, auto-stop on tab switch, disable Save while transcribing)
-- `src/lib/i18n.ts` (only if any of the listed keys are missing in `fr`)
-
+- The showcase is wired exactly like the existing `/partner-demo` branch: a `currentPath.startsWith('/showcase')` check in `App.tsx` short-circuits auth and renders `ShowcaseApp`.
+- All mock data is deterministic — same numbers every load — so screenshots and screen-share demos are reproducible.
+- A small Zustand store lets adding a sale or marking a lesson complete during the live demo persist for the session only.
