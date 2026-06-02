@@ -8,7 +8,7 @@ export default function Insights() {
       <header className="flex items-center gap-2">
         <Sparkles size={22} style={{ color: 'var(--sc-gold)' }} />
         <div>
-          <h1 className="text-2xl font-bold">AI Portfolio Insights</h1>
+          <h1 className="text-2xl font-bold">Portfolio Insights</h1>
           <p className="text-sm" style={{ color: 'var(--sc-muted)' }}>
             Patterns and recommendations from your portfolio's daily activity.
           </p>

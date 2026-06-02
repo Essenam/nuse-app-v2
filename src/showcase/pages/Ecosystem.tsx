@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 
 const steps = [
   { n: 1, icon: Smartphone, title: 'Entrepreneur records activity', body: 'Daily sales, expenses, inventory — captured manually, by voice, or by photo.' },
-  { n: 2, icon: Database, title: 'Nuse organizes and analyzes', body: 'AI structures the data into clean books, KPIs, and insights — in real time.' },
+  { n: 2, icon: Database, title: 'Nuse organizes and analyzes', body: 'Activity is structured into clean books, KPIs, and insights — in real time.' },
   { n: 3, icon: BookOpen, title: 'Entrepreneur receives value', body: 'Bookkeeping, coaching, financial insights, and learning — tailored to their numbers.' },
   { n: 4, icon: Building2, title: 'Partner organizations gain visibility', body: 'Portfolio dashboards, risk monitoring, and impact reporting — without spreadsheets.' },
   { n: 5, icon: Rocket, title: 'New opportunities unlocked', body: 'Financing readiness, follow-on capital, and business growth support, earned through data.' },

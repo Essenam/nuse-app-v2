@@ -11,7 +11,7 @@ export default function Insights() {
       <header>
         <h1 className="text-xl font-bold">Business Insights</h1>
         <p className="text-xs" style={{ color: 'var(--sc-muted)' }}>
-          AI summaries from your daily activity.
+          Plain-language summaries from your daily activity.
         </p>
       </header>
 
