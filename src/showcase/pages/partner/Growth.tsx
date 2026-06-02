@@ -1,7 +1,5 @@
 import { BUSINESSES, getBusiness } from '../../data/businesses';
 import { LESSON_TOPICS, ENGAGEMENT, LEARNING_KPIS } from '../../data/learningEngagement';
-import { SESSIONS, COACHES } from '../../data/coachingLog';
-import { SUPPORT_RECOMMENDATIONS } from '../../data/insights';
 import KpiCard from '../../components/KpiCard';
 import ProgressRow from '../../components/ProgressRow';
 import {
