@@ -59,6 +59,7 @@ export default function ShowcaseApp() {
     <div className="showcase-root">
       <BrowserRouter>
         <ViewSwitcher />
+        <Toaster position="top-center" richColors />
         <Routes>
           <Route path="/showcase" element={<Landing />} />
           <Route path="/showcase/ecosystem" element={<Ecosystem />} />
@@ -77,12 +78,16 @@ export default function ShowcaseApp() {
 
           <Route path="/showcase/partner" element={<PartnerLayout />}>
             <Route index element={<Overview />} />
+            <Route path="alerts" element={<Alerts />} />
             <Route path="portfolio" element={<Portfolio />} />
             <Route path="portfolio/:businessId" element={<BusinessProfile />} />
+            <Route path="pipeline" element={<Pipeline />} />
             <Route path="insights" element={<PartnerInsights />} />
-            <Route path="risk" element={<Risk />} />
-            <Route path="impact" element={<Impact />} />
             <Route path="support" element={<Support />} />
+            <Route path="learning" element={<LearningEngagement />} />
+            <Route path="impact" element={<Impact />} />
+            <Route path="risk" element={<Risk />} />
+            <Route path="reports" element={<Reports />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/showcase" replace />} />
