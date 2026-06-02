@@ -41,7 +41,7 @@ export default function DemoImpactReport() {
 
       <Section icon={<Building2 className="w-4 h-4" />} title={t('pd_impact_loan_section')}>
         <Row label={t('pd_impact_ready_count')} value={String(eligibleCount)} />
-        <Row label={t('pd_impact_avg_score')} value={String(demoStats.avgScore)} />
+        <Row label={t('pd_impact_avg_score')} value="Coming soon" />
       </Section>
 
       <Card>
@@ -66,7 +66,7 @@ export default function DemoImpactReport() {
                     <td className="py-2 px-3 text-right">{c.monthlyRevenue.toLocaleString()} CFA</td>
                     <td className="py-2 px-3 text-right text-success font-semibold">+{c.revenueLiftPct}%</td>
                     <td className="py-2 px-3 text-right">{c.lessonsCompleted}</td>
-                    <td className="py-2 px-3 text-right font-semibold">{c.nuseScore}</td>
+                    <td className="py-2 px-3 text-right font-semibold text-muted-foreground/60 select-none">•••</td>
                     <td className="py-2 pl-3 text-right">{t(`pd_impact_loan_${c.loanStatus}`)}</td>
                   </tr>
                 ))}

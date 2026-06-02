@@ -45,7 +45,7 @@ export default function PartnerDemoDashboard() {
         title={t('pd_pillar_loan')}
         sub={t('pd_pillar_loan_sub')}
         kpis={[
-          { label: t('pd_kpi_avg_score'), value: String(demoStats.avgScore) },
+          { label: t('pd_kpi_avg_score'), value: 'Soon' },
           { label: t('pd_kpi_active_loans'), value: String(demoStats.activeLoans) },
           { label: t('pd_kpi_on_time'), value: `${demoStats.onTimeRate}%` },
         ]}
@@ -107,7 +107,7 @@ export default function PartnerDemoDashboard() {
                 </div>
                 <div className="text-right shrink-0">
                   <p className="text-[10px] uppercase text-muted-foreground tracking-wide">{t('pd_ready_score')}</p>
-                  <p className="text-lg font-bold leading-none">{b.nuseScore}</p>
+                  <p className="text-lg font-bold leading-none text-muted-foreground/60 select-none">•••</p>
                 </div>
               </div>
             ))}

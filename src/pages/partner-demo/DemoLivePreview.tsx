@@ -82,7 +82,7 @@ function DashboardPane() {
     { label: 'Total clients', value: demoStats.clientsTracking, icon: Users, color: 'text-primary' },
     { label: 'Active loans', value: demoStats.activeLoans, icon: CreditCard, color: 'text-success' },
     { label: 'On-time rate', value: `${demoStats.onTimeRate}%`, icon: AlertTriangle, color: 'text-secondary-foreground' },
-    { label: 'Avg Nuse Score', value: demoStats.avgScore, icon: TrendingUp, color: 'text-primary' },
+    { label: 'Avg NUSE Score', value: 'Soon', icon: TrendingUp, color: 'text-primary' },
   ];
   return (
     <div className="space-y-4">
@@ -141,8 +141,7 @@ function ClientsPane({ onOpen }: { onOpen: (c: DemoClient) => void }) {
                 <p className="text-xs text-muted-foreground">{t(c.businessKey as any)} · {t(c.neighborhoodKey as any)}</p>
               </div>
               <div className="flex items-center gap-2 shrink-0">
-                <ScoreStatusBadge status="estimated" size="xs" />
-                <span className="text-sm font-semibold">{c.nuseScore}</span>
+                <span className="text-[10px] px-1.5 py-0.5 rounded bg-primary/10 text-primary font-bold uppercase tracking-wide">Score soon</span>
               </div>
             </CardContent>
           </Card>

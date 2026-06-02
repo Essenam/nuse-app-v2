@@ -18,7 +18,7 @@ export default function PartnerDashboard() {
     { label: 'Total clients', value: clients.length, icon: Users, color: 'text-primary' },
     { label: 'Active loans', value: 0, icon: CreditCard, color: 'text-success' },
     { label: 'Overdue payments', value: 0, icon: AlertTriangle, color: 'text-destructive' },
-    { label: 'Avg Nuse Score', value: '—', icon: TrendingUp, color: 'text-secondary-foreground' },
+    { label: 'Avg NUSE Score', value: 'Soon', icon: TrendingUp, color: 'text-secondary-foreground' },
   ];
 
   return (
