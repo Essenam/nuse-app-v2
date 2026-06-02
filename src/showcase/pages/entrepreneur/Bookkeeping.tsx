@@ -1,7 +1,16 @@
 import { useState } from 'react';
 import { useShowcaseStore, formatGHS } from '../../store/useShowcaseStore';
 import { CATEGORY_BY_TYPE, type TxnType } from '../../data/transactions';
-import { Plus } from 'lucide-react';
+import { Plus, Keyboard, Mic, Camera } from 'lucide-react';
+import ComingSoonBadge, { comingSoonToast } from '../../components/ComingSoonBadge';
+
+type EntryMode = 'manual' | 'voice' | 'photo';
+
+const ENTRY_MODES: { id: EntryMode; label: string; icon: typeof Keyboard; soon?: boolean }[] = [
+  { id: 'manual', label: 'Manual', icon: Keyboard },
+  { id: 'voice', label: 'Voice', icon: Mic, soon: true },
+  { id: 'photo', label: 'Photo', icon: Camera, soon: true },
+];
 
 const TYPES: { id: TxnType; label: string }[] = [
   { id: 'sale', label: 'Sale' },
