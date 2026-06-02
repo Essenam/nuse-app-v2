@@ -8,7 +8,7 @@ import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid,
   AreaChart, Area, Legend,
 } from 'recharts';
-import { Leaf, GraduationCap, HandHeart, Award, Flame, Calendar } from 'lucide-react';
+import { Leaf, GraduationCap, HandHeart, Award, Flame, Calendar, Info } from 'lucide-react';
 import ComingSoonBadge, { comingSoonToast } from '../../components/ComingSoonBadge';
 
 const SDGS = [
