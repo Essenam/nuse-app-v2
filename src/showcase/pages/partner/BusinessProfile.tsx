@@ -85,7 +85,7 @@ export default function BusinessProfile() {
       {tab === 'financials' && (
         <div className="sc-card p-5">
           <div className="text-xs font-semibold uppercase mb-3" style={{ color: 'var(--sc-muted)' }}>
-            Revenue · Expenses · Profit · Cash flow — 12 months
+            Revenue · Expenses · Profit · Cash flow - 12 months
           </div>
           <ResponsiveContainer width="100%" height={340}>
             <ComposedChart data={b.monthly}>
@@ -116,7 +116,7 @@ export default function BusinessProfile() {
               <div key={i} className="grid grid-cols-[60px_1fr_1fr_90px] text-sm py-2 border-b items-center" style={{ borderColor: 'var(--sc-line)' }}>
                 <div className="font-semibold">{r.month}</div>
                 <div>{formatGHS(r.due)}</div>
-                <div>{r.paid > 0 ? formatGHS(r.paid) : '—'}</div>
+                <div>{r.paid > 0 ? formatGHS(r.paid) : '-'}</div>
                 <div className="text-right">
                   <StatusBadge status={r.status} />
                 </div>

@@ -23,7 +23,7 @@ export const ENTREPRENEUR_INSIGHTS = [
   {
     id: 'i4',
     title: 'Inventory aligned with demand',
-    body: 'Inventory purchases this month match your sales growth — no over-stock risk.',
+    body: 'Inventory purchases this month match your sales growth - no over-stock risk.',
     metric: 'On track',
     tone: 'neutral' as const,
   },
@@ -68,7 +68,7 @@ export const PORTFOLIO_INSIGHTS = [
   {
     id: 'p5',
     title: 'Repayment performance remains strong',
-    body: 'Portfolio repayment rate is 94% — above sector average.',
+    body: 'Portfolio repayment rate is 94% - above sector average.',
     action: 'Continue current monitoring cadence.',
     tone: 'positive' as const,
   },

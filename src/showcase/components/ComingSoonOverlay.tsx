@@ -4,7 +4,7 @@ import ComingSoonBadge from './ComingSoonBadge';
 export default function ComingSoonOverlay({
   children,
   variant = 'dev',
-  message = 'This module is in development — illustrative preview shown below.',
+  message = 'This module is in development - illustrative preview shown below.',
 }: {
   children: ReactNode;
   variant?: 'soon' | 'dev' | 'preview';

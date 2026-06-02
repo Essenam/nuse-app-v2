@@ -47,7 +47,7 @@ export default function Financing() {
           </div>
           <div className="flex justify-between text-xs mt-1.5 opacity-90">
             <span>{pct}% repaid</span>
-            <span>{ENTREPRENEUR.financingOriginal > 0 ? `${100 - pct}% left` : '—'}</span>
+            <span>{ENTREPRENEUR.financingOriginal > 0 ? `${100 - pct}% left` : '-'}</span>
           </div>
         </div>
       </div>

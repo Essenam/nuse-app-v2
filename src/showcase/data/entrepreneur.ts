@@ -19,7 +19,7 @@ export const ENTREPRENEUR = {
 };
 
 export const AI_HOME_MESSAGES = [
-  'Your sales increased 12% this month — your best month so far.',
+  'Your sales increased 12% this month - your best month so far.',
   'Profit margin improved by 3 points compared to last month.',
   'Cash flow remains healthy. You can cover the next 6 weeks comfortably.',
   'You are on track to achieve your quarterly growth goal.',
@@ -33,7 +33,7 @@ export const GOALS = [
 ];
 
 export const SHARED_WITH_PARTNER = [
-  { label: 'Revenue trends', detail: 'Monthly totals — no individual customer data' },
+  { label: 'Revenue trends', detail: 'Monthly totals - no individual customer data' },
   { label: 'Expense trends', detail: 'Category-level summaries' },
   { label: 'Repayment status', detail: 'On-time payment record' },
   { label: 'Business growth indicators', detail: 'Health score, growth trend' },
