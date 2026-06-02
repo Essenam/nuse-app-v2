@@ -44,6 +44,7 @@ import DemoLoans from '@/pages/partner-demo/DemoLoans';
 import DemoImpactReport from '@/pages/partner-demo/DemoImpactReport';
 import DemoTour from '@/pages/partner-demo/DemoTour';
 import DemoLivePreview from '@/pages/partner-demo/DemoLivePreview';
+import ShowcaseApp from '@/showcase/ShowcaseApp';
 
 // Persisted React Query cache so the app loads with last-known data when offline.
 const queryClient = new QueryClient({
