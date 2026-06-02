@@ -6,7 +6,7 @@ import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid,
   AreaChart, Area, Legend,
 } from 'recharts';
-import { Leaf, GraduationCap, HandHeart, Flame, Calendar, Info } from 'lucide-react';
+import { Leaf, GraduationCap, Flame, Info } from 'lucide-react';
 import ComingSoonBadge, { comingSoonToast } from '../../components/ComingSoonBadge';
 
 const SDGS = [
@@ -36,8 +36,6 @@ export default function Growth() {
     Women: b.womenEmployed,
   }));
 
-  const upcoming = SESSIONS.filter((s) => s.status === 'upcoming');
-  const completed = SESSIONS.filter((s) => s.status === 'completed');
 
   return (
     <div className="p-6 lg:p-8 space-y-8">
@@ -46,7 +44,7 @@ export default function Growth() {
         <div>
           <h1 className="text-2xl font-bold">Impact & Learning</h1>
           <p className="text-sm" style={{ color: 'var(--sc-muted)' }}>
-            Outcomes, education progress, and coaching across your portfolio.
+            Outcomes and education progress across your portfolio.
           </p>
         </div>
       </header>
@@ -195,83 +193,6 @@ export default function Growth() {
               })}
             </tbody>
           </table>
-        </div>
-      </section>
-
-      {/* Coaching */}
-      <section className="space-y-4">
-        <div className="flex items-center gap-2">
-          <HandHeart size={18} style={{ color: 'var(--sc-primary)' }} />
-          <h2 className="text-sm font-bold uppercase" style={{ color: 'var(--sc-muted)' }}>Coaching & support</h2>
-        </div>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <KpiCard label="Coaches" value={COACHES.length} />
-          <KpiCard label="Upcoming sessions" value={upcoming.length} accent="gold" />
-          <KpiCard label="Sessions this month" value={completed.length} accent="green" />
-          <KpiCard label="Active recommendations" value={SUPPORT_RECOMMENDATIONS.length} />
-        </div>
-
-        <div className="sc-card p-5">
-          <h3 className="text-sm font-bold uppercase mb-3 flex items-center gap-2" style={{ color: 'var(--sc-muted)' }}>
-            <Calendar size={14} /> Upcoming sessions
-          </h3>
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-3">
-            {upcoming.map((s) => {
-              const b = getBusiness(s.businessId);
-              return (
-                <div key={s.id} className="flex gap-3 p-3 rounded-xl border" style={{ borderColor: 'var(--sc-line)' }}>
-                  <div
-                    className="w-12 text-center shrink-0 rounded-lg py-2"
-                    style={{ background: 'var(--sc-gold-soft)', color: 'var(--sc-primary)' }}
-                  >
-                    <div className="text-[9px] font-bold uppercase">{s.date.slice(5, 7)}/{s.date.slice(8, 10)}</div>
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="font-semibold text-sm truncate">{s.topic}</div>
-                    <div className="text-xs" style={{ color: 'var(--sc-muted)' }}>{b?.name} · with {s.coach}</div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        <div>
-          <h3 className="text-sm font-bold uppercase mb-3" style={{ color: 'var(--sc-muted)' }}>Recommended actions</h3>
-          <div className="grid md:grid-cols-2 gap-3">
-            {SUPPORT_RECOMMENDATIONS.map((r, i) => {
-              const b = getBusiness(r.businessId);
-              if (!b) return null;
-              return (
-                <div key={i} className="sc-card p-5 flex gap-3">
-                  <div
-                    className="w-10 h-10 rounded-xl shrink-0 flex items-center justify-center font-bold text-white"
-                    style={{ background: 'var(--sc-primary)' }}
-                  >
-                    {b.name.slice(0, 2).toUpperCase()}
-                  </div>
-                  <div className="flex-1">
-                    <div className="text-xs" style={{ color: 'var(--sc-muted)' }}>
-                      {b.name} · {b.owner}
-                    </div>
-                    <div className="font-semibold mt-0.5">{r.topic}</div>
-                    <p className="text-sm mt-1" style={{ color: 'var(--sc-muted)' }}>
-                      {r.reason}
-                    </p>
-                    <div className="mt-3 flex items-center gap-2 flex-wrap">
-                      <button
-                        className="sc-btn-ghost text-xs px-3 py-1.5"
-                        onClick={() => comingSoonToast(`Scheduling "${r.topic}" with ${b.owner}`)}
-                      >
-                        Schedule session
-                      </button>
-                      <ComingSoonBadge variant="soon" size="xs" />
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
         </div>
       </section>
 
