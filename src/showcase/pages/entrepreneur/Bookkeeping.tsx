@@ -50,6 +50,43 @@ export default function Bookkeeping() {
     <div className="p-4 space-y-4 pb-6">
       <h1 className="text-xl font-bold">Bookkeeping</h1>
 
+      <div>
+        <div className="text-[10px] uppercase font-bold mb-1.5" style={{ color: 'var(--sc-muted)' }}>
+          How would you like to add?
+        </div>
+        <div className="grid grid-cols-3 gap-2">
+          {ENTRY_MODES.map((m) => {
+            const active = entryMode === m.id;
+            return (
+              <button
+                key={m.id}
+                onClick={() => {
+                  if (m.soon) {
+                    comingSoonToast(`${m.label} entry`);
+                    return;
+                  }
+                  setEntryMode(m.id);
+                }}
+                className="relative sc-card p-3 flex flex-col items-center gap-1 transition-all"
+                style={{
+                  background: active ? 'var(--sc-primary)' : '#fff',
+                  color: active ? '#fff' : 'var(--sc-ink)',
+                  borderColor: active ? 'var(--sc-primary)' : 'var(--sc-line)',
+                }}
+              >
+                <m.icon size={20} />
+                <span className="text-xs font-semibold">{m.label}</span>
+                {m.soon && (
+                  <span className="absolute -top-1.5 -right-1.5">
+                    <ComingSoonBadge variant="soon" size="xs" label="Soon" />
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       <div className="grid grid-cols-3 gap-2">
         <div className="sc-card p-3">
           <div className="text-[10px] uppercase font-semibold" style={{ color: 'var(--sc-muted)' }}>
