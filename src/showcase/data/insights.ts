@@ -74,12 +74,3 @@ export const PORTFOLIO_INSIGHTS = [
   },
 ];
 
-export const SUPPORT_RECOMMENDATIONS = [
-  { businessId: 'fresh-foods', topic: 'Bookkeeping training', reason: 'Inconsistent daily entries over the last 3 weeks.' },
-  { businessId: 'fresh-foods', topic: 'Inventory optimization', reason: 'Inventory growing 1.5× faster than sales.' },
-  { businessId: 'shebuild', topic: 'Cash-flow coaching', reason: '6 weeks of negative cash flow.' },
-  { businessId: 'shebuild', topic: 'Pricing review', reason: 'Margins below sector benchmark.' },
-  { businessId: 'ecopack', topic: 'Growth planning', reason: 'On track for 20% YoY — ready for next stage.' },
-  { businessId: 'green-harvest', topic: 'Expansion financing discussion', reason: 'Meets follow-on financing criteria.' },
-  { businessId: 'solar-sisters', topic: 'Expansion financing discussion', reason: 'Highest growth trend in portfolio.' },
-];

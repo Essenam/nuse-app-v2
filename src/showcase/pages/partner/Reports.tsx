@@ -15,7 +15,7 @@ export default function Reports() {
               <ComingSoonBadge variant="dev" />
             </div>
             <p className="text-sm" style={{ color: 'var(--sc-muted)' }}>
-              Generate and download portfolio, impact, risk and coaching reports.
+              Generate and download portfolio, impact, risk and financial reports.
             </p>
           </div>
         </div>
