@@ -4,6 +4,7 @@ import ViewSwitcher from './components/ViewSwitcher';
 import PhoneFrame from './components/PhoneFrame';
 import BottomNavEntrepreneur from './components/BottomNavEntrepreneur';
 import SidebarPartner from './components/SidebarPartner';
+import PartnerMobileNav from './components/PartnerMobileNav';
 
 import Landing from './pages/Landing';
 import Ecosystem from './pages/Ecosystem';
