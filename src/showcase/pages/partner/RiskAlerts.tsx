@@ -1,15 +1,21 @@
+import { useState } from 'react';
 import { BUSINESSES } from '../../data/businesses';
+import { ALERTS } from '../../data/alerts';
+import ActivityFeed from '../../components/ActivityFeed';
 import StatusPill from '../../components/StatusPill';
-import { formatGHS } from '../../store/useShowcaseStore';
-import { AlertTriangle } from 'lucide-react';
-import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
 import KpiCard from '../../components/KpiCard';
+import { formatGHS } from '../../store/useShowcaseStore';
+import { AlertTriangle, Bell, Filter } from 'lucide-react';
+import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
 import ComingSoonBadge, { comingSoonToast } from '../../components/ComingSoonBadge';
 
-export default function Risk() {
-  const sorted = [...BUSINESSES].sort((a, b) => a.healthScore - b.healthScore);
+const TYPES = ['all', 'risk', 'payment', 'lesson', 'insight', 'milestone', 'onboarding'] as const;
 
-  // Risk score distribution
+export default function RiskAlerts() {
+  const [type, setType] = useState<typeof TYPES[number]>('all');
+  const list = type === 'all' ? ALERTS : ALERTS.filter((a) => a.type === type);
+
+  const sorted = [...BUSINESSES].sort((a, b) => a.healthScore - b.healthScore);
   const buckets = [
     { range: '0-40', count: 0 },
     { range: '40-60', count: 0 },
@@ -24,19 +30,30 @@ export default function Risk() {
   });
 
   const signals = [
-    { level: 'high' as const,   bizId: 'shebuild',     text: 'SheBuild Construction · 6 weeks of negative cash flow · payment due in 2 days' },
-    { level: 'medium' as const, bizId: 'fresh-foods',  text: 'Fresh Foods Processing · Inventory growing 1.5× faster than sales' },
-    { level: 'medium' as const, bizId: 'fresh-foods',  text: 'Fresh Foods Processing · 3 missed daily bookkeeping entries this week' },
-    { level: 'low' as const,    bizId: 'ecopack',      text: 'EcoPack Solutions · Transportation costs up 10% this month' },
+    { level: 'high' as const,   text: 'SheBuild Construction · 6 weeks of negative cash flow · payment due in 2 days' },
+    { level: 'medium' as const, text: 'Fresh Foods Processing · Inventory growing 1.5× faster than sales' },
+    { level: 'medium' as const, text: 'Fresh Foods Processing · 3 missed daily bookkeeping entries this week' },
+    { level: 'low' as const,    text: 'EcoPack Solutions · Transportation costs up 10% this month' },
   ];
 
   return (
-    <div className="p-6 lg:p-8 space-y-5">
-      <header>
-        <h1 className="text-2xl font-bold">Risk & Performance</h1>
-        <p className="text-sm" style={{ color: 'var(--sc-muted)' }}>
-          Early-warning view across the portfolio.
-        </p>
+    <div className="p-6 lg:p-8 space-y-6">
+      <header className="flex items-center justify-between gap-3 flex-wrap">
+        <div className="flex items-center gap-2">
+          <AlertTriangle size={22} style={{ color: 'var(--sc-warning)' }} />
+          <div>
+            <h1 className="text-2xl font-bold">Risk & Alerts</h1>
+            <p className="text-sm" style={{ color: 'var(--sc-muted)' }}>
+              Early-warning signals and the live activity feed across your portfolio.
+            </p>
+          </div>
+        </div>
+        <button
+          className="sc-btn-ghost text-xs px-3 py-1.5 inline-flex items-center gap-2"
+          onClick={() => comingSoonToast('Bulk alert actions')}
+        >
+          Bulk actions <ComingSoonBadge variant="soon" size="xs" />
+        </button>
       </header>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -67,7 +84,17 @@ export default function Risk() {
           </h2>
           <div className="space-y-2 text-sm">
             {signals.map((s, i) => (
-              <Signal key={i} level={s.level} text={s.text} />
+              <div key={i} className="flex items-start gap-2 p-2 rounded-lg" style={{ background: 'var(--sc-ivory)' }}>
+                <span
+                  className="w-2 h-2 rounded-full mt-1.5 shrink-0"
+                  style={{
+                    background:
+                      s.level === 'high' ? 'var(--sc-danger)' :
+                      s.level === 'medium' ? 'var(--sc-warning)' : 'var(--sc-muted)',
+                  }}
+                />
+                <span>{s.text}</span>
+              </div>
             ))}
           </div>
         </div>
@@ -90,18 +117,34 @@ export default function Risk() {
               <Row label="Repayment compliance" value={`${b.repaymentCompliance}%`} />
               <Row label="Health score" value={`${b.healthScore}/100`} />
               <Row label="Last activity" value={`${b.lastActivityDays} day(s) ago`} />
-              <div className="mt-3 flex items-center gap-2 flex-wrap">
-                <button
-                  className="sc-btn-ghost text-xs px-3 py-1.5"
-                  onClick={() => comingSoonToast(`Check-in scheduling with ${b.owner}`)}
-                >
-                  Schedule check-in
-                </button>
-                <ComingSoonBadge variant="soon" size="xs" />
-              </div>
             </div>
           ))}
         </div>
+      </div>
+
+      <div>
+        <div className="flex items-center gap-2 mb-3">
+          <Bell size={18} style={{ color: 'var(--sc-primary)' }} />
+          <h2 className="text-lg font-bold">Activity feed</h2>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 mb-3">
+          <Filter size={14} style={{ color: 'var(--sc-muted)' }} />
+          {TYPES.map((t) => (
+            <button
+              key={t}
+              onClick={() => setType(t)}
+              className="px-3 py-1.5 text-xs font-semibold rounded-full capitalize border"
+              style={{
+                background: type === t ? 'var(--sc-primary)' : '#fff',
+                color: type === t ? '#fff' : 'var(--sc-ink)',
+                borderColor: 'var(--sc-line)',
+              }}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
+        <ActivityFeed alerts={list} />
       </div>
     </div>
   );
@@ -112,16 +155,6 @@ function Row({ label, value }: { label: string; value: string }) {
     <div className="flex justify-between text-sm py-1.5 border-b last:border-0" style={{ borderColor: 'var(--sc-line)' }}>
       <span style={{ color: 'var(--sc-muted)' }}>{label}</span>
       <span className="font-semibold">{value}</span>
-    </div>
-  );
-}
-
-function Signal({ level, text }: { level: 'low' | 'medium' | 'high'; text: string }) {
-  const color = level === 'high' ? 'var(--sc-danger)' : level === 'medium' ? 'var(--sc-warning)' : 'var(--sc-muted)';
-  return (
-    <div className="flex items-start gap-2 p-2 rounded-lg" style={{ background: 'var(--sc-ivory)' }}>
-      <span className="w-2 h-2 rounded-full mt-1.5 shrink-0" style={{ background: color }} />
-      <span>{text}</span>
     </div>
   );
 }

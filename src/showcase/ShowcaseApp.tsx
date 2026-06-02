@@ -20,13 +20,8 @@ import Transparency from './pages/entrepreneur/Transparency';
 import Overview from './pages/partner/Overview';
 import Portfolio from './pages/partner/Portfolio';
 import BusinessProfile from './pages/partner/BusinessProfile';
-import PartnerInsights from './pages/partner/Insights';
-import Risk from './pages/partner/Risk';
-import Impact from './pages/partner/Impact';
-import Support from './pages/partner/Support';
-import Alerts from './pages/partner/Alerts';
-import Pipeline from './pages/partner/Pipeline';
-import LearningEngagement from './pages/partner/LearningEngagement';
+import RiskAlerts from './pages/partner/RiskAlerts';
+import Growth from './pages/partner/Growth';
 import Reports from './pages/partner/Reports';
 
 function EntrepreneurLayout() {
@@ -80,16 +75,19 @@ export default function ShowcaseApp() {
 
           <Route path="/showcase/partner" element={<PartnerLayout />}>
             <Route index element={<Overview />} />
-            <Route path="alerts" element={<Alerts />} />
             <Route path="portfolio" element={<Portfolio />} />
             <Route path="portfolio/:businessId" element={<BusinessProfile />} />
-            <Route path="pipeline" element={<Pipeline />} />
-            <Route path="insights" element={<PartnerInsights />} />
-            <Route path="support" element={<Support />} />
-            <Route path="learning" element={<LearningEngagement />} />
-            <Route path="impact" element={<Impact />} />
-            <Route path="risk" element={<Risk />} />
+            <Route path="risk-alerts" element={<RiskAlerts />} />
+            <Route path="growth" element={<Growth />} />
             <Route path="reports" element={<Reports />} />
+            {/* Redirects from old routes */}
+            <Route path="insights" element={<Navigate to="/showcase/partner" replace />} />
+            <Route path="alerts" element={<Navigate to="/showcase/partner/risk-alerts" replace />} />
+            <Route path="risk" element={<Navigate to="/showcase/partner/risk-alerts" replace />} />
+            <Route path="pipeline" element={<Navigate to="/showcase/partner/portfolio" replace />} />
+            <Route path="support" element={<Navigate to="/showcase/partner/growth" replace />} />
+            <Route path="learning" element={<Navigate to="/showcase/partner/growth" replace />} />
+            <Route path="impact" element={<Navigate to="/showcase/partner/growth" replace />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/showcase" replace />} />
