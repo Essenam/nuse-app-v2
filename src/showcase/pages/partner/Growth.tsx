@@ -55,21 +55,50 @@ export default function Growth() {
 
       {/* Impact KPIs */}
       <section className="space-y-4">
-        <h2 className="text-sm font-bold uppercase" style={{ color: 'var(--sc-muted)' }}>Impact</h2>
+        <div className="flex items-center justify-between flex-wrap gap-2">
+          <h2 className="text-sm font-bold uppercase" style={{ color: 'var(--sc-muted)' }}>Impact</h2>
+          <span
+            className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-full"
+            style={{ background: 'var(--sc-gold-soft)', color: 'var(--sc-primary)' }}
+          >
+            <Info size={12} /> Illustrative — methodology in development
+          </span>
+        </div>
+
+        <div
+          className="sc-card p-4 text-sm flex gap-3"
+          style={{ borderLeft: '3px solid var(--sc-gold)' }}
+        >
+          <Info size={16} className="shrink-0 mt-0.5" style={{ color: 'var(--sc-gold)' }} />
+          <div style={{ color: 'var(--sc-muted)' }}>
+            <strong style={{ color: 'var(--sc-ink)' }}>How we measure.</strong>{' '}
+            Jobs, women employed, growth and repayment are <strong>directly observed</strong> from
+            bookkeeping and business profiles. CO₂ avoided, waste diverted and households served are{' '}
+            <strong>activity-based estimates</strong> derived from declared business activity and
+            standard emission factors — not third-party verified. SDG mapping is a qualitative tag
+            tied to at least one measurable indicator per goal. See methodology notes below.
+          </div>
+        </div>
+
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <KpiCard label="Jobs created" value={jobs} accent="green" />
-          <KpiCard label="Women employed" value={women} accent="gold" />
-          <KpiCard label="Avg. revenue growth" value={`+${avgGrowth}%`} />
-          <KpiCard label="Portfolio success rate" value="94%" accent="green" />
-          <KpiCard label="CO₂ avoided" value={`${co2.toLocaleString()} kg`} />
-          <KpiCard label="Waste diverted" value={`${waste.toLocaleString()} kg`} />
-          <KpiCard label="Households served" value={households} />
-          <KpiCard label="Cities reached" value={new Set(BUSINESSES.map((b) => b.location)).size} />
+          <KpiCard label="Jobs created" value={jobs} accent="green" hint="Observed" />
+          <KpiCard label="Women employed" value={women} accent="gold" hint="Observed" />
+          <KpiCard label="Avg. revenue growth" value={`+${avgGrowth}%`} hint="Observed" />
+          <KpiCard label="Portfolio success rate" value="94%" accent="green" hint="Observed" />
+          <KpiCard label="CO₂ avoided" value={`${co2.toLocaleString()} kg`} hint="Estimated" />
+          <KpiCard label="Waste diverted" value={`${waste.toLocaleString()} kg`} hint="Estimated" />
+          <KpiCard label="Households served" value={households} hint="Self-reported" />
+          <KpiCard label="Cities reached" value={new Set(BUSINESSES.map((b) => b.location)).size} hint="Observed" />
         </div>
 
         <div className="sc-card p-5">
-          <div className="text-xs font-semibold uppercase mb-3" style={{ color: 'var(--sc-muted)' }}>
-            SDG alignment
+          <div className="flex items-center justify-between mb-3">
+            <div className="text-xs font-semibold uppercase" style={{ color: 'var(--sc-muted)' }}>
+              SDG alignment
+            </div>
+            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full" style={{ background: 'var(--sc-line)', color: 'var(--sc-muted)' }}>
+              Qualitative tag · indicator-backed
+            </span>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             {SDGS.map((s) => (
@@ -79,6 +108,10 @@ export default function Growth() {
               </div>
             ))}
           </div>
+          <p className="text-xs mt-3" style={{ color: 'var(--sc-muted)' }}>
+            Each SDG is mapped at onboarding and tied to a measurable indicator: SDG 5 → women employed,
+            SDG 8 → jobs created, SDG 12 → waste diverted (est.), SDG 13 → CO₂ avoided (est.).
+          </p>
         </div>
 
         <div className="grid md:grid-cols-2 gap-4">
