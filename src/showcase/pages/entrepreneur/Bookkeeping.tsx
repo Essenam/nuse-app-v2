@@ -22,6 +22,7 @@ const TYPES: { id: TxnType; label: string }[] = [
 
 export default function Bookkeeping() {
   const { txns, addTxn } = useShowcaseStore();
+  const [entryMode, setEntryMode] = useState<EntryMode>('manual');
   const [type, setType] = useState<TxnType>('sale');
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState(CATEGORY_BY_TYPE.sale[0]);
