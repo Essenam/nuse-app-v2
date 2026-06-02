@@ -4,6 +4,7 @@ import ViewSwitcher from './components/ViewSwitcher';
 import PhoneFrame from './components/PhoneFrame';
 import BottomNavEntrepreneur from './components/BottomNavEntrepreneur';
 import SidebarPartner from './components/SidebarPartner';
+import PartnerMobileNav from './components/PartnerMobileNav';
 
 import Landing from './pages/Landing';
 import Ecosystem from './pages/Ecosystem';
@@ -48,6 +49,7 @@ function PartnerLayout() {
     <div className="flex min-h-screen">
       <SidebarPartner />
       <main className="flex-1 min-w-0">
+        <PartnerMobileNav />
         <Outlet />
       </main>
     </div>
