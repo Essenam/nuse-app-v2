@@ -33,7 +33,7 @@ export default function DemoClients() {
                 <div className="text-right shrink-0 flex items-center gap-3">
                   <div>
                     <p className="text-[10px] uppercase tracking-wide text-muted-foreground">{t('pd_ready_score')}</p>
-                    <p className="text-lg font-bold leading-none">{c.nuseScore}</p>
+                    <p className="text-lg font-bold leading-none text-muted-foreground/60 select-none">•••</p>
                   </div>
                   <ChevronRight className="w-4 h-4 text-muted-foreground" />
                 </div>

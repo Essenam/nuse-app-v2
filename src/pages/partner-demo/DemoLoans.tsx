@@ -58,7 +58,7 @@ export default function DemoLoans() {
                 <div key={c.id} className="flex items-center justify-between border-t border-border pt-2 first:border-0 first:pt-0">
                   <div>
                     <p className="text-sm font-medium">{c.name}</p>
-                    <p className="text-xs text-muted-foreground">{c.daysTracked} d · NUSE {c.nuseScore}</p>
+                    <p className="text-xs text-muted-foreground">{c.daysTracked} d tracked · NUSE Score coming soon</p>
                   </div>
                   <Badge variant="outline">{t('pd_impact_loan_eligible')}</Badge>
                 </div>

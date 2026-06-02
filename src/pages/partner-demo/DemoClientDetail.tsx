@@ -63,8 +63,8 @@ export default function DemoClientDetail() {
                 <Sparkles className="w-4 h-4 text-primary" />
                 <p className="text-xs font-semibold uppercase tracking-wide text-primary">NUSE Score</p>
               </div>
-              <p className="text-4xl font-bold leading-none mt-1">{client.nuseScore}</p>
-              <p className="text-xs text-muted-foreground mt-1">{client.daysTracked} {t('pd_ready_days', { n: client.daysTracked }).split(' ').slice(1).join(' ')}</p>
+              <p className="text-4xl font-bold leading-none mt-1 text-muted-foreground/60 select-none">•••</p>
+              <p className="text-xs text-muted-foreground mt-1">Coming soon · {client.daysTracked} days tracked</p>
             </div>
             <Button
               size="sm"

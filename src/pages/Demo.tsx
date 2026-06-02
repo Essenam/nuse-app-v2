@@ -209,8 +209,8 @@ function DemoHome({ persona, onGotoLoans }: { persona: DemoPersona; onGotoLoans:
                 <Sparkles className="w-4 h-4 text-primary" />
                 <p className="text-xs font-semibold text-primary uppercase tracking-wide">NUSE Score</p>
               </div>
-              <p className="text-3xl font-bold mt-1">{persona.nuseScore}</p>
-              <p className="text-xs text-muted-foreground capitalize">{persona.nuseTier} tier</p>
+              <p className="text-3xl font-bold mt-1 text-muted-foreground/60 select-none">•••</p>
+              <p className="text-xs text-muted-foreground">Coming soon</p>
             </div>
             <Button size="sm" variant="ghost" onClick={onGotoLoans} className="gap-1">
               View loans <ChevronRight className="w-4 h-4" />
@@ -311,8 +311,8 @@ function DemoLoans({ persona }: { persona: DemoPersona }) {
             <p className="text-xs font-semibold uppercase tracking-wide text-primary">NUSE Score</p>
             <Sparkles className="w-4 h-4 text-primary" />
           </div>
-          <p className="text-4xl font-bold">{persona.nuseScore}</p>
-          <p className="text-xs text-muted-foreground capitalize">{persona.nuseTier} tier · {persona.daysTracked} days tracked</p>
+          <p className="text-4xl font-bold text-muted-foreground/60 select-none">•••</p>
+          <p className="text-xs text-muted-foreground">Coming soon · {persona.daysTracked} days tracked so far</p>
           {eligible ? (
             <p className="text-sm pt-2">
               You qualify for <span className="font-bold">{persona.recommendedMin.toLocaleString()}–{persona.recommendedMax.toLocaleString()} {currencyLabel(persona.currency)}</span>
@@ -447,8 +447,8 @@ function DemoYou({ persona }: { persona: DemoPersona }) {
       <Card>
         <CardContent className="pt-4 space-y-2">
           <Row label="Days tracked" value={String(persona.daysTracked)} />
-          <Row label="NUSE score" value={String(persona.nuseScore)} />
-          <Row label="Tier" value={persona.nuseTier} />
+          <Row label="NUSE score" value="Coming soon" />
+          <Row label="Tier" value="—" />
           <Row label="Currency" value={`${currencyLabel(persona.currency)} (${persona.currency})`} />
           <Row label="Language" value={persona.language === 'fr' ? 'Français' : persona.language === 'ee' ? 'Eʋegbe' : 'English'} />
         </CardContent>

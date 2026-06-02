@@ -199,7 +199,7 @@ function PipelineTab() {
         <KpiCard label="In pipeline" value={PIPELINE.length} />
         <KpiCard label="Ready now" value={ready} accent="green" />
         <KpiCard label="Total requested" value={formatGHS(totalRequested)} accent="gold" />
-        <KpiCard label="Avg. NUSE Score" value={avgScore} hint="Across pipeline" />
+        <KpiCard label="Avg. NUSE Score" value="Soon" hint="Launching with partners" />
       </div>
 
       <div className="grid md:grid-cols-2 gap-3">
@@ -225,7 +225,7 @@ function PipelineTab() {
                   <div className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--sc-primary)' }}>
                     <Sparkles size={11} /> NUSE Score
                   </div>
-                  <div className="text-2xl font-bold" style={{ color: 'var(--sc-primary)' }}>{p.nuseScore}</div>
+                  <div className="text-2xl font-bold select-none" style={{ color: 'rgba(9,66,58,.35)' }}>•••</div>
                   <div className="text-[11px]" style={{ color: 'var(--sc-muted)' }}>{p.daysTracked} days tracked</div>
                 </div>
                 <div className="flex-1" style={{ height: 56 }}>
