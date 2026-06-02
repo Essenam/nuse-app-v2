@@ -1,7 +1,8 @@
-import { Sparkles } from 'lucide-react';
+import { Sparkles, Lock } from 'lucide-react';
 import { ScoreBreakdown as SB } from '../data/scoreBreakdown';
 
-export default function ScoreBreakdownCard({ data, compact }: { data: SB; compact?: boolean }) {
+// Temporarily branded as "Coming Soon" while the scoring engine is finalised.
+export default function ScoreBreakdownCard({ data: _data, compact }: { data: SB; compact?: boolean }) {
   return (
     <div
       className="sc-card p-5"
@@ -15,31 +16,29 @@ export default function ScoreBreakdownCard({ data, compact }: { data: SB; compac
               NUSE Score
             </span>
           </div>
-          <div className="text-4xl font-bold mt-1" style={{ color: 'var(--sc-primary)' }}>
-            {data.total}
+          <div className="text-4xl font-bold mt-1 select-none" style={{ color: 'rgba(9,66,58,.35)' }}>
+            •••
           </div>
         </div>
-        {!compact && (
-          <div className="text-right text-[11px]" style={{ color: 'var(--sc-muted)' }}>
-            Computed from<br />portfolio data
-          </div>
-        )}
+        <span
+          className="inline-flex items-center gap-1 rounded-full font-bold uppercase tracking-wide px-2 py-0.5 text-[10px]"
+          style={{ background: '#fbeed2', color: '#8a5b14' }}
+        >
+          <Lock size={11} /> Coming soon
+        </span>
       </div>
-      <div className="space-y-2 pt-3 border-t" style={{ borderColor: 'rgba(9,66,58,.15)' }}>
-        {data.components.map((c) => (
-          <div key={c.label}>
-            <div className="flex justify-between text-xs">
-              <span style={{ color: 'var(--sc-ink)' }}>{c.label}</span>
-              <span className="font-bold" style={{ color: 'var(--sc-primary)' }}>{c.value}%</span>
-            </div>
-            <div className="h-1.5 mt-1 rounded-full overflow-hidden" style={{ background: 'rgba(9,66,58,.1)' }}>
-              <div
-                className="h-full"
-                style={{ width: `${c.value}%`, background: 'var(--sc-primary)' }}
-              />
-            </div>
-          </div>
-        ))}
+      <div
+        className="pt-3 border-t text-xs"
+        style={{ borderColor: 'rgba(9,66,58,.15)', color: 'var(--sc-muted)' }}
+      >
+        {compact ? (
+          <p>Score model launching with our MFI partners.</p>
+        ) : (
+          <p>
+            We're co-designing the NUSE Score with our MFI partners. Cash-flow, savings, learning, and
+            repayment signals will all feed in — preview unlocks at launch.
+          </p>
+        )}
       </div>
     </div>
   );
