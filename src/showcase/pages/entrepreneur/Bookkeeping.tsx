@@ -1,7 +1,16 @@
 import { useState } from 'react';
 import { useShowcaseStore, formatGHS } from '../../store/useShowcaseStore';
 import { CATEGORY_BY_TYPE, type TxnType } from '../../data/transactions';
-import { Plus } from 'lucide-react';
+import { Plus, Keyboard, Mic, Camera } from 'lucide-react';
+import ComingSoonBadge, { comingSoonToast } from '../../components/ComingSoonBadge';
+
+type EntryMode = 'manual' | 'voice' | 'photo';
+
+const ENTRY_MODES: { id: EntryMode; label: string; icon: typeof Keyboard; soon?: boolean }[] = [
+  { id: 'manual', label: 'Manual', icon: Keyboard },
+  { id: 'voice', label: 'Voice', icon: Mic, soon: true },
+  { id: 'photo', label: 'Photo', icon: Camera, soon: true },
+];
 
 const TYPES: { id: TxnType; label: string }[] = [
   { id: 'sale', label: 'Sale' },
@@ -13,6 +22,7 @@ const TYPES: { id: TxnType; label: string }[] = [
 
 export default function Bookkeeping() {
   const { txns, addTxn } = useShowcaseStore();
+  const [entryMode, setEntryMode] = useState<EntryMode>('manual');
   const [type, setType] = useState<TxnType>('sale');
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState(CATEGORY_BY_TYPE.sale[0]);
@@ -39,6 +49,43 @@ export default function Bookkeeping() {
   return (
     <div className="p-4 space-y-4 pb-6">
       <h1 className="text-xl font-bold">Bookkeeping</h1>
+
+      <div>
+        <div className="text-[10px] uppercase font-bold mb-1.5" style={{ color: 'var(--sc-muted)' }}>
+          How would you like to add?
+        </div>
+        <div className="grid grid-cols-3 gap-2">
+          {ENTRY_MODES.map((m) => {
+            const active = entryMode === m.id;
+            return (
+              <button
+                key={m.id}
+                onClick={() => {
+                  if (m.soon) {
+                    comingSoonToast(`${m.label} entry`);
+                    return;
+                  }
+                  setEntryMode(m.id);
+                }}
+                className="relative sc-card p-3 flex flex-col items-center gap-1 transition-all"
+                style={{
+                  background: active ? 'var(--sc-primary)' : '#fff',
+                  color: active ? '#fff' : 'var(--sc-ink)',
+                  borderColor: active ? 'var(--sc-primary)' : 'var(--sc-line)',
+                }}
+              >
+                <m.icon size={20} />
+                <span className="text-xs font-semibold">{m.label}</span>
+                {m.soon && (
+                  <span className="absolute -top-1.5 -right-1.5">
+                    <ComingSoonBadge variant="soon" size="xs" label="Soon" />
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
 
       <div className="grid grid-cols-3 gap-2">
         <div className="sc-card p-3">

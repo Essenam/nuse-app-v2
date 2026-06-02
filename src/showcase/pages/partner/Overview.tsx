@@ -144,7 +144,7 @@ export default function Overview() {
         <div>
           <div className="flex items-center gap-2 mb-3">
             <Sparkles size={18} style={{ color: 'var(--sc-gold)' }} />
-            <h2 className="text-lg font-bold">AI portfolio insights</h2>
+            <h2 className="text-lg font-bold">Portfolio insights</h2>
           </div>
           <div className="grid md:grid-cols-2 gap-3">
             {PORTFOLIO_INSIGHTS.slice(0, 4).map((i) => (

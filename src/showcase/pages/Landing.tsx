@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, User, Briefcase, Mic, Sparkles, Shield, Network, BookOpen, Wallet } from 'lucide-react';
+import { ArrowRight, User, Briefcase, Shield, Network, BookOpen, Wallet, BarChart3, GraduationCap } from 'lucide-react';
 
 const partnerTypes = [
   'Microfinance institutions',
@@ -13,9 +13,9 @@ const partnerTypes = [
 ];
 
 const features = [
-  { icon: BookOpen, title: 'AI bookkeeping', body: 'Manual, voice, or photo — every sale and expense becomes clean data.' },
-  { icon: Mic, title: 'Voice in any language', body: 'Speak in English, French or Ewe. Nuse transcribes and categorizes.' },
-  { icon: Sparkles, title: 'AI coach & insights', body: 'Plain-language guidance based on the entrepreneur’s real numbers.' },
+  { icon: BookOpen, title: 'Smart bookkeeping', body: 'Manual today — voice and photo entry coming next. Every sale and expense becomes clean data.' },
+  { icon: BarChart3, title: 'Business insights', body: 'Plain-language summaries based on the entrepreneur’s real numbers.' },
+  { icon: GraduationCap, title: 'Learning that fits', body: 'Short, practical lessons tied to what the business actually needs.' },
   { icon: Wallet, title: 'Financing readiness', body: 'A reliable credit profile built from 90+ days of daily activity.' },
   { icon: Shield, title: 'Transparency by default', body: 'Entrepreneurs see exactly what is shared with their partner.' },
   { icon: Network, title: 'Partner connectivity', body: 'A unified data layer for the organizations supporting them.' },
@@ -56,8 +56,8 @@ export default function Landing() {
           <span style={{ color: 'var(--sc-gold)' }}>structured financial intelligence</span>.
         </h1>
         <p className="mt-5 text-lg max-w-2xl mx-auto" style={{ color: 'var(--sc-muted)' }}>
-          Entrepreneurs grow with AI bookkeeping, coaching, and learning. Partner organizations gain portfolio
-          visibility, impact measurement, and earlier risk signals — through one connected platform.
+          Entrepreneurs grow with simple bookkeeping, clear insights, and practical learning. Partner organizations
+          gain portfolio visibility, impact measurement, and earlier risk signals — through one connected platform.
         </p>
       </header>
 
@@ -75,8 +75,8 @@ export default function Landing() {
           </div>
           <h2 className="text-2xl font-bold">Entrepreneur Portal</h2>
           <p className="mt-2 text-sm opacity-85">
-            Mobile-first experience for business owners — bookkeeping, voice entry, AI coach, learning, financing,
-            and progress tracking.
+            Mobile-first experience for business owners — bookkeeping, insights, learning, financing readiness,
+            and a transparent view of what's shared with their partner.
           </p>
           <span className="mt-auto pt-6 inline-flex items-center gap-2 text-sm font-bold group-hover:gap-3 transition-all">
             Open the app <ArrowRight size={16} />
@@ -97,7 +97,7 @@ export default function Landing() {
             Partner Dashboard
           </h2>
           <p className="mt-2 text-sm" style={{ color: 'var(--sc-muted)' }}>
-            Portfolio, risk monitoring, AI insights, and impact reporting for the organizations that finance, coach,
+            Portfolio, risk monitoring, insights, and impact reporting for the organizations that finance, coach,
             and support entrepreneurs.
           </p>
           <span
