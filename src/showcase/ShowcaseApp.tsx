@@ -1,4 +1,5 @@
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom';
+import { Toaster } from 'sonner';
 import ViewSwitcher from './components/ViewSwitcher';
 import PhoneFrame from './components/PhoneFrame';
 import BottomNavEntrepreneur from './components/BottomNavEntrepreneur';
@@ -24,6 +25,10 @@ import PartnerInsights from './pages/partner/Insights';
 import Risk from './pages/partner/Risk';
 import Impact from './pages/partner/Impact';
 import Support from './pages/partner/Support';
+import Alerts from './pages/partner/Alerts';
+import Pipeline from './pages/partner/Pipeline';
+import LearningEngagement from './pages/partner/LearningEngagement';
+import Reports from './pages/partner/Reports';
 
 function EntrepreneurLayout() {
   return (
@@ -54,6 +59,7 @@ export default function ShowcaseApp() {
     <div className="showcase-root">
       <BrowserRouter>
         <ViewSwitcher />
+        <Toaster position="top-center" richColors />
         <Routes>
           <Route path="/showcase" element={<Landing />} />
           <Route path="/showcase/ecosystem" element={<Ecosystem />} />
@@ -72,12 +78,16 @@ export default function ShowcaseApp() {
 
           <Route path="/showcase/partner" element={<PartnerLayout />}>
             <Route index element={<Overview />} />
+            <Route path="alerts" element={<Alerts />} />
             <Route path="portfolio" element={<Portfolio />} />
             <Route path="portfolio/:businessId" element={<BusinessProfile />} />
+            <Route path="pipeline" element={<Pipeline />} />
             <Route path="insights" element={<PartnerInsights />} />
-            <Route path="risk" element={<Risk />} />
-            <Route path="impact" element={<Impact />} />
             <Route path="support" element={<Support />} />
+            <Route path="learning" element={<LearningEngagement />} />
+            <Route path="impact" element={<Impact />} />
+            <Route path="risk" element={<Risk />} />
+            <Route path="reports" element={<Reports />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/showcase" replace />} />
