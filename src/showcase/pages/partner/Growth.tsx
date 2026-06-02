@@ -279,6 +279,23 @@ export default function Growth() {
           </div>
         </div>
       </section>
+
+      {/* Methodology footer */}
+      <section className="sc-card p-5 text-xs space-y-3" style={{ color: 'var(--sc-muted)' }}>
+        <div className="flex items-center gap-2 text-sm font-bold uppercase" style={{ color: 'var(--sc-ink)' }}>
+          <Info size={14} /> Methodology notes
+        </div>
+        <div className="grid md:grid-cols-2 gap-x-6 gap-y-2">
+          <p><strong style={{ color: 'var(--sc-ink)' }}>Observed metrics.</strong> Jobs, women employed, revenue growth, repayment compliance and active reach are calculated from NUSE bookkeeping entries and business profile fields. Refreshed nightly.</p>
+          <p><strong style={{ color: 'var(--sc-ink)' }}>Estimated metrics.</strong> CO₂ avoided and waste diverted are derived from declared business activity (units produced, materials processed) multiplied by published emission/waste factors (GHG Protocol, Ecoinvent). Not third-party verified.</p>
+          <p><strong style={{ color: 'var(--sc-ink)' }}>Self-reported metrics.</strong> Households served and impact narratives come from the entrepreneur and are reviewed at coaching sessions, not independently audited.</p>
+          <p><strong style={{ color: 'var(--sc-ink)' }}>SDG mapping.</strong> Each business is mapped to 2–4 relevant SDGs at onboarding. We never display an SDG without a backing quantitative indicator from the lists above.</p>
+        </div>
+        <p className="pt-2 border-t" style={{ borderColor: 'var(--sc-line)' }}>
+          A full methodology document with per-sector conversion factors will accompany Q3 partner reports.
+          Until then, estimated figures are clearly labelled <em>Estimated</em> in every view.
+        </p>
+      </section>
     </div>
   );
 }
