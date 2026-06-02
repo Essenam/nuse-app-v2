@@ -49,6 +49,7 @@ function PartnerLayout() {
     <div className="flex min-h-screen">
       <SidebarPartner />
       <main className="flex-1 min-w-0">
+        <PartnerMobileNav />
         <Outlet />
       </main>
     </div>
