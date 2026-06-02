@@ -3,6 +3,7 @@ import { NavLink, Link } from 'react-router-dom';
 import {
   Menu, X, LayoutDashboard, Briefcase, AlertTriangle, Leaf, FileText, Network,
 } from 'lucide-react';
+import logo from '@/assets/logo.png';
 
 type Item = { to: string; label: string; icon: typeof LayoutDashboard; end?: boolean };
 
@@ -25,12 +26,7 @@ export default function PartnerMobileNav() {
         style={{ background: '#fff', borderColor: 'var(--sc-line)' }}
       >
         <Link to="/showcase" className="flex items-center gap-2">
-          <div
-            className="w-7 h-7 rounded-md flex items-center justify-center font-bold text-white text-sm"
-            style={{ background: 'var(--sc-primary)' }}
-          >
-            N
-          </div>
+          <img src={logo} alt="Nuse" className="w-7 h-7 object-contain rounded-md" draggable={false} />
           <div>
             <div className="font-bold text-sm leading-none">Nuse</div>
             <div className="text-[9px] uppercase tracking-wider" style={{ color: 'var(--sc-muted)' }}>

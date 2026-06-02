@@ -2,6 +2,7 @@ import { NavLink, Link } from 'react-router-dom';
 import {
   LayoutDashboard, Briefcase, AlertTriangle, Leaf, FileText, Network,
 } from 'lucide-react';
+import logo from '@/assets/logo.png';
 
 type Item = { to: string; label: string; icon: typeof LayoutDashboard; end?: boolean };
 
@@ -20,12 +21,7 @@ export default function SidebarPartner() {
       style={{ background: '#fff', borderColor: 'var(--sc-line)', minHeight: '100vh', maxHeight: '100vh' }}
     >
       <Link to="/showcase" className="flex items-center gap-2 px-2 py-2 mb-3">
-        <div
-          className="w-8 h-8 rounded-lg flex items-center justify-center font-bold text-white"
-          style={{ background: 'var(--sc-primary)' }}
-        >
-          N
-        </div>
+        <img src={logo} alt="Nuse" className="w-8 h-8 object-contain rounded-lg" draggable={false} />
         <div>
           <div className="font-bold text-base leading-none">Nuse</div>
           <div className="text-[10px] uppercase tracking-wider" style={{ color: 'var(--sc-muted)' }}>
