@@ -1,5 +1,6 @@
 import { ENTREPRENEUR } from '../../data/entrepreneur';
 import { formatGHS } from '../../store/useShowcaseStore';
+import ComingSoonBadge, { comingSoonToast } from '../../components/ComingSoonBadge';
 
 const SCHEDULE = Array.from({ length: 6 }).map((_, i) => {
   const d = new Date();
@@ -26,7 +27,10 @@ export default function Financing() {
   const pct = Math.round((repaid / ENTREPRENEUR.financingOriginal) * 100);
   return (
     <div className="p-4 space-y-4 pb-6">
-      <h1 className="text-xl font-bold">Financing</h1>
+      <div className="flex items-center gap-2 flex-wrap">
+        <h1 className="text-xl font-bold">Financing</h1>
+        <ComingSoonBadge variant="preview" size="xs" />
+      </div>
 
       <div
         className="rounded-2xl p-5 text-white"
@@ -73,6 +77,14 @@ export default function Financing() {
 
       <Section title="Upcoming payments" rows={SCHEDULE} />
       <Section title="Payment history" rows={HISTORY} />
+
+      <button
+        className="sc-btn-ghost w-full flex items-center justify-center gap-2 text-sm"
+        onClick={() => comingSoonToast('Requesting additional financing')}
+      >
+        Request additional financing
+        <ComingSoonBadge variant="soon" size="xs" />
+      </button>
     </div>
   );
 }

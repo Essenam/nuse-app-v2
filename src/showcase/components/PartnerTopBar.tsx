@@ -1,4 +1,5 @@
 import { Search, Filter } from 'lucide-react';
+import ComingSoonBadge from './ComingSoonBadge';
 
 export type Period = '30d' | '90d' | '12mo';
 
@@ -38,15 +39,18 @@ export default function PartnerTopBar({
       <button
         className="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-white border"
         style={{ borderColor: 'var(--sc-line)', color: 'var(--sc-ink)' }}
+        title="Filtering is in development"
       >
         <Filter size={13} /> All sectors
       </button>
       <button
         className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-white border"
         style={{ borderColor: 'var(--sc-line)', color: 'var(--sc-ink)' }}
+        title="Filtering is in development"
       >
         All regions
       </button>
+      <ComingSoonBadge variant="preview" size="xs" label="Filters preview" />
 
       {onPeriodChange && (
         <div

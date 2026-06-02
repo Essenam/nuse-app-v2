@@ -4,7 +4,7 @@ import { formatGHS } from '../../store/useShowcaseStore';
 import { AlertTriangle } from 'lucide-react';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
 import KpiCard from '../../components/KpiCard';
-import { toast } from 'sonner';
+import ComingSoonBadge, { comingSoonToast } from '../../components/ComingSoonBadge';
 
 export default function Risk() {
   const sorted = [...BUSINESSES].sort((a, b) => a.healthScore - b.healthScore);
@@ -90,12 +90,15 @@ export default function Risk() {
               <Row label="Repayment compliance" value={`${b.repaymentCompliance}%`} />
               <Row label="Health score" value={`${b.healthScore}/100`} />
               <Row label="Last activity" value={`${b.lastActivityDays} day(s) ago`} />
-              <button
-                className="sc-btn-ghost mt-3 text-xs px-3 py-1.5"
-                onClick={() => toast.success(`Demo — would schedule a check-in with ${b.owner}`)}
-              >
-                Schedule check-in
-              </button>
+              <div className="mt-3 flex items-center gap-2 flex-wrap">
+                <button
+                  className="sc-btn-ghost text-xs px-3 py-1.5"
+                  onClick={() => comingSoonToast(`Check-in scheduling with ${b.owner}`)}
+                >
+                  Schedule check-in
+                </button>
+                <ComingSoonBadge variant="soon" size="xs" />
+              </div>
             </div>
           ))}
         </div>

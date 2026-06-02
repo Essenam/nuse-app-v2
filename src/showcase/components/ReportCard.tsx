@@ -1,6 +1,6 @@
 import { FileText, Download } from 'lucide-react';
-import { toast } from 'sonner';
 import { Report } from '../data/reports';
+import ComingSoonBadge, { comingSoonToast } from './ComingSoonBadge';
 
 const TYPE_COLOR: Record<Report['type'], string> = {
   portfolio: 'var(--sc-primary)',
@@ -21,7 +21,10 @@ export default function ReportCard({ report }: { report: Report }) {
           <FileText size={18} />
         </div>
         <div className="flex-1 min-w-0">
-          <div className="font-semibold">{report.title}</div>
+          <div className="flex items-center gap-2 flex-wrap">
+            <div className="font-semibold">{report.title}</div>
+            <ComingSoonBadge variant="preview" size="xs" />
+          </div>
           <div className="text-xs" style={{ color: 'var(--sc-muted)' }}>
             {report.period} · {report.pages} pages · generated {report.generatedDays}d ago
           </div>
@@ -33,20 +36,22 @@ export default function ReportCard({ report }: { report: Report }) {
         ))}
         {report.sections.length > 4 && <div>+ {report.sections.length - 4} more sections</div>}
       </div>
-      <div className="flex gap-2 pt-1">
+      <div className="flex gap-2 pt-1 items-center flex-wrap">
         <button
           className="sc-btn text-xs px-3 py-1.5 flex items-center gap-1.5"
-          onClick={() => toast.success('Demo — would download a PDF in production')}
+          onClick={() => comingSoonToast('PDF download')}
         >
           <Download size={13} /> Download PDF
         </button>
         <button
           className="sc-btn-ghost text-xs px-3 py-1.5"
-          onClick={() => toast.message('Demo — would open a preview in production')}
+          onClick={() => comingSoonToast('Report preview')}
         >
           Preview
         </button>
+        <ComingSoonBadge variant="soon" size="xs" />
       </div>
     </div>
   );
 }
+

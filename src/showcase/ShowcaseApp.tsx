@@ -5,6 +5,7 @@ import PhoneFrame from './components/PhoneFrame';
 import BottomNavEntrepreneur from './components/BottomNavEntrepreneur';
 import SidebarPartner from './components/SidebarPartner';
 import PartnerMobileNav from './components/PartnerMobileNav';
+import DemoPreviewStrip from './components/DemoPreviewStrip';
 
 import Landing from './pages/Landing';
 import Ecosystem from './pages/Ecosystem';
@@ -35,6 +36,7 @@ function EntrepreneurLayout() {
   return (
     <PhoneFrame>
       <div className="flex flex-col min-h-full">
+        <DemoPreviewStrip scope="entrepreneur" />
         <div className="flex-1">
           <Outlet />
         </div>
@@ -50,6 +52,7 @@ function PartnerLayout() {
       <SidebarPartner />
       <main className="flex-1 min-w-0">
         <PartnerMobileNav />
+        <DemoPreviewStrip scope="partner" />
         <Outlet />
       </main>
     </div>

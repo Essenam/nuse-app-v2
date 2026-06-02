@@ -5,6 +5,7 @@ import {
   LineChart, Line, AreaChart, Area, Legend,
 } from 'recharts';
 import { Leaf } from 'lucide-react';
+import ComingSoonBadge, { comingSoonToast } from '../../components/ComingSoonBadge';
 
 const SDGS = [
   { id: 5,  label: 'Gender Equality',     color: '#ff3a21' },
@@ -38,14 +39,22 @@ export default function Impact() {
 
   return (
     <div className="p-6 lg:p-8 space-y-5">
-      <header className="flex items-center gap-2">
-        <Leaf size={22} style={{ color: 'var(--sc-success)' }} />
-        <div>
-          <h1 className="text-2xl font-bold">Impact Dashboard</h1>
-          <p className="text-sm" style={{ color: 'var(--sc-muted)' }}>
-            Aggregated social and environmental impact across the portfolio.
-          </p>
+      <header className="flex items-center justify-between gap-3 flex-wrap">
+        <div className="flex items-center gap-2">
+          <Leaf size={22} style={{ color: 'var(--sc-success)' }} />
+          <div>
+            <h1 className="text-2xl font-bold">Impact Dashboard</h1>
+            <p className="text-sm" style={{ color: 'var(--sc-muted)' }}>
+              Aggregated social and environmental impact across the portfolio.
+            </p>
+          </div>
         </div>
+        <button
+          className="sc-btn-ghost text-xs px-3 py-1.5 inline-flex items-center gap-2"
+          onClick={() => comingSoonToast('Impact data export')}
+        >
+          Export <ComingSoonBadge variant="soon" size="xs" />
+        </button>
       </header>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">

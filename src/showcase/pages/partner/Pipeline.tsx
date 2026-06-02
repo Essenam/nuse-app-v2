@@ -3,7 +3,7 @@ import { ResponsiveContainer, LineChart, Line } from 'recharts';
 import { Sparkles, UserPlus, MapPin } from 'lucide-react';
 import KpiCard from '../../components/KpiCard';
 import { formatGHS } from '../../store/useShowcaseStore';
-import { toast } from 'sonner';
+import ComingSoonBadge, { comingSoonToast } from '../../components/ComingSoonBadge';
 
 const READINESS_MAP = {
   ready:    { bg: '#e3f4ec', fg: '#1d6b48', label: 'Ready' },
@@ -76,19 +76,20 @@ export default function Pipeline() {
                 <Stat label="Growth" value={`+${p.growthTrend}%`} />
               </div>
 
-              <div className="flex gap-2 mt-4">
+              <div className="flex gap-2 mt-4 items-center flex-wrap">
                 <button
                   className="sc-btn text-xs px-3 py-1.5"
-                  onClick={() => toast.success(`Demo — would start pre-qualification for ${p.business}`)}
+                  onClick={() => comingSoonToast(`Pre-qualification for ${p.business}`)}
                 >
                   Pre-qualify
                 </button>
                 <button
                   className="sc-btn-ghost text-xs px-3 py-1.5"
-                  onClick={() => toast.message('Demo — would open full entrepreneur profile')}
+                  onClick={() => comingSoonToast('Full entrepreneur profile')}
                 >
                   View profile
                 </button>
+                <ComingSoonBadge variant="soon" size="xs" />
               </div>
             </div>
           );
