@@ -73,7 +73,7 @@ export default function Overview() {
         <div className="grid lg:grid-cols-3 gap-4">
           <div className="sc-card p-5 lg:col-span-2">
             <div className="text-xs font-semibold uppercase mb-3" style={{ color: 'var(--sc-muted)' }}>
-              Portfolio revenue — {period === '30d' ? 'last 30 days' : period === '90d' ? 'last 90 days' : 'last 12 months'}
+              Portfolio revenue - {period === '30d' ? 'last 30 days' : period === '90d' ? 'last 90 days' : 'last 12 months'}
             </div>
             <ResponsiveContainer width="100%" height={260}>
               <LineChart data={months}>

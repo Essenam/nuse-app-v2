@@ -71,7 +71,7 @@ export default function SidebarPartner() {
           Demo environment
         </div>
         <p className="text-xs mt-1" style={{ color: 'var(--sc-muted)' }}>
-          Sample data — not a real portfolio.
+          Sample data - not a real portfolio.
         </p>
       </div>
     </aside>

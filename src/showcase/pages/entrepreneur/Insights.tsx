@@ -17,7 +17,7 @@ export default function Insights() {
 
       <div className="sc-card p-4">
         <div className="text-xs font-semibold uppercase mb-2" style={{ color: 'var(--sc-muted)' }}>
-          Revenue vs expenses — 12 months
+          Revenue vs expenses - 12 months
         </div>
         <ResponsiveContainer width="100%" height={180}>
           <BarChart data={me.monthly}>

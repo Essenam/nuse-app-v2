@@ -57,7 +57,7 @@ export default function Growth() {
             className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-full"
             style={{ background: 'var(--sc-gold-soft)', color: 'var(--sc-primary)' }}
           >
-            <Info size={12} /> Illustrative — methodology in development
+            <Info size={12} /> Illustrative - methodology in development
           </span>
         </div>
 
@@ -71,7 +71,7 @@ export default function Growth() {
             Jobs, women employed, growth and repayment are <strong>directly observed</strong> from
             bookkeeping and business profiles. CO₂ avoided, waste diverted and households served are{' '}
             <strong>activity-based estimates</strong> derived from declared business activity and
-            standard emission factors — not third-party verified. SDG mapping is a qualitative tag
+            standard emission factors - not third-party verified. SDG mapping is a qualitative tag
             tied to at least one measurable indicator per goal. See methodology notes below.
           </div>
         </div>

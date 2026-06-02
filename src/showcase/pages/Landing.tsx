@@ -13,7 +13,7 @@ const partnerTypes = [
 ];
 
 const features = [
-  { icon: BookOpen, title: 'Smart bookkeeping', body: 'Manual today — voice and photo entry coming next. Every sale and expense becomes clean data.' },
+  { icon: BookOpen, title: 'Smart bookkeeping', body: 'Manual today - voice and photo entry coming next. Every sale and expense becomes clean data.' },
   { icon: BarChart3, title: 'Business insights', body: 'Plain-language summaries based on the entrepreneur’s real numbers.' },
   { icon: GraduationCap, title: 'Learning that fits', body: 'Short, practical lessons tied to what the business actually needs.' },
   { icon: Wallet, title: 'Financing readiness', body: 'A reliable credit profile built from 90+ days of daily activity.' },
@@ -57,7 +57,7 @@ export default function Landing() {
         </h1>
         <p className="mt-5 text-lg max-w-2xl mx-auto" style={{ color: 'var(--sc-muted)' }}>
           Entrepreneurs grow with simple bookkeeping, clear insights, and practical learning. Partner organizations
-          gain portfolio visibility, impact measurement, and earlier risk signals — through one connected platform.
+          gain portfolio visibility, impact measurement, and earlier risk signals - through one connected platform.
         </p>
       </header>
 
@@ -75,7 +75,7 @@ export default function Landing() {
           </div>
           <h2 className="text-2xl font-bold">Entrepreneur Portal</h2>
           <p className="mt-2 text-sm opacity-85">
-            Mobile-first experience for business owners — bookkeeping, insights, learning, financing readiness,
+            Mobile-first experience for business owners - bookkeeping, insights, learning, financing readiness,
             and a transparent view of what's shared with their partner.
           </p>
           <span className="mt-auto pt-6 inline-flex items-center gap-2 text-sm font-bold group-hover:gap-3 transition-all">
@@ -151,7 +151,7 @@ export default function Landing() {
       </section>
 
       <footer className="border-t py-8 text-center text-xs" style={{ borderColor: 'var(--sc-line)', color: 'var(--sc-muted)' }}>
-        © Nuse — sample demo data, illustrative only.
+        © Nuse - sample demo data, illustrative only.
       </footer>
     </div>
   );

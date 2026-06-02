@@ -22,7 +22,7 @@ export const REPORTS: Report[] = [
     sections: ['Watchlist', 'Risk score distribution', 'Active risk signals', 'Recommended actions'],
   },
   {
-    id: 'r5', title: 'Financial deep dive — Q1', period: 'Q1 2026', type: 'financial', generatedDays: 30, pages: 26,
+    id: 'r5', title: 'Financial deep dive - Q1', period: 'Q1 2026', type: 'financial', generatedDays: 30, pages: 26,
     sections: ['Revenue waterfall', 'Profitability by sector', 'Cash-flow analysis', 'Working-capital trends'],
   },
   {

@@ -6,8 +6,8 @@ export default function DemoPreviewStrip({ scope }: { scope: 'partner' | 'entrep
   if (!open) return null;
   const msg =
     scope === 'partner'
-      ? 'Investor preview — portfolio data and some interactions are illustrative. Items marked “Coming soon” or “In development” will be live in the production release.'
-      : 'Investor preview — this entrepreneur view uses sample data. Items marked “Coming soon” will be live in the production release.';
+      ? 'Investor preview - portfolio data and some interactions are illustrative. Items marked “Coming soon” or “In development” will be live in the production release.'
+      : 'Investor preview - this entrepreneur view uses sample data. Items marked “Coming soon” will be live in the production release.';
   return (
     <div
       className="flex items-center gap-3 px-4 lg:px-8 py-2 text-xs border-b"

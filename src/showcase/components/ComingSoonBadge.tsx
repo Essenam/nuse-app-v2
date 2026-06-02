@@ -28,7 +28,7 @@ export default function ComingSoonBadge({
   const iconSize = size === 'xs' ? 9 : size === 'md' ? 13 : 11;
   return (
     <span
-      title={title || `${m.label} — this will be live in the production release`}
+      title={title || `${m.label} - this will be live in the production release`}
       className={`inline-flex items-center gap-1 rounded-full font-bold uppercase tracking-wide ${pad} ${className}`}
       style={{ background: m.bg, color: m.fg }}
     >
@@ -38,6 +38,6 @@ export default function ComingSoonBadge({
 }
 
 export const comingSoonToast = (what?: string) =>
-  toast.info(`${what || 'This action'} — coming soon`, {
+  toast.info(`${what || 'This action'} - coming soon`, {
     description: 'This will be live in the production release.',
   });
