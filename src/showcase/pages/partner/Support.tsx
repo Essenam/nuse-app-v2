@@ -3,7 +3,7 @@ import { getBusiness } from '../../data/businesses';
 import { SESSIONS, COACHES } from '../../data/coachingLog';
 import { HandHeart, Calendar } from 'lucide-react';
 import KpiCard from '../../components/KpiCard';
-import { toast } from 'sonner';
+import ComingSoonBadge, { comingSoonToast } from '../../components/ComingSoonBadge';
 
 export default function Support() {
   const upcoming = SESSIONS.filter((s) => s.status === 'upcoming');
@@ -75,12 +75,15 @@ export default function Support() {
                   <p className="text-sm mt-1" style={{ color: 'var(--sc-muted)' }}>
                     {r.reason}
                   </p>
-                  <button
-                    className="sc-btn-ghost mt-3 text-xs px-3 py-1.5"
-                    onClick={() => toast.success(`Demo — would schedule "${r.topic}" with ${b.owner}`)}
-                  >
-                    Schedule session
-                  </button>
+                  <div className="mt-3 flex items-center gap-2 flex-wrap">
+                    <button
+                      className="sc-btn-ghost text-xs px-3 py-1.5"
+                      onClick={() => comingSoonToast(`Scheduling "${r.topic}" with ${b.owner}`)}
+                    >
+                      Schedule session
+                    </button>
+                    <ComingSoonBadge variant="soon" size="xs" />
+                  </div>
                 </div>
               </div>
             );

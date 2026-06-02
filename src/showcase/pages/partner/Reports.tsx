@@ -1,7 +1,7 @@
 import { REPORTS } from '../../data/reports';
 import ReportCard from '../../components/ReportCard';
 import { FileText, Calendar } from 'lucide-react';
-import { toast } from 'sonner';
+import ComingSoonBadge, { comingSoonToast } from '../../components/ComingSoonBadge';
 
 export default function Reports() {
   return (
@@ -10,7 +10,10 @@ export default function Reports() {
         <div className="flex items-center gap-2">
           <FileText size={22} style={{ color: 'var(--sc-primary)' }} />
           <div>
-            <h1 className="text-2xl font-bold">Reports</h1>
+            <div className="flex items-center gap-2 flex-wrap">
+              <h1 className="text-2xl font-bold">Reports</h1>
+              <ComingSoonBadge variant="dev" />
+            </div>
             <p className="text-sm" style={{ color: 'var(--sc-muted)' }}>
               Generate and download portfolio, impact, risk and coaching reports.
             </p>
@@ -18,9 +21,10 @@ export default function Reports() {
         </div>
         <button
           className="sc-btn text-sm flex items-center gap-2"
-          onClick={() => toast.success('Demo — would schedule a new report in production')}
+          onClick={() => comingSoonToast('Scheduled reports')}
         >
           <Calendar size={14} /> Schedule new report
+          <ComingSoonBadge variant="soon" size="xs" className="ml-1" />
         </button>
       </header>
 
@@ -32,3 +36,4 @@ export default function Reports() {
     </div>
   );
 }
+

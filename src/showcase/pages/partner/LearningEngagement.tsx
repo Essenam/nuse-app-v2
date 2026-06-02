@@ -7,14 +7,25 @@ import { GraduationCap, Award, Flame } from 'lucide-react';
 export default function LearningEngagement() {
   return (
     <div className="p-6 lg:p-8 space-y-5">
-      <header className="flex items-center gap-2">
-        <GraduationCap size={22} style={{ color: 'var(--sc-primary)' }} />
-        <div>
-          <h1 className="text-2xl font-bold">Learning Engagement</h1>
-          <p className="text-sm" style={{ color: 'var(--sc-muted)' }}>
-            How entrepreneurs in your portfolio are progressing through business education.
-          </p>
+      <header className="flex items-center justify-between gap-2 flex-wrap">
+        <div className="flex items-center gap-2">
+          <GraduationCap size={22} style={{ color: 'var(--sc-primary)' }} />
+          <div>
+            <h1 className="text-2xl font-bold">Learning Engagement</h1>
+            <p className="text-sm" style={{ color: 'var(--sc-muted)' }}>
+              How entrepreneurs in your portfolio are progressing through business education.
+            </p>
+          </div>
         </div>
+        <span className="inline-flex items-center gap-2">
+          <button
+            className="sc-btn-ghost text-xs px-3 py-1.5"
+            onClick={() => import('../../components/ComingSoonBadge').then((m) => m.comingSoonToast('Assigning learning modules'))}
+          >
+            Assign module
+          </button>
+          <ComingSoonBadgeImport />
+        </span>
       </header>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
