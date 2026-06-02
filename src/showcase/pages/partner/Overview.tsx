@@ -124,7 +124,7 @@ export default function Overview() {
               <div className="text-xs font-semibold uppercase" style={{ color: 'var(--sc-muted)' }}>
                 Latest activity
               </div>
-              <Link to="/showcase/partner/alerts" className="text-xs font-semibold" style={{ color: 'var(--sc-primary)' }}>
+              <Link to="/showcase/partner/risk-alerts" className="text-xs font-semibold" style={{ color: 'var(--sc-primary)' }}>
                 See all →
               </Link>
             </div>
