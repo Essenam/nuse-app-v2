@@ -93,6 +93,13 @@ function AppRoutes() {
     return <PartnerDemoApp />;
   }
 
+  // Public investor-ready showcase — no auth, generic branding, both views.
+  if (currentPath.startsWith('/showcase')) {
+    return <ShowcaseApp />;
+  }
+
+
+
 
   if (loading) {
     return (
