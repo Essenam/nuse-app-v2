@@ -1,5 +1,24 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, User, Briefcase, Shield, Network, BookOpen, Wallet, BarChart3, GraduationCap } from 'lucide-react';
+import { ArrowRight, User, Briefcase, Shield, Network, BookOpen, Wallet, BarChart3, GraduationCap, BookMarked } from 'lucide-react';
+
+const dataDictionary = [
+  { term: 'Entrepreneur', def: 'A woman business owner using the Nuse app to track sales, expenses, and learning.' },
+  { term: 'Partner', def: 'An organization (MFI, NGO, cooperative, program) that finances, coaches, or supports entrepreneurs.' },
+  { term: 'Transaction', def: 'A single income or expense entry logged manually, by voice, or by photo.' },
+  { term: 'Days tracked', def: 'Distinct calendar days on which the entrepreneur logged at least one transaction.' },
+  { term: 'Cash-flow', def: 'Money in minus money out, grouped by day, week, or month from the entrepreneur’s own entries.' },
+  { term: 'Health score', def: 'A 0–100 indicator of business stability based on cash-flow regularity and trend.' },
+  { term: 'Growth trend', def: 'Month-over-month revenue change, expressed as a percentage.' },
+  { term: 'Repayment compliance', def: 'Share of scheduled loan repayments made on time, where loan history exists.' },
+  { term: 'NUSE Score', def: 'Composite creditworthiness score (0–850) blending cash-flow, savings, learning, and repayment signals. Launching with MFI partners.' },
+  { term: 'Pipeline', def: 'Entrepreneurs a partner is following toward a financing decision, grouped by readiness.' },
+  { term: 'Readiness', def: 'Stage of an entrepreneur in the pipeline: tracking, building, or ready for financing.' },
+  { term: 'Loan ready', def: 'An entrepreneur with 90+ days of consistent tracking and a healthy profile.' },
+  { term: 'Transparency view', def: 'The screen where the entrepreneur sees exactly what data is shared with their partner.' },
+  { term: 'Impact report', def: 'Aggregated portfolio outcomes — revenue lift, learning progress, loans enabled — for a partner.' },
+];
+
+
 
 const partnerTypes = [
   'Microfinance institutions',
@@ -149,6 +168,47 @@ export default function Landing() {
           ))}
         </div>
       </section>
+
+      <section className="px-6 lg:px-12 py-16" style={{ background: '#fff' }}>
+        <div className="max-w-6xl mx-auto">
+          <div className="flex items-center justify-center gap-2">
+            <BookMarked size={18} style={{ color: 'var(--sc-primary)' }} />
+            <span className="text-xs uppercase font-bold tracking-wider" style={{ color: 'var(--sc-muted)' }}>
+              Data dictionary
+            </span>
+          </div>
+          <h2 className="text-3xl font-bold text-center mt-2" style={{ color: 'var(--sc-primary)' }}>
+            How we define the things you'll see
+          </h2>
+          <p className="text-center text-sm mt-2 max-w-2xl mx-auto" style={{ color: 'var(--sc-muted)' }}>
+            A shared vocabulary so entrepreneurs, partners, and investors read the same numbers the same way.
+          </p>
+          <div className="mt-8 grid md:grid-cols-2 gap-3">
+            {dataDictionary.map((d) => (
+              <div
+                key={d.term}
+                className="p-4 rounded-xl flex gap-3"
+                style={{ background: 'var(--sc-ivory)', border: '1px solid var(--sc-line)' }}
+              >
+                <div
+                  className="shrink-0 w-1 rounded-full"
+                  style={{ background: 'var(--sc-gold)' }}
+                />
+                <div>
+                  <div className="font-bold text-sm" style={{ color: 'var(--sc-primary)' }}>
+                    {d.term}
+                  </div>
+                  <div className="text-sm mt-0.5" style={{ color: 'var(--sc-muted)' }}>
+                    {d.def}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+
 
       <footer className="border-t py-8 text-center text-xs" style={{ borderColor: 'var(--sc-line)', color: 'var(--sc-muted)' }}>
         © Nuse - sample demo data, illustrative only.
