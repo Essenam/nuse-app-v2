@@ -2,7 +2,7 @@ export type Report = {
   id: string;
   title: string;
   period: string;
-  type: 'portfolio' | 'impact' | 'risk' | 'coaching' | 'financial';
+  type: 'portfolio' | 'impact' | 'risk' | 'financial';
   generatedDays: number;
   pages: number;
   sections: string[];
@@ -20,10 +20,6 @@ export const REPORTS: Report[] = [
   {
     id: 'r3', title: 'Risk review', period: 'Week 22', type: 'risk', generatedDays: 5, pages: 8,
     sections: ['Watchlist', 'Risk score distribution', 'Active risk signals', 'Recommended actions'],
-  },
-  {
-    id: 'r4', title: 'Coaching & support summary', period: 'May 2026', type: 'coaching', generatedDays: 4, pages: 11,
-    sections: ['Sessions delivered', 'Topics covered', 'Outcomes & follow-ups', 'Upcoming sessions'],
   },
   {
     id: 'r5', title: 'Financial deep dive — Q1', period: 'Q1 2026', type: 'financial', generatedDays: 30, pages: 26,

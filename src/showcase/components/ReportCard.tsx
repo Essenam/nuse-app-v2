@@ -6,7 +6,6 @@ const TYPE_COLOR: Record<Report['type'], string> = {
   portfolio: 'var(--sc-primary)',
   impact: 'var(--sc-success)',
   risk: 'var(--sc-danger)',
-  coaching: 'var(--sc-gold)',
   financial: 'var(--sc-primary)',
 };
 
