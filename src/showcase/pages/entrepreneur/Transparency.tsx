@@ -1,5 +1,6 @@
 import { SHARED_WITH_PARTNER } from '../../data/entrepreneur';
 import { Shield, Check, EyeOff } from 'lucide-react';
+import ComingSoonBadge from '../../components/ComingSoonBadge';
 
 const NOT_SHARED = [
   'Individual customer names',
@@ -19,7 +20,10 @@ export default function Transparency() {
           <Shield size={22} />
         </div>
         <div>
-          <h1 className="text-lg font-bold">Shared with Your Partner Organization</h1>
+          <div className="flex items-center gap-2 flex-wrap">
+            <h1 className="text-lg font-bold">Shared with Your Partner Organization</h1>
+            <ComingSoonBadge variant="preview" size="xs" />
+          </div>
           <p className="text-xs" style={{ color: 'var(--sc-muted)' }}>
             You control and understand the business information shared with your partner.
           </p>

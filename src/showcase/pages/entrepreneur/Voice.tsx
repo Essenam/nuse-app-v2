@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Mic, Check } from 'lucide-react';
 import { useShowcaseStore, formatGHS } from '../../store/useShowcaseStore';
+import ComingSoonBadge from '../../components/ComingSoonBadge';
 
 const SAMPLES = [
   { text: 'I sold 500 cedis of packaging products today.', type: 'sale' as const, amount: 500, category: 'Sales Revenue' },
@@ -38,7 +39,10 @@ export default function Voice() {
   return (
     <div className="p-4 pb-6 flex flex-col items-center min-h-[80vh]">
       <div className="text-center mt-2">
-        <h1 className="text-xl font-bold">Nuse Voice</h1>
+        <div className="flex items-center justify-center gap-2 flex-wrap">
+          <h1 className="text-xl font-bold">Nuse Voice</h1>
+          <ComingSoonBadge variant="dev" size="xs" />
+        </div>
         <p className="text-xs mt-1" style={{ color: 'var(--sc-muted)' }}>
           Speak in English, French or Ewe — your sale or expense becomes a clean book entry.
         </p>

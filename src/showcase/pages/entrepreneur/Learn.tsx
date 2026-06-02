@@ -1,6 +1,7 @@
 import { LEARNING_TOPICS } from '../../data/learning';
 import { useShowcaseStore } from '../../store/useShowcaseStore';
 import { BookOpen } from 'lucide-react';
+import ComingSoonBadge from '../../components/ComingSoonBadge';
 
 export default function Learn() {
   const { learning, setLearningProgress } = useShowcaseStore();
@@ -45,8 +46,9 @@ export default function Learn() {
                 </div>
               </div>
               <div className="mt-3 flex items-center justify-between">
-                <span className="text-[11px]" style={{ color: 'var(--sc-muted)' }}>
+                <span className="text-[11px] flex items-center gap-1.5" style={{ color: 'var(--sc-muted)' }}>
                   {t.lessons} lessons
+                  {pct === 0 && <ComingSoonBadge variant="soon" size="xs" />}
                 </span>
                 <button
                   className="text-xs font-bold"

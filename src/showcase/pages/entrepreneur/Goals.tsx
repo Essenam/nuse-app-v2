@@ -1,4 +1,5 @@
 import { useShowcaseStore, formatGHS } from '../../store/useShowcaseStore';
+import ComingSoonBadge, { comingSoonToast } from '../../components/ComingSoonBadge';
 
 export default function Goals() {
   const { goals, bumpGoal } = useShowcaseStore();
@@ -10,6 +11,14 @@ export default function Goals() {
           Set what you are working toward. Nuse tracks your progress automatically.
         </p>
       </header>
+
+      <button
+        className="sc-btn-ghost w-full flex items-center justify-center gap-2 text-sm"
+        onClick={() => comingSoonToast('Auto-suggested goals from your data')}
+      >
+        Auto-suggest a goal from my data
+        <ComingSoonBadge variant="dev" size="xs" />
+      </button>
 
       <div className="space-y-3">
         {goals.map((g) => {

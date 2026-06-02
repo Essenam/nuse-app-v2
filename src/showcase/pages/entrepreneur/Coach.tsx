@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { COACH_ANSWERS, COACH_SUGGESTIONS } from '../../data/coach';
 import { Send, Sparkles } from 'lucide-react';
+import ComingSoonBadge from '../../components/ComingSoonBadge';
 
 type Msg = { role: 'user' | 'coach'; text: string };
 
@@ -24,8 +25,9 @@ export default function Coach() {
   return (
     <div className="flex flex-col h-full min-h-[80vh]">
       <header className="p-4 pb-2">
-        <h1 className="text-xl font-bold flex items-center gap-2">
+        <h1 className="text-xl font-bold flex items-center gap-2 flex-wrap">
           <Sparkles size={18} style={{ color: 'var(--sc-gold)' }} /> AI Business Coach
+          <ComingSoonBadge variant="preview" size="xs" />
         </h1>
         <p className="text-xs" style={{ color: 'var(--sc-muted)' }}>
           Answers based on your live business data.
