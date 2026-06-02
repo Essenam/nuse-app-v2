@@ -12,12 +12,9 @@ import Ecosystem from './pages/Ecosystem';
 
 import Home from './pages/entrepreneur/Home';
 import Bookkeeping from './pages/entrepreneur/Bookkeeping';
-import Voice from './pages/entrepreneur/Voice';
 import Insights from './pages/entrepreneur/Insights';
 import Financing from './pages/entrepreneur/Financing';
-import Goals from './pages/entrepreneur/Goals';
 import Learn from './pages/entrepreneur/Learn';
-import Coach from './pages/entrepreneur/Coach';
 import Transparency from './pages/entrepreneur/Transparency';
 
 import Overview from './pages/partner/Overview';
@@ -72,13 +69,13 @@ export default function ShowcaseApp() {
           <Route path="/showcase/app" element={<EntrepreneurLayout />}>
             <Route index element={<Home />} />
             <Route path="bookkeeping" element={<Bookkeeping />} />
-            <Route path="voice" element={<Voice />} />
             <Route path="insights" element={<Insights />} />
             <Route path="financing" element={<Financing />} />
-            <Route path="goals" element={<Goals />} />
             <Route path="learn" element={<Learn />} />
-            <Route path="coach" element={<Coach />} />
             <Route path="transparency" element={<Transparency />} />
+            <Route path="voice" element={<Navigate to="/showcase/app/bookkeeping" replace />} />
+            <Route path="goals" element={<Navigate to="/showcase/app" replace />} />
+            <Route path="coach" element={<Navigate to="/showcase/app/insights" replace />} />
           </Route>
 
           <Route path="/showcase/partner" element={<PartnerLayout />}>
