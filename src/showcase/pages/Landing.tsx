@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight, User, Briefcase, Shield, Network, BookOpen, Wallet, BarChart3, GraduationCap, BookMarked } from 'lucide-react';
+import logo from '@/assets/logo.png';
 
 const dataDictionary = [
   { term: 'Entrepreneur', def: 'A woman business owner using the Nuse app to track sales, expenses, and learning.' },
@@ -45,12 +46,7 @@ export default function Landing() {
     <div className="min-h-screen">
       <nav className="flex items-center justify-between px-6 lg:px-12 py-5">
         <div className="flex items-center gap-2">
-          <div
-            className="w-9 h-9 rounded-lg flex items-center justify-center font-bold text-white"
-            style={{ background: 'var(--sc-primary)' }}
-          >
-            N
-          </div>
+          <img src={logo} alt="Nuse" className="w-9 h-9 object-contain rounded-lg" draggable={false} />
           <div>
             <div className="font-bold leading-none">Nuse</div>
             <div className="text-[10px] uppercase tracking-wider" style={{ color: 'var(--sc-muted)' }}>
