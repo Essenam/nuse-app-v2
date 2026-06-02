@@ -1,5 +1,6 @@
 import { Smartphone, Database, BookOpen, Building2, Rocket, ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import logo from '@/assets/logo.png';
 
 const steps = [
   { n: 1, icon: Smartphone, title: 'Entrepreneur records activity', body: 'Daily sales, expenses, inventory - captured manually, by voice, or by photo.' },
@@ -14,12 +15,7 @@ export default function Ecosystem() {
     <div className="min-h-screen">
       <nav className="flex items-center justify-between px-6 lg:px-12 py-5">
         <Link to="/showcase" className="flex items-center gap-2">
-          <div
-            className="w-9 h-9 rounded-lg flex items-center justify-center font-bold text-white"
-            style={{ background: 'var(--sc-primary)' }}
-          >
-            N
-          </div>
+          <img src={logo} alt="Nuse" className="w-9 h-9 object-contain rounded-lg" draggable={false} />
           <div className="font-bold">Nuse</div>
         </Link>
         <div className="flex gap-2">
