@@ -17,7 +17,7 @@ export default function KpiCard({
     accent === 'gold'
       ? 'linear-gradient(135deg,#f4ead0,#ece3c6)'
       : accent === 'green'
-      ? 'linear-gradient(135deg,#09423A,#0b574c)'
+      ? 'linear-gradient(135deg,hsl(276 52% 22%),hsl(276 52% 32%))'
       : '#fff';
   const fg = accent === 'green' ? '#fff' : 'var(--sc-ink)';
   const mutedFg = accent === 'green' ? 'rgba(255,255,255,.7)' : 'var(--sc-muted)';
