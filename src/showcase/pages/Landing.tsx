@@ -80,7 +80,7 @@ export default function Landing() {
         <Link
           to="/showcase/app"
           className="group sc-card p-8 hover:shadow-xl transition-all flex flex-col"
-          style={{ background: 'linear-gradient(135deg,#09423A,#0b574c)', borderColor: 'transparent', color: '#fff' }}
+          style={{ background: 'linear-gradient(135deg,hsl(276 52% 22%),hsl(276 52% 32%))', borderColor: 'transparent', color: '#fff' }}
         >
           <div
             className="w-12 h-12 rounded-xl flex items-center justify-center mb-4"

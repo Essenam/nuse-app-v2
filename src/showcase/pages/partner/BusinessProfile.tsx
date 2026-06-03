@@ -94,10 +94,10 @@ export default function BusinessProfile() {
               <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => `${(v / 1000).toFixed(0)}k`} />
               <Tooltip formatter={(v: number) => formatGHS(v)} />
               <Legend iconType="circle" wrapperStyle={{ fontSize: 11 }} />
-              <Bar dataKey="revenue" fill="#09423A" radius={[3, 3, 0, 0]} />
-              <Bar dataKey="expenses" fill="#C9B271" radius={[3, 3, 0, 0]} />
-              <Line type="monotone" dataKey="profit" stroke="#0b574c" strokeWidth={2.5} dot={false} />
-              <Line type="monotone" dataKey="cashflow" stroke="#c14a3a" strokeWidth={2} strokeDasharray="4 4" dot={false} />
+              <Bar dataKey="revenue" fill="hsl(276 52% 22%)" radius={[3, 3, 0, 0]} />
+              <Bar dataKey="expenses" fill="hsl(8 45% 70%)" radius={[3, 3, 0, 0]} />
+              <Line type="monotone" dataKey="profit" stroke="hsl(276 52% 32%)" strokeWidth={2.5} dot={false} />
+              <Line type="monotone" dataKey="cashflow" stroke="hsl(4 74% 52%)" strokeWidth={2} strokeDasharray="4 4" dot={false} />
             </ComposedChart>
           </ResponsiveContainer>
         </div>
@@ -133,7 +133,7 @@ export default function BusinessProfile() {
                 <XAxis dataKey="m" tick={{ fontSize: 10 }} />
                 <YAxis tick={{ fontSize: 10 }} domain={[40, 100]} />
                 <Tooltip formatter={(v: number) => `${v}%`} />
-                <Line type="monotone" dataKey="rate" stroke="#09423A" strokeWidth={2.5} dot={{ r: 3 }} />
+                <Line type="monotone" dataKey="rate" stroke="hsl(276 52% 22%)" strokeWidth={2.5} dot={{ r: 3 }} />
               </LineChart>
             </ResponsiveContainer>
             <div className="mt-3 text-sm">
@@ -188,8 +188,8 @@ export default function BusinessProfile() {
                 <XAxis dataKey="m" tick={{ fontSize: 10 }} />
                 <YAxis tick={{ fontSize: 10 }} />
                 <Tooltip />
-                <Area type="monotone" dataKey="CO2" stroke="#2f9e6b" fill="#2f9e6b22" strokeWidth={2} name="CO₂ kg" />
-                <Area type="monotone" dataKey="jobs" stroke="#09423A" fill="#09423A22" strokeWidth={2} />
+                <Area type="monotone" dataKey="CO2" stroke="hsl(142 45% 42%)" fill="hsl(142 45% 42%)22" strokeWidth={2} name="CO₂ kg" />
+                <Area type="monotone" dataKey="jobs" stroke="hsl(276 52% 22%)" fill="hsl(276 52% 22%)22" strokeWidth={2} />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -210,10 +210,10 @@ function ImpactRow({ label, value }: { label: string; value: string }) {
 
 function StatusBadge({ status }: { status: 'paid' | 'partial' | 'missed' | 'upcoming' }) {
   const m = {
-    paid:     { bg: '#e3f4ec', fg: '#1d6b48', icon: Check, label: 'Paid' },
-    partial:  { bg: '#fbeed2', fg: '#8a5b14', icon: Check, label: 'Partial' },
-    missed:   { bg: '#f8dcd6', fg: '#7d2a1d', icon: X,     label: 'Missed' },
-    upcoming: { bg: '#eef0ee', fg: '#6b766f', icon: Calendar, label: 'Upcoming' },
+    paid:     { bg: 'hsl(142 45% 92%)', fg: 'hsl(142 45% 25%)', icon: Check, label: 'Paid' },
+    partial:  { bg: 'hsl(35 80% 92%)', fg: 'hsl(35 92% 28%)', icon: Check, label: 'Partial' },
+    missed:   { bg: 'hsl(4 74% 92%)', fg: 'hsl(4 74% 32%)', icon: X,     label: 'Missed' },
+    upcoming: { bg: 'hsl(276 15% 94%)', fg: 'hsl(276 12% 42%)', icon: Calendar, label: 'Upcoming' },
   }[status];
   const Icon = m.icon;
   return (

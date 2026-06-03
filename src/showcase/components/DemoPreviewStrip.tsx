@@ -11,7 +11,7 @@ export default function DemoPreviewStrip({ scope }: { scope: 'partner' | 'entrep
   return (
     <div
       className="flex items-center gap-3 px-4 lg:px-8 py-2 text-xs border-b"
-      style={{ background: '#fff7e1', borderColor: 'var(--sc-line)', color: '#7a571a' }}
+      style={{ background: 'hsl(35 80% 94%)', borderColor: 'var(--sc-line)', color: 'hsl(35 92% 25%)' }}
     >
       <Sparkles size={13} />
       <span className="flex-1">{msg}</span>

@@ -6,7 +6,7 @@ export default function ScoreBreakdownCard({ data: _data, compact }: { data: SB;
   return (
     <div
       className="sc-card p-5"
-      style={{ background: 'linear-gradient(135deg, #fdfbf3, #f4ead0)' }}
+      style={{ background: 'linear-gradient(135deg, hsl(30 33% 97%), hsl(8 50% 92%))' }}
     >
       <div className="flex items-start justify-between mb-3">
         <div>
@@ -22,7 +22,7 @@ export default function ScoreBreakdownCard({ data: _data, compact }: { data: SB;
         </div>
         <span
           className="inline-flex items-center gap-1 rounded-full font-bold uppercase tracking-wide px-2 py-0.5 text-[10px]"
-          style={{ background: '#fbeed2', color: '#8a5b14' }}
+          style={{ background: 'hsl(35 80% 92%)', color: 'hsl(35 92% 28%)' }}
         >
           <Lock size={11} /> Coming soon
         </span>

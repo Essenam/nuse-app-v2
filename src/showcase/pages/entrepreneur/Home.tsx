@@ -60,13 +60,13 @@ export default function Home() {
           <AreaChart data={me.monthly}>
             <defs>
               <linearGradient id="g1" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#09423A" stopOpacity={0.4} />
-                <stop offset="100%" stopColor="#09423A" stopOpacity={0} />
+                <stop offset="0%" stopColor="hsl(276 52% 22%)" stopOpacity={0.4} />
+                <stop offset="100%" stopColor="hsl(276 52% 22%)" stopOpacity={0} />
               </linearGradient>
             </defs>
             <XAxis dataKey="month" tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
             <Tooltip />
-            <Area type="monotone" dataKey="revenue" stroke="#09423A" strokeWidth={2} fill="url(#g1)" />
+            <Area type="monotone" dataKey="revenue" stroke="hsl(276 52% 22%)" strokeWidth={2} fill="url(#g1)" />
           </AreaChart>
         </ResponsiveContainer>
       </div>

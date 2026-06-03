@@ -14,9 +14,9 @@ type SortKey = 'name' | 'financing' | 'growth' | 'health' | 'repayment';
 type Tab = 'portfolio' | 'pipeline';
 
 const READINESS_MAP = {
-  ready:    { bg: '#e3f4ec', fg: '#1d6b48', label: 'Ready' },
-  almost:   { bg: '#fbeed2', fg: '#8a5b14', label: 'Almost ready' },
-  building: { bg: '#eef0ee', fg: '#6b766f', label: 'Building track record' },
+  ready:    { bg: 'hsl(142 45% 92%)', fg: 'hsl(142 45% 25%)', label: 'Ready' },
+  almost:   { bg: 'hsl(35 80% 92%)', fg: 'hsl(35 92% 28%)', label: 'Almost ready' },
+  building: { bg: 'hsl(276 15% 94%)', fg: 'hsl(276 12% 42%)', label: 'Building track record' },
 };
 
 export default function Portfolio() {
@@ -134,7 +134,7 @@ function PortfolioTab() {
           <button
             key={b.id}
             onClick={() => nav(`/showcase/partner/portfolio/${b.id}`)}
-            className="grid grid-cols-[1.6fr_1fr_1fr_1fr_1fr_0.8fr_0.8fr] gap-3 px-5 py-4 text-sm w-full text-left items-center border-b hover:bg-[#fbfaf6] transition-colors"
+            className="grid grid-cols-[1.6fr_1fr_1fr_1fr_1fr_0.8fr_0.8fr] gap-3 px-5 py-4 text-sm w-full text-left items-center border-b hover:bg-[hsl(30 33% 95%)] transition-colors"
             style={{ borderColor: 'var(--sc-line)' }}
           >
             <div>
@@ -157,7 +157,7 @@ function PortfolioTab() {
                     <Line
                       type="monotone"
                       dataKey="revenue"
-                      stroke={b.growthTrend >= 0 ? '#09423A' : '#c14a3a'}
+                      stroke={b.growthTrend >= 0 ? 'hsl(276 52% 22%)' : 'hsl(4 74% 52%)'}
                       strokeWidth={2}
                       dot={false}
                     />
@@ -231,7 +231,7 @@ function PipelineTab() {
                 <div className="flex-1" style={{ height: 56 }}>
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={p.spark.map((v, i) => ({ i, v }))}>
-                      <Line type="monotone" dataKey="v" stroke="#09423A" strokeWidth={2} dot={false} />
+                      <Line type="monotone" dataKey="v" stroke="hsl(276 52% 22%)" strokeWidth={2} dot={false} />
                     </LineChart>
                   </ResponsiveContainer>
                 </div>

@@ -32,7 +32,7 @@ export function AlertRow({ alert }: { alert: Alert }) {
   return (
     <Link
       to={`/showcase/partner/portfolio/${alert.businessId}`}
-      className="flex items-start gap-3 p-3 rounded-lg hover:bg-[#fbfaf6] transition-colors"
+      className="flex items-start gap-3 p-3 rounded-lg hover:bg-[hsl(30 33% 95%)] transition-colors"
     >
       <div
         className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
@@ -48,7 +48,7 @@ export function AlertRow({ alert }: { alert: Alert }) {
         <div className="text-[11px] mt-0.5" style={{ color: 'var(--sc-muted)' }}>
           {fmtTime(alert.hoursAgo)}
           {alert.severity === 'high' && (
-            <span className="ml-2 px-1.5 py-0.5 rounded text-[10px] font-bold" style={{ background: '#f8dcd6', color: '#7d2a1d' }}>HIGH</span>
+            <span className="ml-2 px-1.5 py-0.5 rounded text-[10px] font-bold" style={{ background: 'hsl(4 74% 92%)', color: 'hsl(4 74% 32%)' }}>HIGH</span>
           )}
         </div>
       </div>
