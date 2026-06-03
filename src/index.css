@@ -68,19 +68,19 @@
    Primary #09423A · Gold #C9B271 · Ivory #F4F3EE
    ============================================================ */
 .showcase-root {
-  --sc-primary: #09423A;
-  --sc-primary-700: #062f29;
-  --sc-primary-50: #e7eeec;
-  --sc-gold: #C9B271;
-  --sc-gold-soft: #ece3c6;
-  --sc-ivory: #F4F3EE;
-  --sc-ink: #0f1f1c;
-  --sc-muted: #6b766f;
-  --sc-line: #e6e2d6;
+  --sc-primary: hsl(276 52% 22%);
+  --sc-primary-700: hsl(276 52% 15%);
+  --sc-primary-50: hsl(276 30% 95%);
+  --sc-gold: hsl(8 45% 70%);
+  --sc-gold-soft: hsl(8 50% 92%);
+  --sc-ivory: hsl(30 33% 97%);
+  --sc-ink: hsl(276 30% 15%);
+  --sc-muted: hsl(276 12% 42%);
+  --sc-line: hsl(276 15% 88%);
   --sc-card: #ffffff;
-  --sc-success: #2f9e6b;
-  --sc-warning: #d18e2c;
-  --sc-danger: #c14a3a;
+  --sc-success: hsl(142 45% 42%);
+  --sc-warning: hsl(35 92% 45%);
+  --sc-danger: hsl(4 74% 52%);
 
   background: var(--sc-ivory);
   color: var(--sc-ink);
