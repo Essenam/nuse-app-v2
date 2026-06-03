@@ -29,11 +29,11 @@ export function ShowcaseLangProvider({ children }: { children: ReactNode }) {
     return stored === 'fr' || stored === 'en' ? stored : 'en';
   });
 
-  useEffect(() => {
-    if (typeof window !== 'undefined') localStorage.setItem(STORAGE_KEY, lang);
-  }, [lang]);
+  const setLang = (l: ShowcaseLang) => {
+    if (typeof window !== 'undefined') localStorage.setItem(STORAGE_KEY, l);
+    setLangState(l);
+  };
 
-  const setLang = (l: ShowcaseLang) => setLangState(l);
   const tr = (en: string, fr: string) => (lang === 'fr' ? fr : en);
   const pick = <T,>(en: T, fr: T) => (lang === 'fr' ? fr : en);
 
