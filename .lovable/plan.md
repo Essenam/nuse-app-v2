@@ -1,36 +1,73 @@
 ## Goal
 
-Reduce the partner showcase from 10 sub-pages to **5 focused pages**, removing redundancy with Overview.
+Make the entrepreneur Business Insights page genuinely useful for a woman running a small business in West Africa — at a glance she should see *what's growing, what's draining, and what to do next*.
 
-## Final navigation (5 pages)
+## What's there today
 
-1. **Overview** — KPIs, revenue chart, sector mix, top movers, embedded Portfolio Insights + latest Alerts (already present).
-2. **Portfolio** — list of supported businesses, with a **Pipeline tab** at the top for prospects/applications. Business profile detail page stays at `/portfolio/:businessId`.
-3. **Risk & Alerts** — merges current Risk & Performance + Alerts & Activity into one page with two sections: live alerts feed on top, risk/compliance table below.
-4. **Impact & Learning** — merges Impact + Learning Engagement + Coaching & Support into one growth-and-outcomes page (impact KPIs, learning engagement chart, coaching log).
-5. **Reports** — unchanged.
+- A single 12-month revenue vs expenses **bar chart**
+- A list of 5 static insight cards (`ENTREPRENEUR_INSIGHTS`)
+- No filters, no breakdowns, no comparisons
 
-## Removed / merged
+## New page structure (top → bottom)
 
-- `Insights` page → folded into Overview (already shown there).
-- `Pipeline` page → becomes a tab inside Portfolio.
-- `Alerts` page → merged into new "Risk & Alerts".
-- `Support` and `Learning` pages → merged into new "Impact & Learning".
+1. **Header + date filter**
+   - Title, subtitle, and a segmented filter: `1M · 3M · 6M · 12M · YTD` (default 3M)
+   - Filter drives every chart and KPI below
 
-## Technical changes
+2. **KPI strip (4 small cards)**
+   - Revenue (period total + % vs previous period, up/down arrow)
+   - Expenses (same)
+   - Profit (same)
+   - Profit margin %
+   - Each card shows a tiny sparkline
 
-- **Routes** in `src/showcase/ShowcaseApp.tsx`:
-  - Remove: `insights`, `pipeline`, `alerts`, `support`, `learning`, `impact`, `risk`.
-  - Add: `risk-alerts` (new combined page), `growth` (new combined Impact & Learning page).
-  - Keep redirects from old paths to the new homes so existing links don't break.
-- **Sidebar** (`SidebarPartner.tsx`) and **mobile nav** (`PartnerMobileNav.tsx`): replace the 4-group structure with one flat group of 5 items + Ecosystem link kept separate.
-- **New page**: `src/showcase/pages/partner/RiskAlerts.tsx` — composes the existing `ActivityFeed` rows + the risk table currently in `Risk.tsx`.
-- **New page**: `src/showcase/pages/partner/Growth.tsx` — composes impact KPIs (from `Impact.tsx`), learning engagement chart (from `LearningEngagement.tsx`), and coaching log (from `Support.tsx`).
-- **Portfolio update**: `Portfolio.tsx` gains a simple top tab switcher (`Portfolio | Pipeline`) rendering the existing portfolio table or the pipeline list from `Pipeline.tsx`.
-- **Delete** the now-unused page files: `Insights.tsx`, `Pipeline.tsx`, `Alerts.tsx`, `Support.tsx`, `LearningEngagement.tsx`, `Impact.tsx`, `Risk.tsx` (after their content is moved into the new composed pages).
-- Overview's "See all" link on the alerts strip retargets to `/showcase/partner/risk-alerts`.
+3. **Revenue & expenses trend — line chart** (replaces bar chart)
+   - Two lines: revenue (gold) and expenses (terracotta)
+   - Optional shaded "profit" area between them
+   - Smooth, dots on hover, tooltip in CFA
 
-## Out of scope
+4. **What's driving sales** — sales category breakdown
+   - Horizontal bar chart or donut: e.g. Wholesale, Retail, Custom orders, Online
+   - Each row shows amount + % of total + delta vs previous period
+   - Helps her see which channel grew or shrank
 
-- No changes to entrepreneur portal, data files, or branding components.
-- No visual redesign — reuse existing cards, tokens, and components.
+5. **Where money is going** — expense category breakdown
+   - Same layout for: Inventory, Transportation, Salaries, Rent, Utilities, Marketing, Other
+   - Highlights the biggest category and the fastest-growing one (the "watch this" row)
+
+6. **Best & worst day/week** mini insight
+   - "Your best sales day this period was Friday (avg 14,500 CFA)"
+   - "Tuesdays are your slowest — try a promo"
+
+7. **Plain-language insight cards** (existing `ENTREPRENEUR_INSIGHTS`)
+   - Keep as the "AI summary" closing section, lightly restyled to feel like takeaways
+
+## Brainstorm — what entrepreneurs actually want
+
+Included above; flagged here so we can drop any she doesn't need:
+
+- Cash on hand trend / runway in weeks
+- Top customers (who pays the most, who pays late)
+- Top products (best margin vs best seller)
+- Day-of-week / hour-of-day sales heatmap
+- Upcoming bills / loan payment vs expected cash
+- Seasonality hint ("Sales usually peak in December")
+- Compare me vs other businesses in my sector (anonymized benchmark)
+- Goal tracker ("You're 72% of the way to your 500k CFA month")
+
+Recommend shipping items 1–7 in the main layout now, and keeping cash-runway, top customers, top products, and the sector benchmark as a follow-up if she likes the direction.
+
+## Technical notes
+
+- File: `src/showcase/pages/entrepreneur/Insights.tsx`
+- Extend `src/showcase/data/businesses.ts` (or add `src/showcase/data/insightsBreakdown.ts`) with mock `salesByCategory` and `expensesByCategory` arrays per business, plus a `daily` series so the date filter has something to slice. Keep numbers realistic for a Ghana SME in CFA.
+- Use existing Recharts (`LineChart`, `Area`, `BarChart` horizontal, `Tooltip`). No new deps.
+- Reuse `--sc-gold`, `--sc-terracotta`, `--sc-ivory`, `--sc-muted` tokens — no hardcoded colors beyond those already used in the showcase.
+- Date filter = local `useState` deriving a sliced dataset with `useMemo`; no routing changes.
+- Keep mobile-first (page is rendered inside the entrepreneur phone frame): KPI strip becomes 2x2 on narrow widths, category bars stack full-width.
+
+## Open questions before building
+
+- Keep the existing 5 AI insight cards at the bottom, or rewrite them to reflect the new period filter?
+- Want the sector benchmark / "vs other businesses" card in v1, or save for later?
+- Currency: keep CFA across the board (matches memory) — confirm.
