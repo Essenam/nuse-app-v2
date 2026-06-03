@@ -8,7 +8,7 @@ export default function AiMessageStrip({ messages }: { messages: string[] }) {
     >
       <div
         className="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
-        style={{ background: 'rgba(201,178,113,.25)' }}
+        style={{ background: 'rgba(216,151,137,.25)' }}
       >
         <Lightbulb size={18} style={{ color: 'var(--sc-gold)' }} />
       </div>
