@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { BUSINESSES } from '../../data/businesses';
-import { PIPELINE } from '../../data/pipeline';
+import { PIPELINE, usePipelineSector, useReadinessLabel } from '../../data/pipeline';
 import StatusPill from '../../components/StatusPill';
 import { formatGHS } from '../../store/useShowcaseStore';
 import { useNavigate } from 'react-router-dom';
@@ -9,27 +9,29 @@ import PartnerTopBar from '../../components/PartnerTopBar';
 import KpiCard from '../../components/KpiCard';
 import { ChevronDown, ChevronUp, Sparkles, MapPin } from 'lucide-react';
 import ComingSoonBadge, { comingSoonToast } from '../../components/ComingSoonBadge';
+import { useShowcaseLang } from '../../i18n';
 
 type SortKey = 'name' | 'financing' | 'growth' | 'health' | 'repayment';
 type Tab = 'portfolio' | 'pipeline';
 
-const READINESS_MAP = {
-  ready:    { bg: 'hsl(142 45% 92%)', fg: 'hsl(142 45% 25%)', label: 'Ready' },
-  almost:   { bg: 'hsl(35 80% 92%)', fg: 'hsl(35 92% 28%)', label: 'Almost ready' },
-  building: { bg: 'hsl(276 15% 94%)', fg: 'hsl(276 12% 42%)', label: 'Building track record' },
+const READINESS_STYLE = {
+  ready:    { bg: 'hsl(142 45% 92%)', fg: 'hsl(142 45% 25%)' },
+  almost:   { bg: 'hsl(35 80% 92%)', fg: 'hsl(35 92% 28%)' },
+  building: { bg: 'hsl(276 15% 94%)', fg: 'hsl(276 12% 42%)' },
 };
 
 export default function Portfolio() {
   const [tab, setTab] = useState<Tab>('portfolio');
+  const { tr } = useShowcaseLang();
 
   return (
     <>
       <PartnerTopBar />
       <div className="p-6 lg:p-8 space-y-4">
         <header>
-          <h1 className="text-2xl font-bold">Portfolio</h1>
+          <h1 className="text-2xl font-bold">{tr('Portfolio', 'Portefeuille')}</h1>
           <p className="text-sm" style={{ color: 'var(--sc-muted)' }}>
-            Businesses you support today, and pre-qualified candidates in the pipeline.
+            {tr('Businesses you support today, and pre-qualified candidates in the pipeline.', 'Les entreprises que vous soutenez et les candidates pré-qualifiées du pipeline.')}
           </p>
         </header>
 
@@ -38,13 +40,15 @@ export default function Portfolio() {
             <button
               key={t}
               onClick={() => setTab(t)}
-              className="px-4 py-1.5 text-sm font-semibold rounded-md capitalize"
+              className="px-4 py-1.5 text-sm font-semibold rounded-md"
               style={{
                 background: tab === t ? 'var(--sc-primary)' : 'transparent',
                 color: tab === t ? '#fff' : 'var(--sc-ink)',
               }}
             >
-              {t === 'portfolio' ? `Portfolio (${BUSINESSES.length})` : `Pipeline (${PIPELINE.length})`}
+              {t === 'portfolio'
+                ? `${tr('Portfolio', 'Portefeuille')} (${BUSINESSES.length})`
+                : `${tr('Pipeline', 'Pipeline')} (${PIPELINE.length})`}
             </button>
           ))}
         </div>
@@ -57,9 +61,17 @@ export default function Portfolio() {
 
 function PortfolioTab() {
   const nav = useNavigate();
+  const { tr } = useShowcaseLang();
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<{ key: SortKey; dir: 'asc' | 'desc' }>({ key: 'health', dir: 'desc' });
   const [statusFilter, setStatusFilter] = useState<'all' | 'healthy' | 'monitor' | 'attention'>('all');
+
+  const statusLabels: Record<typeof statusFilter, string> = {
+    all: tr('all', 'tous'),
+    healthy: tr('healthy', 'en forme'),
+    monitor: tr('monitor', 'surveille'),
+    attention: tr('attention', 'attention'),
+  };
 
   const rows = useMemo(() => {
     let r = BUSINESSES.filter((b) => statusFilter === 'all' || b.status === statusFilter);
@@ -89,7 +101,7 @@ function PortfolioTab() {
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search business, owner, sector…"
+          placeholder={tr('Search business, owner, sector…', 'Rechercher entreprise, dirigeante, secteur…')}
           className="px-3 py-2 text-sm rounded-lg border w-full md:w-80"
           style={{ borderColor: 'var(--sc-line)', background: '#fff' }}
         />
@@ -104,17 +116,17 @@ function PortfolioTab() {
                 color: statusFilter === s ? '#fff' : 'var(--sc-ink)',
               }}
             >
-              {s}
+              {statusLabels[s]}
             </button>
           ))}
         </div>
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <KpiCard label="Filtered businesses" value={rows.length} />
-        <KpiCard label="Total financing" value={formatGHS(totalFinancing)} accent="green" />
-        <KpiCard label="Avg. growth" value={`+${avgGrowth}%`} accent="gold" />
-        <KpiCard label="Avg. repayment" value={`${avgRepay}%`} />
+        <KpiCard label={tr('Filtered businesses', 'Entreprises filtrées')} value={rows.length} />
+        <KpiCard label={tr('Total financing', 'Financement total')} value={formatGHS(totalFinancing)} accent="green" />
+        <KpiCard label={tr('Avg. growth', 'Croissance moy.')} value={`+${avgGrowth}%`} accent="gold" />
+        <KpiCard label={tr('Avg. repayment', 'Remb. moy.')} value={`${avgRepay}%`} />
       </div>
 
       <div className="sc-card overflow-hidden">
@@ -122,13 +134,13 @@ function PortfolioTab() {
           className="grid grid-cols-[1.6fr_1fr_1fr_1fr_1fr_0.8fr_0.8fr] gap-3 px-5 py-3 text-[11px] font-bold uppercase tracking-wider border-b sticky top-0"
           style={{ background: 'var(--sc-primary-50)', color: 'var(--sc-primary)', borderColor: 'var(--sc-line)' }}
         >
-          <SortHead label="Business" k="name" sort={sort} onClick={toggle} />
-          <div>Sector</div>
-          <SortHead label="Financing" k="financing" sort={sort} onClick={toggle} />
-          <SortHead label="Growth" k="growth" sort={sort} onClick={toggle} />
-          <SortHead label="Repayment" k="repayment" sort={sort} onClick={toggle} />
-          <SortHead label="Health" k="health" sort={sort} onClick={toggle} />
-          <div>Status</div>
+          <SortHead label={tr('Business', 'Entreprise')} k="name" sort={sort} onClick={toggle} />
+          <div>{tr('Sector', 'Secteur')}</div>
+          <SortHead label={tr('Financing', 'Financement')} k="financing" sort={sort} onClick={toggle} />
+          <SortHead label={tr('Growth', 'Croissance')} k="growth" sort={sort} onClick={toggle} />
+          <SortHead label={tr('Repayment', 'Remboursement')} k="repayment" sort={sort} onClick={toggle} />
+          <SortHead label={tr('Health', 'Santé')} k="health" sort={sort} onClick={toggle} />
+          <div>{tr('Status', 'Statut')}</div>
         </div>
         {rows.map((b) => (
           <button
@@ -147,35 +159,27 @@ function PortfolioTab() {
             <div>
               <div className="font-semibold">{formatGHS(b.financingAmount)}</div>
               <div className="text-xs" style={{ color: 'var(--sc-muted)' }}>
-                {formatGHS(b.financingOutstanding)} left
+                {tr(`${formatGHS(b.financingOutstanding)} left`, `${formatGHS(b.financingOutstanding)} restant`)}
               </div>
             </div>
             <div className="flex items-center gap-2">
               <div style={{ width: 64, height: 28 }}>
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={b.monthly}>
-                    <Line
-                      type="monotone"
-                      dataKey="revenue"
+                    <Line type="monotone" dataKey="revenue"
                       stroke={b.growthTrend >= 0 ? 'hsl(276 52% 22%)' : 'hsl(4 74% 52%)'}
-                      strokeWidth={2}
-                      dot={false}
-                    />
+                      strokeWidth={2} dot={false} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
-              <span
-                className="text-xs font-semibold"
-                style={{ color: b.growthTrend >= 0 ? 'var(--sc-success)' : 'var(--sc-danger)' }}
-              >
+              <span className="text-xs font-semibold"
+                style={{ color: b.growthTrend >= 0 ? 'var(--sc-success)' : 'var(--sc-danger)' }}>
                 {b.growthTrend >= 0 ? '+' : ''}{b.growthTrend}%
               </span>
             </div>
             <div>
               <div className="font-semibold">{b.repaymentCompliance}%</div>
-              <div className="text-xs" style={{ color: 'var(--sc-muted)' }}>
-                Compliance
-              </div>
+              <div className="text-xs" style={{ color: 'var(--sc-muted)' }}>{tr('Compliance', 'Ponctualité')}</div>
             </div>
             <div className="font-semibold">{b.healthScore}</div>
             <div>
@@ -189,44 +193,46 @@ function PortfolioTab() {
 }
 
 function PipelineTab() {
+  const { tr } = useShowcaseLang();
+  const pipelineSector = usePipelineSector();
+  const readinessLabel = useReadinessLabel();
   const ready = PIPELINE.filter((p) => p.readiness === 'ready').length;
   const totalRequested = PIPELINE.reduce((s, p) => s + p.requestedAmount, 0);
-  const avgScore = Math.round(PIPELINE.reduce((s, p) => s + p.nuseScore, 0) / PIPELINE.length);
 
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <KpiCard label="In pipeline" value={PIPELINE.length} />
-        <KpiCard label="Ready now" value={ready} accent="green" />
-        <KpiCard label="Total requested" value={formatGHS(totalRequested)} accent="gold" />
-        <KpiCard label="Avg. NUSE Score" value="Soon" hint="Launching with partners" />
+        <KpiCard label={tr('In pipeline', 'Dans le pipeline')} value={PIPELINE.length} />
+        <KpiCard label={tr('Ready now', 'Prêtes maintenant')} value={ready} accent="green" />
+        <KpiCard label={tr('Total requested', 'Total demandé')} value={formatGHS(totalRequested)} accent="gold" />
+        <KpiCard label={tr('Avg. NUSE Score', 'Score NUSE moy.')} value={tr('Soon', 'Bientôt')} hint={tr('Launching with partners', 'Lancement avec nos partenaires')} />
       </div>
 
       <div className="grid md:grid-cols-2 gap-3">
         {PIPELINE.map((p) => {
-          const m = READINESS_MAP[p.readiness];
+          const m = READINESS_STYLE[p.readiness];
           return (
             <div key={p.id} className="sc-card p-5">
               <div className="flex items-start justify-between gap-3 mb-2">
                 <div>
                   <div className="font-semibold">{p.business}</div>
                   <div className="text-xs" style={{ color: 'var(--sc-muted)' }}>
-                    {p.name} · {p.sector}
+                    {p.name} · {pipelineSector(p)}
                   </div>
                   <div className="text-[11px] mt-1 flex items-center gap-1" style={{ color: 'var(--sc-muted)' }}>
                     <MapPin size={11} /> {p.location}
                   </div>
                 </div>
-                <span className="text-[10px] font-bold px-2 py-1 rounded" style={{ background: m.bg, color: m.fg }}>{m.label}</span>
+                <span className="text-[10px] font-bold px-2 py-1 rounded" style={{ background: m.bg, color: m.fg }}>{readinessLabel(p.readiness)}</span>
               </div>
 
               <div className="flex items-center gap-4 mt-3">
                 <div>
                   <div className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--sc-primary)' }}>
-                    <Sparkles size={11} /> NUSE Score
+                    <Sparkles size={11} /> {tr('NUSE Score', 'Score NUSE')}
                   </div>
                   <div className="text-2xl font-bold select-none" style={{ color: 'hsla(276, 52%, 22%, 0.35)' }}>•••</div>
-                  <div className="text-[11px]" style={{ color: 'var(--sc-muted)' }}>{p.daysTracked} days tracked</div>
+                  <div className="text-[11px]" style={{ color: 'var(--sc-muted)' }}>{tr(`${p.daysTracked} days tracked`, `${p.daysTracked} jours suivis`)}</div>
                 </div>
                 <div className="flex-1" style={{ height: 56 }}>
                   <ResponsiveContainer width="100%" height="100%">
@@ -238,17 +244,17 @@ function PipelineTab() {
               </div>
 
               <div className="grid grid-cols-3 gap-2 mt-3 text-xs">
-                <Stat label="Requested" value={formatGHS(p.requestedAmount)} />
-                <Stat label="Monthly rev." value={formatGHS(p.monthlyRevenue)} />
-                <Stat label="Growth" value={`+${p.growthTrend}%`} />
+                <Stat label={tr('Requested', 'Demandé')} value={formatGHS(p.requestedAmount)} />
+                <Stat label={tr('Monthly rev.', 'Rev. mensuel')} value={formatGHS(p.monthlyRevenue)} />
+                <Stat label={tr('Growth', 'Croissance')} value={`+${p.growthTrend}%`} />
               </div>
 
               <div className="flex gap-2 mt-4 items-center flex-wrap">
                 <button
                   className="sc-btn text-xs px-3 py-1.5"
-                  onClick={() => comingSoonToast(`Pre-qualification for ${p.business}`)}
+                  onClick={() => comingSoonToast(tr(`Pre-qualification for ${p.business}`, `Pré-qualification de ${p.business}`))}
                 >
-                  Pre-qualify
+                  {tr('Pre-qualify', 'Pré-qualifier')}
                 </button>
                 <ComingSoonBadge variant="soon" size="xs" />
               </div>
