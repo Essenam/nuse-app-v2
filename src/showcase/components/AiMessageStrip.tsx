@@ -4,7 +4,7 @@ export default function AiMessageStrip({ messages }: { messages: string[] }) {
   return (
     <div
       className="rounded-2xl p-4 flex gap-3"
-      style={{ background: 'linear-gradient(135deg,#09423A,#0c5a4e)', color: '#fff' }}
+      style={{ background: 'linear-gradient(135deg,hsl(276 52% 22%),hsl(276 52% 32%))', color: '#fff' }}
     >
       <div
         className="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
