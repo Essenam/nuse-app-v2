@@ -16,7 +16,7 @@ export default function ScoreBreakdownCard({ data: _data, compact }: { data: SB;
               NUSE Score
             </span>
           </div>
-          <div className="text-4xl font-bold mt-1 select-none" style={{ color: 'rgba(9,66,58,.35)' }}>
+          <div className="text-4xl font-bold mt-1 select-none" style={{ color: 'hsla(276, 52%, 22%, 0.35)' }}>
             •••
           </div>
         </div>
@@ -29,7 +29,7 @@ export default function ScoreBreakdownCard({ data: _data, compact }: { data: SB;
       </div>
       <div
         className="pt-3 border-t text-xs"
-        style={{ borderColor: 'rgba(9,66,58,.15)', color: 'var(--sc-muted)' }}
+        style={{ borderColor: 'hsla(276, 52%, 22%, 0.15)', color: 'var(--sc-muted)' }}
       >
         {compact ? (
           <p>Score model launching with our MFI partners.</p>

@@ -225,7 +225,7 @@ function PipelineTab() {
                   <div className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--sc-primary)' }}>
                     <Sparkles size={11} /> NUSE Score
                   </div>
-                  <div className="text-2xl font-bold select-none" style={{ color: 'rgba(9,66,58,.35)' }}>•••</div>
+                  <div className="text-2xl font-bold select-none" style={{ color: 'hsla(276, 52%, 22%, 0.35)' }}>•••</div>
                   <div className="text-[11px]" style={{ color: 'var(--sc-muted)' }}>{p.daysTracked} days tracked</div>
                 </div>
                 <div className="flex-1" style={{ height: 56 }}>
