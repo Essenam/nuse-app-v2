@@ -1,16 +1,18 @@
 import { NavLink } from 'react-router-dom';
 import { Home, BookOpen, BarChart3, Wallet, GraduationCap, Shield } from 'lucide-react';
-
-const items = [
-  { to: '/showcase/app', label: 'Home', icon: Home, end: true },
-  { to: '/showcase/app/bookkeeping', label: 'Books', icon: BookOpen },
-  { to: '/showcase/app/insights', label: 'Insights', icon: BarChart3 },
-  { to: '/showcase/app/financing', label: 'Loan', icon: Wallet },
-  { to: '/showcase/app/learn', label: 'Learn', icon: GraduationCap },
-  { to: '/showcase/app/transparency', label: 'Share', icon: Shield },
-];
+import { useShowcaseLang } from '../i18n';
 
 export default function BottomNavEntrepreneur() {
+  const { tr } = useShowcaseLang();
+  const items = [
+    { to: '/showcase/app', label: tr('Home', 'Accueil'), icon: Home, end: true },
+    { to: '/showcase/app/bookkeeping', label: tr('Books', 'Livres'), icon: BookOpen },
+    { to: '/showcase/app/insights', label: tr('Insights', 'Analyses'), icon: BarChart3 },
+    { to: '/showcase/app/financing', label: tr('Loan', 'Prêt'), icon: Wallet },
+    { to: '/showcase/app/learn', label: tr('Learn', 'Apprendre'), icon: GraduationCap },
+    { to: '/showcase/app/transparency', label: tr('Share', 'Partage'), icon: Shield },
+  ];
+
   return (
     <nav
       className="sticky bottom-0 z-30 grid grid-cols-6 gap-0.5 px-1 py-1.5 border-t"

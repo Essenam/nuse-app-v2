@@ -8,14 +8,18 @@ import {
 } from 'recharts';
 import { Briefcase, TrendingUp, Wallet, Users, HandHeart, Sparkles, ArrowUpRight, ArrowDownRight } from 'lucide-react';
 import InsightCard from '../../components/InsightCard';
-import { PORTFOLIO_INSIGHTS } from '../../data/insights';
+import { PORTFOLIO_INSIGHTS_I18N, useInsightText } from '../../data/insights';
 import { ALERTS } from '../../data/alerts';
 import { AlertRow } from '../../components/ActivityFeed';
 import { formatGHS } from '../../store/useShowcaseStore';
 import { Link } from 'react-router-dom';
+import { useShowcaseLang } from '../../i18n';
 
 export default function Overview() {
   const [period, setPeriod] = useState<Period>('12mo');
+  const { tr } = useShowcaseLang();
+  const insightText = useInsightText();
+
   const totalPortfolio = BUSINESSES.reduce((s, b) => s + b.financingAmount, 0);
   const outstanding = BUSINESSES.reduce((s, b) => s + b.financingOutstanding, 0);
   const avgGrowth = Math.round(BUSINESSES.reduce((s, b) => s + b.growthTrend, 0) / BUSINESSES.length);
@@ -47,33 +51,35 @@ export default function Overview() {
   const topGrowers = [...BUSINESSES].sort((a, b) => b.growthTrend - a.growthTrend).slice(0, 3);
   const needs = [...BUSINESSES].sort((a, b) => a.healthScore - b.healthScore).slice(0, 3);
 
+  const periodLabel = period === '30d' ? tr('last 30 days', '30 derniers jours') : period === '90d' ? tr('last 90 days', '90 derniers jours') : tr('last 12 months', '12 derniers mois');
+
   return (
     <>
       <PartnerTopBar period={period} onPeriodChange={setPeriod} />
 
       <div className="p-6 lg:p-8 space-y-6">
         <header>
-          <h1 className="text-2xl font-bold">Portfolio Overview</h1>
+          <h1 className="text-2xl font-bold">{tr('Portfolio Overview', 'Vue d’ensemble du portefeuille')}</h1>
           <p className="text-sm" style={{ color: 'var(--sc-muted)' }}>
-            Live view of the businesses you support and their performance.
+            {tr('Live view of the businesses you support and their performance.', 'Vue en temps réel des entreprises que vous soutenez et de leur performance.')}
           </p>
         </header>
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <KpiCard label="Businesses supported" value={BUSINESSES.length} icon={<Briefcase size={16} />} />
-          <KpiCard label="Portfolio value" value={formatGHS(totalPortfolio)} accent="green" />
-          <KpiCard label="Outstanding" value={formatGHS(outstanding)} icon={<Wallet size={16} />} />
-          <KpiCard label="Avg. revenue growth" value={`+${avgGrowth}%`} accent="gold" icon={<TrendingUp size={16} />} />
-          <KpiCard label="Repayment rate" value={`${repaymentRate}%`} hint="Last 12 months" />
-          <KpiCard label="Needs attention" value={needsAttention} hint={`Of ${BUSINESSES.length} businesses`} />
-          <KpiCard label="Jobs supported" value={jobs} icon={<Users size={16} />} />
-          <KpiCard label="Women employed" value={women} icon={<HandHeart size={16} />} />
+          <KpiCard label={tr('Businesses supported', 'Entreprises soutenues')} value={BUSINESSES.length} icon={<Briefcase size={16} />} />
+          <KpiCard label={tr('Portfolio value', 'Valeur du portefeuille')} value={formatGHS(totalPortfolio)} accent="green" />
+          <KpiCard label={tr('Outstanding', 'Encours')} value={formatGHS(outstanding)} icon={<Wallet size={16} />} />
+          <KpiCard label={tr('Avg. revenue growth', 'Croissance moy. du revenu')} value={`+${avgGrowth}%`} accent="gold" icon={<TrendingUp size={16} />} />
+          <KpiCard label={tr('Repayment rate', 'Taux de remboursement')} value={`${repaymentRate}%`} hint={tr('Last 12 months', '12 derniers mois')} />
+          <KpiCard label={tr('Needs attention', 'À surveiller')} value={needsAttention} hint={tr(`Of ${BUSINESSES.length} businesses`, `Sur ${BUSINESSES.length} entreprises`)} />
+          <KpiCard label={tr('Jobs supported', 'Emplois soutenus')} value={jobs} icon={<Users size={16} />} />
+          <KpiCard label={tr('Women employed', 'Femmes employées')} value={women} icon={<HandHeart size={16} />} />
         </div>
 
         <div className="grid lg:grid-cols-3 gap-4">
           <div className="sc-card p-5 lg:col-span-2">
             <div className="text-xs font-semibold uppercase mb-3" style={{ color: 'var(--sc-muted)' }}>
-              Portfolio revenue - {period === '30d' ? 'last 30 days' : period === '90d' ? 'last 90 days' : 'last 12 months'}
+              {tr('Portfolio revenue', 'Revenu du portefeuille')} - {periodLabel}
             </div>
             <ResponsiveContainer width="100%" height={260}>
               <LineChart data={months}>
@@ -81,14 +87,14 @@ export default function Overview() {
                 <XAxis dataKey="month" tick={{ fontSize: 11 }} />
                 <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => `${(v / 1000).toFixed(0)}k`} />
                 <Tooltip formatter={(v: number) => formatGHS(v)} />
-                <Line type="monotone" dataKey="revenue" stroke="hsl(276 52% 22%)" strokeWidth={2.5} dot={false} name="Revenue" />
-                <Line type="monotone" dataKey="profit" stroke="hsl(8 45% 70%)" strokeWidth={2.5} dot={false} name="Profit" />
+                <Line type="monotone" dataKey="revenue" stroke="hsl(276 52% 22%)" strokeWidth={2.5} dot={false} name={tr('Revenue', 'Revenu')} />
+                <Line type="monotone" dataKey="profit" stroke="hsl(8 45% 70%)" strokeWidth={2.5} dot={false} name={tr('Profit', 'Profit')} />
               </LineChart>
             </ResponsiveContainer>
           </div>
           <div className="sc-card p-5">
             <div className="text-xs font-semibold uppercase mb-3" style={{ color: 'var(--sc-muted)' }}>
-              Sector allocation
+              {tr('Sector allocation', 'Répartition sectorielle')}
             </div>
             <ResponsiveContainer width="100%" height={260}>
               <PieChart>
@@ -107,7 +113,7 @@ export default function Overview() {
         <div className="grid lg:grid-cols-2 gap-4">
           <div className="sc-card p-5">
             <div className="text-xs font-semibold uppercase mb-3" style={{ color: 'var(--sc-muted)' }}>
-              Repayment compliance by business
+              {tr('Repayment compliance by business', 'Ponctualité par entreprise')}
             </div>
             <ResponsiveContainer width="100%" height={220}>
               <BarChart data={repaymentByBiz}>
@@ -122,10 +128,10 @@ export default function Overview() {
           <div className="sc-card p-4">
             <div className="flex items-center justify-between mb-2">
               <div className="text-xs font-semibold uppercase" style={{ color: 'var(--sc-muted)' }}>
-                Latest activity
+                {tr('Latest activity', 'Dernière activité')}
               </div>
               <Link to="/showcase/partner/risk-alerts" className="text-xs font-semibold" style={{ color: 'var(--sc-primary)' }}>
-                See all →
+                {tr('See all →', 'Voir tout →')}
               </Link>
             </div>
             <div className="divide-y" style={{ borderColor: 'var(--sc-line)' }}>
@@ -137,19 +143,20 @@ export default function Overview() {
         </div>
 
         <div className="grid md:grid-cols-2 gap-4">
-          <MoverList title="Top growers" icon={<ArrowUpRight size={14} style={{ color: 'var(--sc-success)' }} />} items={topGrowers} field="growth" />
-          <MoverList title="Needs attention" icon={<ArrowDownRight size={14} style={{ color: 'var(--sc-danger)' }} />} items={needs} field="health" />
+          <MoverList title={tr('Top growers', 'Meilleures croissances')} icon={<ArrowUpRight size={14} style={{ color: 'var(--sc-success)' }} />} items={topGrowers} field="growth" />
+          <MoverList title={tr('Needs attention', 'À surveiller')} icon={<ArrowDownRight size={14} style={{ color: 'var(--sc-danger)' }} />} items={needs} field="health" />
         </div>
 
         <div>
           <div className="flex items-center gap-2 mb-3">
             <Sparkles size={18} style={{ color: 'var(--sc-gold)' }} />
-            <h2 className="text-lg font-bold">Portfolio insights</h2>
+            <h2 className="text-lg font-bold">{tr('Portfolio insights', 'Analyses portefeuille')}</h2>
           </div>
           <div className="grid md:grid-cols-2 gap-3">
-            {PORTFOLIO_INSIGHTS.slice(0, 4).map((i) => (
-              <InsightCard key={i.id} {...i} />
-            ))}
+            {PORTFOLIO_INSIGHTS_I18N.slice(0, 4).map((i) => {
+              const t = insightText(i);
+              return <InsightCard key={i.id} title={t.title} body={t.body} metric={t.metric} tone={t.tone} action={t.action} />;
+            })}
           </div>
         </div>
       </div>

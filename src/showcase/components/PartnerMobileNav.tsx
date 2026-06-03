@@ -4,20 +4,20 @@ import {
   Menu, X, LayoutDashboard, Briefcase, AlertTriangle, Leaf, FileText, Network,
 } from 'lucide-react';
 import logo from '@/assets/logo.png';
-
-type Item = { to: string; label: string; icon: typeof LayoutDashboard; end?: boolean };
-
-const ITEMS: Item[] = [
-  { to: '/showcase/partner',             label: 'Overview',          icon: LayoutDashboard, end: true },
-  { to: '/showcase/partner/portfolio',   label: 'Portfolio',         icon: Briefcase },
-  { to: '/showcase/partner/risk-alerts', label: 'Risk & Alerts',     icon: AlertTriangle },
-  { to: '/showcase/partner/growth',      label: 'Impact & Learning', icon: Leaf },
-  { to: '/showcase/partner/reports',     label: 'Reports',           icon: FileText },
-  { to: '/showcase/ecosystem',           label: 'Ecosystem',         icon: Network },
-];
+import { useShowcaseLang } from '../i18n';
 
 export default function PartnerMobileNav() {
   const [open, setOpen] = useState(false);
+  const { tr } = useShowcaseLang();
+
+  const ITEMS = [
+    { to: '/showcase/partner',             label: tr('Overview', 'Vue d’ensemble'),         icon: LayoutDashboard, end: true },
+    { to: '/showcase/partner/portfolio',   label: tr('Portfolio', 'Portefeuille'),           icon: Briefcase },
+    { to: '/showcase/partner/risk-alerts', label: tr('Risk & Alerts', 'Risques et alertes'), icon: AlertTriangle },
+    { to: '/showcase/partner/growth',      label: tr('Impact & Learning', 'Impact et formation'), icon: Leaf },
+    { to: '/showcase/partner/reports',     label: tr('Reports', 'Rapports'),                 icon: FileText },
+    { to: '/showcase/ecosystem',           label: tr('Ecosystem', 'Écosystème'),             icon: Network },
+  ];
 
   return (
     <>
@@ -30,7 +30,7 @@ export default function PartnerMobileNav() {
           <div>
             <div className="font-bold text-sm leading-none">Nuse</div>
             <div className="text-[9px] uppercase tracking-wider" style={{ color: 'var(--sc-muted)' }}>
-              Partner
+              {tr('Partner', 'Partenaire')}
             </div>
           </div>
         </Link>
@@ -38,7 +38,7 @@ export default function PartnerMobileNav() {
           onClick={() => setOpen(true)}
           className="p-2 rounded-lg border"
           style={{ borderColor: 'var(--sc-line)' }}
-          aria-label="Open menu"
+          aria-label={tr('Open menu', 'Ouvrir le menu')}
         >
           <Menu size={18} />
         </button>
@@ -56,12 +56,12 @@ export default function PartnerMobileNav() {
             style={{ background: '#fff' }}
           >
             <div className="flex items-center justify-between mb-3">
-              <div className="font-bold">Partner menu</div>
+              <div className="font-bold">{tr('Partner menu', 'Menu partenaire')}</div>
               <button
                 onClick={() => setOpen(false)}
                 className="p-2 rounded-lg border"
                 style={{ borderColor: 'var(--sc-line)' }}
-                aria-label="Close menu"
+                aria-label={tr('Close menu', 'Fermer le menu')}
               >
                 <X size={16} />
               </button>

@@ -1,22 +1,25 @@
-import { LEARNING_TOPICS } from '../../data/learning';
+import { useLearningTopics } from '../../data/learning';
 import { useShowcaseStore } from '../../store/useShowcaseStore';
 import { BookOpen } from 'lucide-react';
 import ComingSoonBadge from '../../components/ComingSoonBadge';
+import { useShowcaseLang } from '../../i18n';
 
 export default function Learn() {
   const { learning, setLearningProgress } = useShowcaseStore();
+  const topics = useLearningTopics();
+  const { tr } = useShowcaseLang();
 
   return (
     <div className="p-4 space-y-4 pb-6">
       <header>
-        <h1 className="text-xl font-bold">Learning Hub</h1>
+        <h1 className="text-xl font-bold">{tr('Learning Hub', 'Espace apprentissage')}</h1>
         <p className="text-xs" style={{ color: 'var(--sc-muted)' }}>
-          Short lessons in plain language. Learn while you grow.
+          {tr('Short lessons in plain language. Learn while you grow.', 'Leçons courtes en langage simple. Apprenez en grandissant.')}
         </p>
       </header>
 
       <div className="space-y-3">
-        {LEARNING_TOPICS.map((t) => {
+        {topics.map((t) => {
           const pct = learning.find((l) => l.id === t.id)?.progress ?? t.progress;
           return (
             <div key={t.id} className="sc-card p-4">
@@ -47,7 +50,7 @@ export default function Learn() {
               </div>
               <div className="mt-3 flex items-center justify-between">
                 <span className="text-[11px] flex items-center gap-1.5" style={{ color: 'var(--sc-muted)' }}>
-                  {t.lessons} lessons
+                  {tr(`${t.lessons} lessons`, `${t.lessons} leçons`)}
                   {pct === 0 && <ComingSoonBadge variant="soon" size="xs" />}
                 </span>
                 <button
@@ -55,7 +58,7 @@ export default function Learn() {
                   style={{ color: 'var(--sc-primary)' }}
                   onClick={() => setLearningProgress(t.id, Math.min(100, pct + 25))}
                 >
-                  {pct === 0 ? 'Start' : pct >= 100 ? 'Review' : 'Continue'}
+                  {pct === 0 ? tr('Start', 'Commencer') : pct >= 100 ? tr('Review', 'Revoir') : tr('Continue', 'Continuer')}
                 </button>
               </div>
             </div>

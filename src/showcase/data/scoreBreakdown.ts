@@ -1,5 +1,15 @@
 // Per-business NUSE Score components.
 import { BUSINESSES } from './businesses';
+import { useShowcaseLang } from '../i18n';
+
+const t = (en: string, fr: string) => ({ en, fr });
+
+const LABELS = [
+  t('Cash-flow consistency', 'Régularité de trésorerie'),
+  t('Savings rate',          'Taux d’épargne'),
+  t('Learning engagement',   'Engagement formation'),
+  t('Repayment history',     'Historique de remboursement'),
+];
 
 export type ScoreBreakdown = {
   total: number;
@@ -17,10 +27,15 @@ export function getScoreBreakdown(businessId: string): ScoreBreakdown {
   return {
     total,
     components: [
-      { label: 'Cash-flow consistency', value: Math.max(0, Math.min(100, cashflow)) },
-      { label: 'Savings rate',          value: Math.max(0, Math.min(100, savings)) },
-      { label: 'Learning engagement',   value: Math.max(0, Math.min(100, learning)) },
-      { label: 'Repayment history',     value: Math.max(0, Math.min(100, history)) },
+      { label: LABELS[0].en, value: Math.max(0, Math.min(100, cashflow)) },
+      { label: LABELS[1].en, value: Math.max(0, Math.min(100, savings)) },
+      { label: LABELS[2].en, value: Math.max(0, Math.min(100, learning)) },
+      { label: LABELS[3].en, value: Math.max(0, Math.min(100, history)) },
     ],
   };
+}
+
+export function useScoreLabels() {
+  const { lang } = useShowcaseLang();
+  return LABELS.map((x) => x[lang]);
 }

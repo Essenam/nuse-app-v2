@@ -1,47 +1,19 @@
 import { useMemo, useState } from 'react';
 import {
-  ResponsiveContainer,
-  LineChart,
-  Line,
-  Area,
-  AreaChart,
-  XAxis,
-  YAxis,
-  Tooltip,
-  CartesianGrid,
+  ResponsiveContainer, LineChart, Line, Area, AreaChart, XAxis, YAxis, Tooltip, CartesianGrid,
 } from 'recharts';
 import { ArrowDownRight, ArrowUpRight, TrendingUp, TrendingDown, Minus } from 'lucide-react';
-import { ENTREPRENEUR_INSIGHTS } from '../../data/insights';
+import { ENTREPRENEUR_INSIGHTS_I18N, useInsightText } from '../../data/insights';
 import InsightCard from '../../components/InsightCard';
 import { BUSINESSES } from '../../data/businesses';
 import { ENTREPRENEUR } from '../../data/entrepreneur';
+import { useShowcaseLang } from '../../i18n';
 
 type Period = '1M' | '3M' | '6M' | '12M' | 'YTD';
 const PERIODS: Period[] = ['1M', '3M', '6M', '12M', 'YTD'];
-const MONTH_IDX: Record<string, number> = {
-  Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Jun: 5,
-  Jul: 6, Aug: 7, Sep: 8, Oct: 9, Nov: 10, Dec: 11,
-};
 
-const SALES_CATEGORIES = [
-  { key: 'Wholesale', share: 0.42, trend: 0.08 },
-  { key: 'Retail', share: 0.28, trend: 0.03 },
-  { key: 'Custom orders', share: 0.18, trend: 0.14 },
-  { key: 'Online', share: 0.12, trend: 0.22 },
-];
-
-const EXPENSE_CATEGORIES = [
-  { key: 'Inventory', share: 0.38, trend: 0.04 },
-  { key: 'Transportation', share: 0.18, trend: 0.10 },
-  { key: 'Salaries', share: 0.20, trend: 0.01 },
-  { key: 'Rent', share: 0.09, trend: 0.0 },
-  { key: 'Utilities', share: 0.06, trend: 0.02 },
-  { key: 'Marketing', share: 0.05, trend: -0.05 },
-  { key: 'Other', share: 0.04, trend: 0.0 },
-];
-
-const formatCfa = (n: number) =>
-  new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(Math.round(n)) + ' CFA';
+const formatCfa = (n: number, lang: 'en' | 'fr') =>
+  new Intl.NumberFormat(lang === 'fr' ? 'fr-FR' : 'en-US', { maximumFractionDigits: 0 }).format(Math.round(n)) + ' CFA';
 
 const formatCompact = (n: number) => {
   if (Math.abs(n) >= 1_000_000) return (n / 1_000_000).toFixed(1) + 'M';
@@ -62,6 +34,26 @@ function sliceMonths<T extends { month: string }>(data: T[], period: Period): T[
 export default function Insights() {
   const me = BUSINESSES.find((b) => b.id === ENTREPRENEUR.businessId)!;
   const [period, setPeriod] = useState<Period>('3M');
+  const { tr, lang } = useShowcaseLang();
+  const fmt = (n: number) => formatCfa(n, lang);
+  const insightText = useInsightText();
+
+  const SALES_CATEGORIES = [
+    { key: tr('Wholesale', 'Gros'),       share: 0.42, trend: 0.08 },
+    { key: tr('Retail', 'Détail'),         share: 0.28, trend: 0.03 },
+    { key: tr('Custom orders', 'Sur mesure'), share: 0.18, trend: 0.14 },
+    { key: tr('Online', 'En ligne'),       share: 0.12, trend: 0.22 },
+  ];
+
+  const EXPENSE_CATEGORIES = [
+    { key: tr('Inventory', 'Stock'),               share: 0.38, trend: 0.04 },
+    { key: tr('Transportation', 'Transport'),      share: 0.18, trend: 0.10 },
+    { key: tr('Salaries', 'Salaires'),             share: 0.20, trend: 0.01 },
+    { key: tr('Rent', 'Loyer'),                    share: 0.09, trend: 0.0 },
+    { key: tr('Utilities', 'Services'),            share: 0.06, trend: 0.02 },
+    { key: tr('Marketing', 'Marketing'),           share: 0.05, trend: -0.05 },
+    { key: tr('Other', 'Autre'),                   share: 0.04, trend: 0.0 },
+  ];
 
   const { current, previous } = useMemo(() => {
     const cur = sliceMonths(me.monthly, period);
@@ -91,37 +83,24 @@ export default function Insights() {
   }, [current, previous]);
 
   const salesBreakdown = useMemo(
-    () =>
-      SALES_CATEGORIES.map((c) => ({
-        ...c,
-        amount: totals.revenue.value * c.share,
-        delta: c.trend * 100,
-      })),
-    [totals.revenue.value]
+    () => SALES_CATEGORIES.map((c) => ({ ...c, amount: totals.revenue.value * c.share, delta: c.trend * 100 })),
+    [totals.revenue.value, lang]
   );
 
   const expenseBreakdown = useMemo(
-    () =>
-      EXPENSE_CATEGORIES.map((c) => ({
-        ...c,
-        amount: totals.expenses.value * c.share,
-        delta: c.trend * 100,
-      })),
-    [totals.expenses.value]
+    () => EXPENSE_CATEGORIES.map((c) => ({ ...c, amount: totals.expenses.value * c.share, delta: c.trend * 100 })),
+    [totals.expenses.value, lang]
   );
 
-  const watchExpense = useMemo(
-    () => [...expenseBreakdown].sort((a, b) => b.delta - a.delta)[0],
-    [expenseBreakdown]
-  );
+  const watchExpense = useMemo(() => [...expenseBreakdown].sort((a, b) => b.delta - a.delta)[0], [expenseBreakdown]);
 
   return (
     <div className="p-4 space-y-4 pb-6">
       <header className="space-y-2">
         <div>
-          <h1 className="text-xl font-bold">Business Insights</h1>
+          <h1 className="text-xl font-bold">{tr('Business Insights', 'Analyses business')}</h1>
           <p className="text-xs" style={{ color: 'var(--sc-muted)' }}>
-            Plain-language summaries from your daily activity.
+            {tr('Plain-language summaries from your daily activity.', 'Résumés en langage simple à partir de votre activité quotidienne.')}
           </p>
         </div>
         <div
@@ -130,6 +109,7 @@ export default function Insights() {
         >
           {PERIODS.map((p) => {
             const active = p === period;
+            const label = p === 'YTD' ? tr('YTD', 'ADJ') : p === '1M' ? tr('1M', '1M') : p === '3M' ? tr('3M', '3M') : p === '6M' ? tr('6M', '6M') : tr('12M', '12M');
             return (
               <button
                 key={p}
@@ -140,30 +120,28 @@ export default function Insights() {
                   color: active ? '#fff' : 'var(--sc-muted)',
                 }}
               >
-                {p}
+                {label}
               </button>
             );
           })}
         </div>
       </header>
 
-      {/* KPI strip */}
       <div className="grid grid-cols-2 gap-3">
-        <KpiCard label="Revenue" value={formatCfa(totals.revenue.value)} delta={totals.revenue.delta} positiveIsGood />
-        <KpiCard label="Expenses" value={formatCfa(totals.expenses.value)} delta={totals.expenses.delta} positiveIsGood={false} />
-        <KpiCard label="Profit" value={formatCfa(totals.profit.value)} delta={totals.profit.delta} positiveIsGood />
-        <KpiCard label="Margin" value={totals.margin.value.toFixed(0) + '%'} delta={totals.margin.delta} positiveIsGood />
+        <KpiCard label={tr('Revenue', 'Revenu')} value={fmt(totals.revenue.value)} delta={totals.revenue.delta} positiveIsGood />
+        <KpiCard label={tr('Expenses', 'Dépenses')} value={fmt(totals.expenses.value)} delta={totals.expenses.delta} positiveIsGood={false} />
+        <KpiCard label={tr('Profit', 'Profit')} value={fmt(totals.profit.value)} delta={totals.profit.delta} positiveIsGood />
+        <KpiCard label={tr('Margin', 'Marge')} value={totals.margin.value.toFixed(0) + '%'} delta={totals.margin.delta} positiveIsGood />
       </div>
 
-      {/* Trend chart */}
       <div className="sc-card p-4">
         <div className="flex items-center justify-between mb-2">
           <div className="text-xs font-semibold uppercase" style={{ color: 'var(--sc-muted)' }}>
-            Revenue vs expenses
+            {tr('Revenue vs expenses', 'Revenus vs dépenses')}
           </div>
           <div className="flex items-center gap-3 text-[11px]" style={{ color: 'var(--sc-muted)' }}>
-            <LegendDot color="var(--sc-primary)" /> Revenue
-            <LegendDot color="var(--sc-danger)" /> Expenses
+            <LegendDot color="var(--sc-primary)" /> {tr('Revenue', 'Revenu')}
+            <LegendDot color="var(--sc-danger)" /> {tr('Expenses', 'Dépenses')}
           </div>
         </div>
         <ResponsiveContainer width="100%" height={200}>
@@ -171,17 +149,16 @@ export default function Insights() {
             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#eee" />
             <XAxis dataKey="month" tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
             <YAxis tick={{ fontSize: 10 }} axisLine={false} tickLine={false} tickFormatter={formatCompact} width={48} />
-            <Tooltip formatter={(v: number) => formatCfa(v)} />
+            <Tooltip formatter={(v: number) => fmt(v)} />
             <Line type="monotone" dataKey="revenue" stroke="var(--sc-primary)" strokeWidth={2.5} dot={{ r: 3 }} activeDot={{ r: 5 }} />
             <Line type="monotone" dataKey="expenses" stroke="var(--sc-danger)" strokeWidth={2.5} dot={{ r: 3 }} activeDot={{ r: 5 }} />
           </LineChart>
         </ResponsiveContainer>
       </div>
 
-      {/* Profit area */}
       <div className="sc-card p-4">
         <div className="text-xs font-semibold uppercase mb-2" style={{ color: 'var(--sc-muted)' }}>
-          Profit trend
+          {tr('Profit trend', 'Tendance du profit')}
         </div>
         <ResponsiveContainer width="100%" height={120}>
           <AreaChart data={current} margin={{ top: 4, right: 8, left: -16, bottom: 0 }}>
@@ -194,44 +171,49 @@ export default function Insights() {
             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#eee" />
             <XAxis dataKey="month" tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
             <YAxis tick={{ fontSize: 10 }} axisLine={false} tickLine={false} tickFormatter={formatCompact} width={48} />
-            <Tooltip formatter={(v: number) => formatCfa(v)} />
+            <Tooltip formatter={(v: number) => fmt(v)} />
             <Area type="monotone" dataKey="profit" stroke="var(--sc-gold)" strokeWidth={2} fill="url(#profitFill)" />
           </AreaChart>
         </ResponsiveContainer>
       </div>
 
-      {/* Sales by category */}
       <BreakdownCard
-        title="What's driving your sales"
-        subtitle="Which channels brought money in this period"
+        title={tr("What's driving your sales", 'Ce qui porte vos ventes')}
+        subtitle={tr('Which channels brought money in this period', 'Quels canaux ont rapporté sur la période')}
         rows={salesBreakdown}
         total={totals.revenue.value}
         barColor="var(--sc-primary)"
+        fmt={fmt}
       />
 
-      {/* Expenses by category */}
       <BreakdownCard
-        title="Where your money is going"
-        subtitle={`Biggest area: ${expenseBreakdown[0].key}. Watch: ${watchExpense.key} (${watchExpense.delta > 0 ? '+' : ''}${watchExpense.delta.toFixed(0)}%)`}
+        title={tr('Where your money is going', 'Où va votre argent')}
+        subtitle={tr(
+          `Biggest area: ${expenseBreakdown[0].key}. Watch: ${watchExpense.key} (${watchExpense.delta > 0 ? '+' : ''}${watchExpense.delta.toFixed(0)}%)`,
+          `Plus gros poste : ${expenseBreakdown[0].key}. À surveiller : ${watchExpense.key} (${watchExpense.delta > 0 ? '+' : ''}${watchExpense.delta.toFixed(0)} %)`,
+        )}
         rows={expenseBreakdown}
         total={totals.expenses.value}
         barColor="var(--sc-danger)"
+        fmt={fmt}
       />
 
-      {/* Best / worst */}
       <div className="sc-card p-4 space-y-2">
         <div className="text-xs font-semibold uppercase" style={{ color: 'var(--sc-muted)' }}>
-          Rhythm of your week
+          {tr('Rhythm of your week', 'Rythme de votre semaine')}
         </div>
         <div className="flex items-start gap-3">
           <div
             className="px-2 py-1 rounded-md text-xs font-bold"
             style={{ background: 'var(--sc-primary-50)', color: 'var(--sc-success)' }}
           >
-            Best
+            {tr('Best', 'Meilleur')}
           </div>
           <p className="text-sm" style={{ color: 'var(--sc-ink)' }}>
-            Fridays are your strongest sales day — about <strong>14,500 CFA</strong> on average.
+            {tr(
+              'Fridays are your strongest sales day — about 14,500 CFA on average.',
+              'Le vendredi est votre meilleur jour — environ 14 500 CFA en moyenne.',
+            )}
           </p>
         </div>
         <div className="flex items-start gap-3">
@@ -239,119 +221,81 @@ export default function Insights() {
             className="px-2 py-1 rounded-md text-xs font-bold"
             style={{ background: 'var(--sc-gold-soft)', color: 'var(--sc-warning)' }}
           >
-            Slow
+            {tr('Slow', 'Calme')}
           </div>
           <p className="text-sm" style={{ color: 'var(--sc-ink)' }}>
-            Tuesdays are quietest. A small promo or market visit could lift the day.
+            {tr('Tuesdays are quietest. A small promo or market visit could lift the day.', 'Le mardi est le plus calme. Une petite promo ou un passage au marché pourrait relancer la journée.')}
           </p>
         </div>
       </div>
 
-      {/* AI insight cards */}
       <div className="space-y-3 pt-2">
         <div className="text-xs font-semibold uppercase" style={{ color: 'var(--sc-muted)' }}>
-          AI takeaways
+          {tr('AI takeaways', 'Points clés IA')}
         </div>
-        {ENTREPRENEUR_INSIGHTS.map((i) => (
-          <InsightCard key={i.id} {...i} />
-        ))}
+        {ENTREPRENEUR_INSIGHTS_I18N.map((i) => {
+          const t = insightText(i);
+          return <InsightCard key={i.id} title={t.title} body={t.body} metric={t.metric} tone={t.tone} action={t.action} />;
+        })}
       </div>
     </div>
   );
 }
 
 function LegendDot({ color }: { color: string }) {
-  return (
-    <span className="inline-flex items-center gap-1">
-      <span className="w-2 h-2 rounded-full inline-block" style={{ background: color }} />
-    </span>
-  );
+  return <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-full inline-block" style={{ background: color }} /></span>;
 }
 
-function KpiCard({
-  label,
-  value,
-  delta,
-  positiveIsGood,
-}: {
-  label: string;
-  value: string;
-  delta: number;
-  positiveIsGood: boolean;
-}) {
+function KpiCard({ label, value, delta, positiveIsGood }: { label: string; value: string; delta: number; positiveIsGood: boolean }) {
+  const { tr } = useShowcaseLang();
   const good = positiveIsGood ? delta >= 0 : delta <= 0;
   const flat = Math.abs(delta) < 0.5;
   const color = flat ? 'var(--sc-muted)' : good ? 'var(--sc-success)' : 'var(--sc-danger)';
   const Icon = flat ? Minus : delta >= 0 ? ArrowUpRight : ArrowDownRight;
   return (
     <div className="sc-card p-3">
-      <div className="text-[11px] font-semibold uppercase" style={{ color: 'var(--sc-muted)' }}>
-        {label}
-      </div>
-      <div className="text-base font-bold mt-1" style={{ color: 'var(--sc-ink)' }}>
-        {value}
-      </div>
+      <div className="text-[11px] font-semibold uppercase" style={{ color: 'var(--sc-muted)' }}>{label}</div>
+      <div className="text-base font-bold mt-1" style={{ color: 'var(--sc-ink)' }}>{value}</div>
       <div className="flex items-center gap-1 mt-1 text-[11px] font-semibold" style={{ color }}>
         <Icon size={12} />
-        {flat ? 'flat' : `${delta > 0 ? '+' : ''}${delta.toFixed(1)}% vs prev`}
+        {flat ? tr('flat', 'stable') : tr(`${delta > 0 ? '+' : ''}${delta.toFixed(1)}% vs prev`, `${delta > 0 ? '+' : ''}${delta.toFixed(1)} % vs préc.`)}
       </div>
     </div>
   );
 }
 
 function BreakdownCard({
-  title,
-  subtitle,
-  rows,
-  total,
-  barColor,
+  title, subtitle, rows, total, barColor, fmt,
 }: {
-  title: string;
-  subtitle: string;
+  title: string; subtitle: string;
   rows: { key: string; amount: number; share: number; delta: number }[];
-  total: number;
-  barColor: string;
+  total: number; barColor: string; fmt: (n: number) => string;
 }) {
   return (
     <div className="sc-card p-4 space-y-3">
       <div>
-        <div className="text-sm font-semibold" style={{ color: 'var(--sc-ink)' }}>
-          {title}
-        </div>
-        <div className="text-xs mt-0.5" style={{ color: 'var(--sc-muted)' }}>
-          {subtitle}
-        </div>
+        <div className="text-sm font-semibold" style={{ color: 'var(--sc-ink)' }}>{title}</div>
+        <div className="text-xs mt-0.5" style={{ color: 'var(--sc-muted)' }}>{subtitle}</div>
       </div>
       <div className="space-y-2.5">
         {rows.map((r) => {
           const pct = total ? (r.amount / total) * 100 : 0;
           const Trend = r.delta > 0.5 ? TrendingUp : r.delta < -0.5 ? TrendingDown : Minus;
-          const trendColor =
-            Math.abs(r.delta) < 0.5
-              ? 'var(--sc-muted)'
-              : r.delta > 0
-              ? 'var(--sc-success)'
-              : 'var(--sc-danger)';
+          const trendColor = Math.abs(r.delta) < 0.5 ? 'var(--sc-muted)' : r.delta > 0 ? 'var(--sc-success)' : 'var(--sc-danger)';
           return (
             <div key={r.key}>
               <div className="flex items-center justify-between text-xs mb-1">
-                <span style={{ color: 'var(--sc-ink)' }} className="font-medium">
-                  {r.key}
-                </span>
+                <span style={{ color: 'var(--sc-ink)' }} className="font-medium">{r.key}</span>
                 <span className="flex items-center gap-2" style={{ color: 'var(--sc-muted)' }}>
-                  <span>{formatCfa(r.amount)}</span>
+                  <span>{fmt(r.amount)}</span>
                   <span className="flex items-center gap-0.5 font-semibold" style={{ color: trendColor }}>
                     <Trend size={11} />
-                    {r.delta > 0 ? '+' : ''}
-                    {r.delta.toFixed(0)}%
+                    {r.delta > 0 ? '+' : ''}{r.delta.toFixed(0)}%
                   </span>
                 </span>
               </div>
               <div className="h-1.5 rounded-full overflow-hidden" style={{ background: 'var(--sc-ivory)' }}>
-                <div
-                  className="h-full rounded-full"
-                  style={{ width: `${pct}%`, background: barColor }}
-                />
+                <div className="h-full rounded-full" style={{ width: `${pct}%`, background: barColor }} />
               </div>
             </div>
           );

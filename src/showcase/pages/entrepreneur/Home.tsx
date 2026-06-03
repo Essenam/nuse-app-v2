@@ -1,19 +1,25 @@
-import { ENTREPRENEUR, AI_HOME_MESSAGES } from '../../data/entrepreneur';
+import { ENTREPRENEUR, useAiHomeMessages, useCashFlowStatus, useIndustry } from '../../data/entrepreneur';
 import KpiCard from '../../components/KpiCard';
 import AiMessageStrip from '../../components/AiMessageStrip';
 import { formatGHS } from '../../store/useShowcaseStore';
 import { TrendingUp, Wallet, Activity, Heart } from 'lucide-react';
 import { ResponsiveContainer, AreaChart, Area, XAxis, Tooltip } from 'recharts';
 import { BUSINESSES } from '../../data/businesses';
+import { useShowcaseLang } from '../../i18n';
 
 export default function Home() {
   const me = BUSINESSES.find((b) => b.id === ENTREPRENEUR.businessId)!;
+  const { tr } = useShowcaseLang();
+  const ai = useAiHomeMessages();
+  const cashFlowStatus = useCashFlowStatus();
+  const industry = useIndustry();
+  void industry;
   return (
     <div className="p-4 space-y-4 pb-6">
       <header className="flex items-center justify-between">
         <div>
           <div className="text-xs" style={{ color: 'var(--sc-muted)' }}>
-            Welcome back
+            {tr('Welcome back', 'Bon retour')}
           </div>
           <h1 className="text-xl font-bold">{ENTREPRENEUR.name}</h1>
           <div className="text-xs" style={{ color: 'var(--sc-muted)' }}>
@@ -28,20 +34,20 @@ export default function Home() {
         </div>
       </header>
 
-      <AiMessageStrip messages={AI_HOME_MESSAGES.slice(0, 2)} />
+      <AiMessageStrip messages={ai.slice(0, 2)} />
 
       <div className="grid grid-cols-2 gap-3">
-        <KpiCard label="Today's sales" value={formatGHS(ENTREPRENEUR.todaySales)} accent="green" />
-        <KpiCard label="This month" value={formatGHS(ENTREPRENEUR.monthlyRevenue)} hint={`+${ENTREPRENEUR.growthTrend}% vs last`} accent="gold" />
-        <KpiCard label="Expenses" value={formatGHS(ENTREPRENEUR.monthlyExpenses)} />
-        <KpiCard label="Profit" value={formatGHS(ENTREPRENEUR.monthlyProfit)} hint="38% margin" />
+        <KpiCard label={tr("Today's sales", 'Ventes du jour')} value={formatGHS(ENTREPRENEUR.todaySales)} accent="green" />
+        <KpiCard label={tr('This month', 'Ce mois-ci')} value={formatGHS(ENTREPRENEUR.monthlyRevenue)} hint={tr(`+${ENTREPRENEUR.growthTrend}% vs last`, `+${ENTREPRENEUR.growthTrend} % vs préc.`)} accent="gold" />
+        <KpiCard label={tr('Expenses', 'Dépenses')} value={formatGHS(ENTREPRENEUR.monthlyExpenses)} />
+        <KpiCard label={tr('Profit', 'Profit')} value={formatGHS(ENTREPRENEUR.monthlyProfit)} hint={tr('38% margin', '38 % de marge')} />
       </div>
 
       <div className="sc-card p-4">
         <div className="flex items-center justify-between mb-2">
           <div>
             <div className="text-xs font-medium uppercase tracking-wide" style={{ color: 'var(--sc-muted)' }}>
-              Growth trend
+              {tr('Growth trend', 'Tendance de croissance')}
             </div>
             <div className="text-lg font-bold flex items-center gap-1.5" style={{ color: 'var(--sc-primary)' }}>
               <TrendingUp size={18} /> +{ENTREPRENEUR.growthTrend}%
@@ -49,10 +55,10 @@ export default function Home() {
           </div>
           <div className="text-right">
             <div className="text-xs" style={{ color: 'var(--sc-muted)' }}>
-              Cash flow
+              {tr('Cash flow', 'Trésorerie')}
             </div>
             <div className="text-sm font-bold" style={{ color: 'var(--sc-success)' }}>
-              {ENTREPRENEUR.cashFlowStatus}
+              {cashFlowStatus}
             </div>
           </div>
         </div>
@@ -75,21 +81,21 @@ export default function Home() {
         <div className="sc-card p-4">
           <div className="flex items-center gap-1.5 mb-1" style={{ color: 'var(--sc-muted)' }}>
             <Heart size={14} />
-            <span className="text-xs font-medium uppercase">Business health</span>
+            <span className="text-xs font-medium uppercase">{tr('Business health', 'Santé business')}</span>
           </div>
           <div className="text-2xl font-bold">{ENTREPRENEUR.healthScore}/100</div>
           <div className="text-xs" style={{ color: 'var(--sc-success)' }}>
-            Strong
+            {tr('Strong', 'Solide')}
           </div>
         </div>
         <div className="sc-card p-4">
           <div className="flex items-center gap-1.5 mb-1" style={{ color: 'var(--sc-muted)' }}>
             <Wallet size={14} />
-            <span className="text-xs font-medium uppercase">Financing</span>
+            <span className="text-xs font-medium uppercase">{tr('Financing', 'Financement')}</span>
           </div>
           <div className="text-2xl font-bold">{formatGHS(ENTREPRENEUR.financingBalance)}</div>
           <div className="text-xs" style={{ color: 'var(--sc-muted)' }}>
-            Next payment in {ENTREPRENEUR.nextPaymentDays} days
+            {tr(`Next payment in ${ENTREPRENEUR.nextPaymentDays} days`, `Prochain paiement dans ${ENTREPRENEUR.nextPaymentDays} jours`)}
           </div>
         </div>
       </div>
@@ -97,7 +103,7 @@ export default function Home() {
       <div className="sc-card p-4 flex items-center gap-3">
         <Activity size={20} style={{ color: 'var(--sc-gold)' }} />
         <p className="text-sm" style={{ color: 'var(--sc-ink)' }}>
-          {AI_HOME_MESSAGES[3]}
+          {ai[3]}
         </p>
       </div>
     </div>

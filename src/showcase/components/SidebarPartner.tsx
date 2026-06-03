@@ -3,18 +3,18 @@ import {
   LayoutDashboard, Briefcase, AlertTriangle, Leaf, FileText, Network,
 } from 'lucide-react';
 import logo from '@/assets/logo.png';
-
-type Item = { to: string; label: string; icon: typeof LayoutDashboard; end?: boolean };
-
-const ITEMS: Item[] = [
-  { to: '/showcase/partner',             label: 'Overview',         icon: LayoutDashboard, end: true },
-  { to: '/showcase/partner/portfolio',   label: 'Portfolio',        icon: Briefcase },
-  { to: '/showcase/partner/risk-alerts', label: 'Risk & Alerts',    icon: AlertTriangle },
-  { to: '/showcase/partner/growth',      label: 'Impact & Learning', icon: Leaf },
-  { to: '/showcase/partner/reports',     label: 'Reports',          icon: FileText },
-];
+import { useShowcaseLang } from '../i18n';
 
 export default function SidebarPartner() {
+  const { tr } = useShowcaseLang();
+  const ITEMS = [
+    { to: '/showcase/partner',             label: tr('Overview', 'Vue d’ensemble'),       icon: LayoutDashboard, end: true },
+    { to: '/showcase/partner/portfolio',   label: tr('Portfolio', 'Portefeuille'),         icon: Briefcase },
+    { to: '/showcase/partner/risk-alerts', label: tr('Risk & Alerts', 'Risques et alertes'), icon: AlertTriangle },
+    { to: '/showcase/partner/growth',      label: tr('Impact & Learning', 'Impact et formation'), icon: Leaf },
+    { to: '/showcase/partner/reports',     label: tr('Reports', 'Rapports'),               icon: FileText },
+  ];
+
   return (
     <aside
       className="w-64 shrink-0 hidden md:flex flex-col p-4 border-r overflow-y-auto"
@@ -25,7 +25,7 @@ export default function SidebarPartner() {
         <div>
           <div className="font-bold text-base leading-none">Nuse</div>
           <div className="text-[10px] uppercase tracking-wider" style={{ color: 'var(--sc-muted)' }}>
-            Partner Dashboard
+            {tr('Partner Dashboard', 'Tableau de bord partenaire')}
           </div>
         </div>
       </Link>
@@ -57,17 +57,17 @@ export default function SidebarPartner() {
             })}
           >
             <Network size={16} />
-            Ecosystem
+            {tr('Ecosystem', 'Écosystème')}
           </NavLink>
         </div>
       </div>
 
       <div className="mt-auto p-3 rounded-xl" style={{ background: 'var(--sc-primary-50)' }}>
         <div className="text-xs font-semibold" style={{ color: 'var(--sc-primary)' }}>
-          Demo environment
+          {tr('Demo environment', 'Environnement de démo')}
         </div>
         <p className="text-xs mt-1" style={{ color: 'var(--sc-muted)' }}>
-          Sample data - not a real portfolio.
+          {tr('Sample data - not a real portfolio.', 'Données fictives — pas un portefeuille réel.')}
         </p>
       </div>
     </aside>

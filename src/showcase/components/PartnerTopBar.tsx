@@ -1,5 +1,6 @@
 import { Search, Filter } from 'lucide-react';
 import ComingSoonBadge from './ComingSoonBadge';
+import { useShowcaseLang } from '../i18n';
 
 export type Period = '30d' | '90d' | '12mo';
 
@@ -16,6 +17,12 @@ export default function PartnerTopBar({
   onSearchChange?: (s: string) => void;
   rightSlot?: React.ReactNode;
 }) {
+  const { tr } = useShowcaseLang();
+  const labels: Record<Period, string> = {
+    '30d': tr('30d', '30j'),
+    '90d': tr('90d', '90j'),
+    '12mo': tr('12mo', '12m'),
+  };
   return (
     <div
       className="sticky top-0 z-10 flex flex-wrap items-center gap-3 px-6 lg:px-8 py-3 border-b backdrop-blur"
@@ -30,7 +37,7 @@ export default function PartnerTopBar({
           <input
             value={search || ''}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Search businesses, owners…"
+            placeholder={tr('Search businesses, owners…', 'Rechercher entreprises, dirigeantes…')}
             className="bg-transparent outline-none text-sm flex-1"
           />
         </div>
@@ -39,18 +46,18 @@ export default function PartnerTopBar({
       <button
         className="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-white border"
         style={{ borderColor: 'var(--sc-line)', color: 'var(--sc-ink)' }}
-        title="Filtering is in development"
+        title={tr('Filtering is in development', 'Filtrage en cours de développement')}
       >
-        <Filter size={13} /> All sectors
+        <Filter size={13} /> {tr('All sectors', 'Tous les secteurs')}
       </button>
       <button
         className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-white border"
         style={{ borderColor: 'var(--sc-line)', color: 'var(--sc-ink)' }}
-        title="Filtering is in development"
+        title={tr('Filtering is in development', 'Filtrage en cours de développement')}
       >
-        All regions
+        {tr('All regions', 'Toutes les régions')}
       </button>
-      <ComingSoonBadge variant="preview" size="xs" label="Filters preview" />
+      <ComingSoonBadge variant="preview" size="xs" label={tr('Filters preview', 'Aperçu filtres')} />
 
       {onPeriodChange && (
         <div
@@ -67,7 +74,7 @@ export default function PartnerTopBar({
                 color: period === p ? '#fff' : 'var(--sc-ink)',
               }}
             >
-              {p}
+              {labels[p]}
             </button>
           ))}
         </div>

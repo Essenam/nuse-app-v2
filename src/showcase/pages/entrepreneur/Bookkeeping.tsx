@@ -1,27 +1,25 @@
 import { useState } from 'react';
 import { useShowcaseStore, formatGHS } from '../../store/useShowcaseStore';
-import { CATEGORY_BY_TYPE, type TxnType } from '../../data/transactions';
+import { CATEGORY_BY_TYPE, type TxnType, useTxnLabels } from '../../data/transactions';
 import { Plus, Keyboard, Mic, Camera } from 'lucide-react';
 import ComingSoonBadge, { comingSoonToast } from '../../components/ComingSoonBadge';
+import { useShowcaseLang } from '../../i18n';
 
 type EntryMode = 'manual' | 'voice' | 'photo';
 
-const ENTRY_MODES: { id: EntryMode; label: string; icon: typeof Keyboard; soon?: boolean }[] = [
-  { id: 'manual', label: 'Manual', icon: Keyboard },
-  { id: 'voice', label: 'Voice', icon: Mic, soon: true },
-  { id: 'photo', label: 'Photo', icon: Camera, soon: true },
-];
-
-const TYPES: { id: TxnType; label: string }[] = [
-  { id: 'sale', label: 'Sale' },
-  { id: 'expense', label: 'Expense' },
-  { id: 'inventory', label: 'Inventory' },
-  { id: 'payroll', label: 'Payroll' },
-  { id: 'utility', label: 'Utility' },
-];
-
 export default function Bookkeeping() {
   const { txns, addTxn } = useShowcaseStore();
+  const { tr } = useShowcaseLang();
+  const { typeLabel, catLabel, descLabel } = useTxnLabels();
+
+  const ENTRY_MODES: { id: EntryMode; label: string; icon: typeof Keyboard; soon?: boolean }[] = [
+    { id: 'manual', label: tr('Manual', 'Manuel'), icon: Keyboard },
+    { id: 'voice',  label: tr('Voice', 'Voix'),    icon: Mic, soon: true },
+    { id: 'photo',  label: tr('Photo', 'Photo'),   icon: Camera, soon: true },
+  ];
+
+  const TYPES: TxnType[] = ['sale', 'expense', 'inventory', 'payroll', 'utility'];
+
   const [entryMode, setEntryMode] = useState<EntryMode>('manual');
   const [type, setType] = useState<TxnType>('sale');
   const [amount, setAmount] = useState('');
@@ -48,11 +46,11 @@ export default function Bookkeeping() {
 
   return (
     <div className="p-4 space-y-4 pb-6">
-      <h1 className="text-xl font-bold">Bookkeeping</h1>
+      <h1 className="text-xl font-bold">{tr('Bookkeeping', 'Comptabilité')}</h1>
 
       <div>
         <div className="text-[10px] uppercase font-bold mb-1.5" style={{ color: 'var(--sc-muted)' }}>
-          How would you like to add?
+          {tr('How would you like to add?', 'Comment souhaitez-vous saisir ?')}
         </div>
         <div className="grid grid-cols-3 gap-2">
           {ENTRY_MODES.map((m) => {
@@ -62,7 +60,7 @@ export default function Bookkeeping() {
                 key={m.id}
                 onClick={() => {
                   if (m.soon) {
-                    comingSoonToast(`${m.label} entry`);
+                    comingSoonToast(tr(`${m.label} entry`, `Saisie ${m.label.toLowerCase()}`));
                     return;
                   }
                   setEntryMode(m.id);
@@ -78,7 +76,7 @@ export default function Bookkeeping() {
                 <span className="text-xs font-semibold">{m.label}</span>
                 {m.soon && (
                   <span className="absolute -top-1.5 -right-1.5">
-                    <ComingSoonBadge variant="soon" size="xs" label="Soon" />
+                    <ComingSoonBadge variant="soon" size="xs" label={tr('Soon', 'Bientôt')} />
                   </span>
                 )}
               </button>
@@ -90,19 +88,19 @@ export default function Bookkeeping() {
       <div className="grid grid-cols-3 gap-2">
         <div className="sc-card p-3">
           <div className="text-[10px] uppercase font-semibold" style={{ color: 'var(--sc-muted)' }}>
-            Revenue
+            {tr('Revenue', 'Revenu')}
           </div>
           <div className="text-base font-bold">{formatGHS(totals.revenue)}</div>
         </div>
         <div className="sc-card p-3">
           <div className="text-[10px] uppercase font-semibold" style={{ color: 'var(--sc-muted)' }}>
-            Expenses
+            {tr('Expenses', 'Dépenses')}
           </div>
           <div className="text-base font-bold">{formatGHS(totals.expense)}</div>
         </div>
         <div className="sc-card p-3">
           <div className="text-[10px] uppercase font-semibold" style={{ color: 'var(--sc-muted)' }}>
-            Profit
+            {tr('Profit', 'Profit')}
           </div>
           <div className="text-base font-bold" style={{ color: 'var(--sc-success)' }}>
             {formatGHS(totals.revenue - totals.expense)}
@@ -112,26 +110,26 @@ export default function Bookkeeping() {
 
       <form className="sc-card p-4 space-y-3" onSubmit={submit}>
         <div className="flex gap-1 overflow-x-auto -mx-1 px-1">
-          {TYPES.map((t) => (
+          {TYPES.map((tp) => (
             <button
-              key={t.id}
+              key={tp}
               type="button"
               onClick={() => {
-                setType(t.id);
-                setCategory(CATEGORY_BY_TYPE[t.id][0]);
+                setType(tp);
+                setCategory(CATEGORY_BY_TYPE[tp][0]);
               }}
               className="px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap"
               style={{
-                background: type === t.id ? 'var(--sc-primary)' : 'var(--sc-primary-50)',
-                color: type === t.id ? '#fff' : 'var(--sc-primary)',
+                background: type === tp ? 'var(--sc-primary)' : 'var(--sc-primary-50)',
+                color: type === tp ? '#fff' : 'var(--sc-primary)',
               }}
             >
-              {t.label}
+              {typeLabel(tp)}
             </button>
           ))}
         </div>
         <div className="grid grid-cols-2 gap-2">
-          <Field label="Amount (GHS)">
+          <Field label={tr('Amount (GHS)', 'Montant (GHS)')}>
             <input
               type="number"
               required
@@ -141,7 +139,7 @@ export default function Bookkeeping() {
               style={{ borderColor: 'var(--sc-line)' }}
             />
           </Field>
-          <Field label="Date">
+          <Field label={tr('Date', 'Date')}>
             <input
               type="date"
               value={date}
@@ -151,7 +149,7 @@ export default function Bookkeeping() {
             />
           </Field>
         </div>
-        <Field label="Category">
+        <Field label={tr('Category', 'Catégorie')}>
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value)}
@@ -159,35 +157,35 @@ export default function Bookkeeping() {
             style={{ borderColor: 'var(--sc-line)' }}
           >
             {CATEGORY_BY_TYPE[type].map((c) => (
-              <option key={c}>{c}</option>
+              <option key={c} value={c}>{catLabel(c)}</option>
             ))}
           </select>
         </Field>
-        <Field label="Description">
+        <Field label={tr('Description', 'Description')}>
           <input
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="Optional note"
+            placeholder={tr('Optional note', 'Note facultative')}
             className="w-full px-3 py-2 rounded-lg border outline-none"
             style={{ borderColor: 'var(--sc-line)' }}
           />
         </Field>
         <button className="sc-btn w-full flex items-center justify-center gap-2">
-          <Plus size={16} /> Record transaction
+          <Plus size={16} /> {tr('Record transaction', 'Enregistrer la transaction')}
         </button>
       </form>
 
       <div>
         <h2 className="text-sm font-bold mb-2 uppercase tracking-wide" style={{ color: 'var(--sc-muted)' }}>
-          Transaction history
+          {tr('Transaction history', 'Historique des transactions')}
         </h2>
         <div className="sc-card divide-y" style={{ borderColor: 'var(--sc-line)' }}>
           {txns.slice(0, 30).map((t) => (
             <div key={t.id} className="p-3 flex items-center justify-between gap-2">
               <div className="min-w-0 flex-1">
-                <div className="text-sm font-semibold truncate">{t.description || t.category}</div>
+                <div className="text-sm font-semibold truncate">{descLabel(t.description) || catLabel(t.category)}</div>
                 <div className="text-[11px]" style={{ color: 'var(--sc-muted)' }}>
-                  {t.date} · {t.category}
+                  {t.date} · {catLabel(t.category)}
                 </div>
               </div>
               <div

@@ -8,12 +8,24 @@ import { formatGHS } from '../../store/useShowcaseStore';
 import { AlertTriangle, Bell, Filter } from 'lucide-react';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
 import ComingSoonBadge, { comingSoonToast } from '../../components/ComingSoonBadge';
+import { useShowcaseLang } from '../../i18n';
 
 const TYPES = ['all', 'risk', 'payment', 'lesson', 'insight', 'milestone', 'onboarding'] as const;
 
 export default function RiskAlerts() {
   const [type, setType] = useState<typeof TYPES[number]>('all');
+  const { tr } = useShowcaseLang();
   const list = type === 'all' ? ALERTS : ALERTS.filter((a) => a.type === type);
+
+  const TYPE_LABELS: Record<typeof TYPES[number], string> = {
+    all: tr('all', 'tous'),
+    risk: tr('risk', 'risque'),
+    payment: tr('payment', 'paiement'),
+    lesson: tr('lesson', 'leçon'),
+    insight: tr('insight', 'analyse'),
+    milestone: tr('milestone', 'jalon'),
+    onboarding: tr('onboarding', 'intégration'),
+  };
 
   const sorted = [...BUSINESSES].sort((a, b) => a.healthScore - b.healthScore);
   const buckets = [
@@ -30,10 +42,10 @@ export default function RiskAlerts() {
   });
 
   const signals = [
-    { level: 'high' as const,   text: 'SheBuild Construction · 6 weeks of negative cash flow · payment due in 2 days' },
-    { level: 'medium' as const, text: 'Fresh Foods Processing · Inventory growing 1.5× faster than sales' },
-    { level: 'medium' as const, text: 'Fresh Foods Processing · 3 missed daily bookkeeping entries this week' },
-    { level: 'low' as const,    text: 'EcoPack Solutions · Transportation costs up 10% this month' },
+    { level: 'high' as const,   text: tr('SheBuild Construction · 6 weeks of negative cash flow · payment due in 2 days', 'SheBuild Construction · 6 semaines de trésorerie négative · paiement dans 2 jours') },
+    { level: 'medium' as const, text: tr('Fresh Foods Processing · Inventory growing 1.5× faster than sales', 'Fresh Foods Processing · stock croît 1,5× plus vite que les ventes') },
+    { level: 'medium' as const, text: tr('Fresh Foods Processing · 3 missed daily bookkeeping entries this week', 'Fresh Foods Processing · 3 saisies comptables quotidiennes manquées cette semaine') },
+    { level: 'low' as const,    text: tr('EcoPack Solutions · Transportation costs up 10% this month', 'EcoPack Solutions · coûts de transport +10 % ce mois-ci') },
   ];
 
   return (
@@ -42,31 +54,31 @@ export default function RiskAlerts() {
         <div className="flex items-center gap-2">
           <AlertTriangle size={22} style={{ color: 'var(--sc-warning)' }} />
           <div>
-            <h1 className="text-2xl font-bold">Risk & Alerts</h1>
+            <h1 className="text-2xl font-bold">{tr('Risk & Alerts', 'Risques et alertes')}</h1>
             <p className="text-sm" style={{ color: 'var(--sc-muted)' }}>
-              Early-warning signals and the live activity feed across your portfolio.
+              {tr('Early-warning signals and the live activity feed across your portfolio.', 'Signaux précoces et flux d’activité en direct sur votre portefeuille.')}
             </p>
           </div>
         </div>
         <button
           className="sc-btn-ghost text-xs px-3 py-1.5 inline-flex items-center gap-2"
-          onClick={() => comingSoonToast('Bulk alert actions')}
+          onClick={() => comingSoonToast(tr('Bulk alert actions', 'Actions groupées sur alertes'))}
         >
-          Bulk actions <ComingSoonBadge variant="soon" size="xs" />
+          {tr('Bulk actions', 'Actions groupées')} <ComingSoonBadge variant="soon" size="xs" />
         </button>
       </header>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <KpiCard label="High severity" value={signals.filter((s) => s.level === 'high').length} accent="green" />
-        <KpiCard label="Medium severity" value={signals.filter((s) => s.level === 'medium').length} accent="gold" />
-        <KpiCard label="Low severity" value={signals.filter((s) => s.level === 'low').length} />
-        <KpiCard label="Healthy" value={BUSINESSES.filter((b) => b.status === 'healthy').length} hint={`Of ${BUSINESSES.length}`} />
+        <KpiCard label={tr('High severity', 'Sévérité haute')} value={signals.filter((s) => s.level === 'high').length} accent="green" />
+        <KpiCard label={tr('Medium severity', 'Sévérité moyenne')} value={signals.filter((s) => s.level === 'medium').length} accent="gold" />
+        <KpiCard label={tr('Low severity', 'Sévérité basse')} value={signals.filter((s) => s.level === 'low').length} />
+        <KpiCard label={tr('Healthy', 'En forme')} value={BUSINESSES.filter((b) => b.status === 'healthy').length} hint={tr(`Of ${BUSINESSES.length}`, `Sur ${BUSINESSES.length}`)} />
       </div>
 
       <div className="grid lg:grid-cols-[1fr_360px] gap-4">
         <div className="sc-card p-5">
           <div className="text-xs font-semibold uppercase mb-3" style={{ color: 'var(--sc-muted)' }}>
-            Risk score distribution
+            {tr('Risk score distribution', 'Distribution des scores de risque')}
           </div>
           <ResponsiveContainer width="100%" height={240}>
             <BarChart data={buckets}>
@@ -80,7 +92,7 @@ export default function RiskAlerts() {
         </div>
         <div className="sc-card p-5">
           <h2 className="text-sm font-bold uppercase mb-3 flex items-center gap-2" style={{ color: 'var(--sc-warning)' }}>
-            <AlertTriangle size={16} /> Active risk signals
+            <AlertTriangle size={16} /> {tr('Active risk signals', 'Signaux actifs')}
           </h2>
           <div className="space-y-2 text-sm">
             {signals.map((s, i) => (
@@ -101,7 +113,7 @@ export default function RiskAlerts() {
       </div>
 
       <div>
-        <h2 className="text-sm font-bold uppercase mb-3" style={{ color: 'var(--sc-muted)' }}>Watchlist</h2>
+        <h2 className="text-sm font-bold uppercase mb-3" style={{ color: 'var(--sc-muted)' }}>{tr('Watchlist', 'Liste de surveillance')}</h2>
         <div className="grid md:grid-cols-3 gap-3">
           {sorted.slice(0, 3).map((b) => (
             <div key={b.id} className="sc-card p-5">
@@ -112,11 +124,11 @@ export default function RiskAlerts() {
               <div className="text-xs mb-3" style={{ color: 'var(--sc-muted)' }}>
                 {b.owner} · {b.sector}
               </div>
-              <Row label="Outstanding" value={formatGHS(b.financingOutstanding)} />
-              <Row label="Next payment" value={`in ${b.nextPaymentDays} days`} />
-              <Row label="Repayment compliance" value={`${b.repaymentCompliance}%`} />
-              <Row label="Health score" value={`${b.healthScore}/100`} />
-              <Row label="Last activity" value={`${b.lastActivityDays} day(s) ago`} />
+              <Row label={tr('Outstanding', 'Encours')} value={formatGHS(b.financingOutstanding)} />
+              <Row label={tr('Next payment', 'Prochain paiement')} value={tr(`in ${b.nextPaymentDays} days`, `dans ${b.nextPaymentDays} jours`)} />
+              <Row label={tr('Repayment compliance', 'Ponctualité')} value={`${b.repaymentCompliance}%`} />
+              <Row label={tr('Health score', 'Score de santé')} value={`${b.healthScore}/100`} />
+              <Row label={tr('Last activity', 'Dernière activité')} value={tr(`${b.lastActivityDays} day(s) ago`, `il y a ${b.lastActivityDays} j`)} />
             </div>
           ))}
         </div>
@@ -125,7 +137,7 @@ export default function RiskAlerts() {
       <div>
         <div className="flex items-center gap-2 mb-3">
           <Bell size={18} style={{ color: 'var(--sc-primary)' }} />
-          <h2 className="text-lg font-bold">Activity feed</h2>
+          <h2 className="text-lg font-bold">{tr('Activity feed', 'Flux d’activité')}</h2>
         </div>
         <div className="flex flex-wrap items-center gap-2 mb-3">
           <Filter size={14} style={{ color: 'var(--sc-muted)' }} />
@@ -140,7 +152,7 @@ export default function RiskAlerts() {
                 borderColor: 'var(--sc-line)',
               }}
             >
-              {t}
+              {TYPE_LABELS[t]}
             </button>
           ))}
         </div>

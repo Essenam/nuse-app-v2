@@ -1,9 +1,11 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Briefcase, User } from 'lucide-react';
+import { ShowcaseLangToggle, useShowcaseLang } from '../i18n';
 
 export default function ViewSwitcher() {
   const loc = useLocation();
   const nav = useNavigate();
+  const { tr } = useShowcaseLang();
   const isPartner = loc.pathname.startsWith('/showcase/partner');
   const isEntre = loc.pathname.startsWith('/showcase/app');
   if (!isPartner && !isEntre) return null;
@@ -21,7 +23,7 @@ export default function ViewSwitcher() {
           color: isEntre ? '#fff' : 'var(--sc-ink)',
         }}
       >
-        <User size={14} /> Entrepreneur
+        <User size={14} /> {tr('Entrepreneur', 'Entrepreneure')}
       </button>
       <button
         onClick={() => nav('/showcase/partner')}
@@ -31,14 +33,15 @@ export default function ViewSwitcher() {
           color: isPartner ? '#fff' : 'var(--sc-ink)',
         }}
       >
-        <Briefcase size={14} /> Partner
+        <Briefcase size={14} /> {tr('Partner', 'Partenaire')}
       </button>
+      <ShowcaseLangToggle className="ml-1" />
       <Link
         to="/showcase"
         className="px-3 py-1.5 text-xs font-medium"
         style={{ color: 'var(--sc-muted)' }}
       >
-        Exit
+        {tr('Exit', 'Quitter')}
       </Link>
     </div>
   );
