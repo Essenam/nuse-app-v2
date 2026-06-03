@@ -1,17 +1,11 @@
 // Lightweight "prepared for [Partner]" gate for the public /showcase/* URLs.
-// Activates only when the URL has ?for=Partner+Name. Shows a one-time NDA splash
-// (per-recipient, remembered in sessionStorage) and overlays a diagonal watermark
-// with the partner's name + date so the preview feels bespoke and traceable.
-//
-// No backend, no codes — just a thin presentation layer on top of the existing
-// showcase. The ?for= param is preserved across in-app navigation so the watermark
-// stays visible as the partner clicks through.
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { ShieldCheck } from 'lucide-react';
+import { useShowcaseLang } from '../i18n';
 
 function useForParam(): string | null {
   const { search } = useLocation();
@@ -23,8 +17,6 @@ function useForParam(): string | null {
   }, [search]);
 }
 
-// Keep ?for= sticky as the user navigates between showcase pages via internal links
-// that don't preserve query strings.
 function useStickyForParam(partner: string | null) {
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
@@ -38,8 +30,9 @@ function useStickyForParam(partner: string | null) {
 }
 
 function Watermark({ partner }: { partner: string }) {
-  const today = new Date().toLocaleDateString('en-GB');
-  const text = `Prepared for ${partner} • ${today} • CONFIDENTIAL`;
+  const { tr, lang } = useShowcaseLang();
+  const today = new Date().toLocaleDateString(lang === 'fr' ? 'fr-FR' : 'en-GB');
+  const text = tr(`Prepared for ${partner} • ${today} • CONFIDENTIAL`, `Préparé pour ${partner} • ${today} • CONFIDENTIEL`);
   const row = Array.from({ length: 6 }, () => text).join('   ·   ');
   const rows = Array.from({ length: 30 }, (_, i) => i);
   return (
@@ -62,16 +55,18 @@ function Watermark({ partner }: { partner: string }) {
 }
 
 function PreparedForBadge({ partner }: { partner: string }) {
+  const { tr } = useShowcaseLang();
   return (
     <div className="fixed top-3 left-1/2 -translate-x-1/2 z-[9999] pointer-events-none">
       <div className="bg-card/90 backdrop-blur border border-border rounded-full px-3 py-1 text-[11px] font-medium text-muted-foreground shadow-sm">
-        Prepared for <span className="text-foreground font-semibold">{partner}</span> · Confidential
+        {tr('Prepared for', 'Préparé pour')} <span className="text-foreground font-semibold">{partner}</span> · {tr('Confidential', 'Confidentiel')}
       </div>
     </div>
   );
 }
 
 function NdaSplash({ partner, onAccept }: { partner: string; onAccept: () => void }) {
+  const { tr } = useShowcaseLang();
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
       <Card className="max-w-md w-full">
@@ -83,24 +78,36 @@ function NdaSplash({ partner, onAccept }: { partner: string; onAccept: () => voi
           </div>
 
           <div className="text-center space-y-1">
-            <h1 className="text-xl font-bold">Confidential Partner Preview</h1>
+            <h1 className="text-xl font-bold">{tr('Confidential Partner Preview', 'Aperçu partenaire confidentiel')}</h1>
             <p className="text-sm text-muted-foreground">
-              Prepared for <span className="font-semibold text-foreground">{partner}</span>
+              {tr('Prepared for', 'Préparé pour')} <span className="font-semibold text-foreground">{partner}</span>
             </p>
           </div>
 
           <div className="text-sm text-muted-foreground space-y-2 bg-muted/40 rounded-lg p-3 max-h-56 overflow-y-auto">
-            <p>By proceeding, you acknowledge that:</p>
+            <p>{tr('By proceeding, you acknowledge that:', 'En continuant, vous reconnaissez que :')}</p>
             <ul className="list-disc pl-5 space-y-1">
-              <li>This preview is shared in confidence and contains proprietary product, design, and business information about NUSE.</li>
-              <li>You will not reproduce, redistribute, or share access to this preview without written consent.</li>
-              <li>All data shown is illustrative — no real entrepreneur data is exposed.</li>
-              <li>Any screenshot is watermarked and traceable to this invitation.</li>
+              <li>{tr(
+                'This preview is shared in confidence and contains proprietary product, design, and business information about NUSE.',
+                'Cet aperçu est partagé en confidence et contient des informations propriétaires sur le produit, le design et l’activité de NUSE.',
+              )}</li>
+              <li>{tr(
+                'You will not reproduce, redistribute, or share access to this preview without written consent.',
+                'Vous ne reproduirez, ne redistribuerez, ni ne partagerez l’accès à cet aperçu sans accord écrit.',
+              )}</li>
+              <li>{tr(
+                'All data shown is illustrative — no real entrepreneur data is exposed.',
+                'Toutes les données affichées sont illustratives — aucune donnée réelle d’entrepreneure n’est exposée.',
+              )}</li>
+              <li>{tr(
+                'Any screenshot is watermarked and traceable to this invitation.',
+                'Toute capture d’écran est marquée et traçable à cette invitation.',
+              )}</li>
             </ul>
           </div>
 
           <Button onClick={onAccept} className="w-full h-11">
-            I understand — show me the preview
+            {tr('I understand — show me the preview', 'J’ai compris — afficher l’aperçu')}
           </Button>
         </CardContent>
       </Card>
@@ -119,7 +126,6 @@ export default function ShowcasePartnerGate({ children }: { children: ReactNode 
     return sessionStorage.getItem(storageKey) === '1';
   });
 
-  // Reset acceptance state when the partner param changes
   useEffect(() => {
     if (!storageKey) { setAccepted(true); return; }
     setAccepted(sessionStorage.getItem(storageKey) === '1');
