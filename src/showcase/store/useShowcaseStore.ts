@@ -30,5 +30,8 @@ export const useShowcaseStore = create<State>((set) => ({
     })),
 }));
 
-export const formatGHS = (n: number) =>
-  `GHS ${n.toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
+export const formatGHS = (n: number) => {
+  const lang = typeof window !== 'undefined' && localStorage.getItem('nuse_showcase_lang') === 'fr' ? 'fr' : 'en';
+  const num = new Intl.NumberFormat(lang === 'fr' ? 'fr-FR' : 'en-US', { maximumFractionDigits: 0 }).format(n);
+  return lang === 'fr' ? `${num} CFA` : `GHS ${num}`;
+};
