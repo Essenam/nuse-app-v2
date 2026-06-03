@@ -74,7 +74,7 @@ export default function RiskAlerts() {
               <XAxis dataKey="range" tick={{ fontSize: 11 }} />
               <YAxis tick={{ fontSize: 11 }} allowDecimals={false} />
               <Tooltip />
-              <Bar dataKey="count" fill="#09423A" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="count" fill="hsl(276 52% 22%)" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>

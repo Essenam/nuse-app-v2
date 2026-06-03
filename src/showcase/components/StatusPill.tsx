@@ -1,9 +1,9 @@
 import { Status } from '../data/businesses';
 
 const map = {
-  healthy: { bg: '#e3f4ec', fg: '#1d6b48', label: 'Healthy' },
-  monitor: { bg: '#fbeed2', fg: '#8a5b14', label: 'Monitor' },
-  attention: { bg: '#f8dcd6', fg: '#7d2a1d', label: 'Attention' },
+  healthy: { bg: 'hsl(142 45% 92%)', fg: 'hsl(142 45% 25%)', label: 'Healthy' },
+  monitor: { bg: 'hsl(35 80% 92%)', fg: 'hsl(35 92% 28%)', label: 'Monitor' },
+  attention: { bg: 'hsl(4 74% 92%)', fg: 'hsl(4 74% 32%)', label: 'Attention' },
 } as const;
 
 export default function StatusPill({ status, label }: { status: Status; label?: string }) {

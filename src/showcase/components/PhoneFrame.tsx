@@ -8,7 +8,7 @@ export default function PhoneFrame({ children }: { children: ReactNode }) {
         {children}
       </div>
       {/* Desktop: framed */}
-      <div className="hidden lg:flex min-h-screen items-center justify-center py-10" style={{ background: 'linear-gradient(180deg,#0c3530,#062925)' }}>
+      <div className="hidden lg:flex min-h-screen items-center justify-center py-10" style={{ background: 'linear-gradient(180deg,hsl(276 52% 12%),hsl(276 52% 8%))' }}>
         <div
           className="relative"
           style={{

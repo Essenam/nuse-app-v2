@@ -40,7 +40,7 @@ export default function Overview() {
       return acc;
     }, {})
   ).map(([name, value]) => ({ name, value }));
-  const sectorColors = ['#09423A', '#C9B271', '#0b574c', '#a6924f', '#d7c89a'];
+  const sectorColors = ['hsl(276 52% 22%)', 'hsl(8 45% 70%)', 'hsl(276 52% 32%)', 'hsl(8 45% 55%)', 'hsl(8 45% 82%)'];
 
   const repaymentByBiz = BUSINESSES.map((b) => ({ name: b.name.split(' ')[0], rate: b.repaymentCompliance }));
 
@@ -81,8 +81,8 @@ export default function Overview() {
                 <XAxis dataKey="month" tick={{ fontSize: 11 }} />
                 <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => `${(v / 1000).toFixed(0)}k`} />
                 <Tooltip formatter={(v: number) => formatGHS(v)} />
-                <Line type="monotone" dataKey="revenue" stroke="#09423A" strokeWidth={2.5} dot={false} name="Revenue" />
-                <Line type="monotone" dataKey="profit" stroke="#C9B271" strokeWidth={2.5} dot={false} name="Profit" />
+                <Line type="monotone" dataKey="revenue" stroke="hsl(276 52% 22%)" strokeWidth={2.5} dot={false} name="Revenue" />
+                <Line type="monotone" dataKey="profit" stroke="hsl(8 45% 70%)" strokeWidth={2.5} dot={false} name="Profit" />
               </LineChart>
             </ResponsiveContainer>
           </div>
@@ -115,7 +115,7 @@ export default function Overview() {
                 <XAxis dataKey="name" tick={{ fontSize: 11 }} />
                 <YAxis tick={{ fontSize: 11 }} domain={[0, 100]} />
                 <Tooltip formatter={(v: number) => `${v}%`} />
-                <Bar dataKey="rate" fill="#09423A" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="rate" fill="hsl(276 52% 22%)" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -171,7 +171,7 @@ function MoverList({
           <Link
             key={b.id}
             to={`/showcase/partner/portfolio/${b.id}`}
-            className="flex items-center justify-between text-sm py-2 px-2 rounded hover:bg-[#fbfaf6]"
+            className="flex items-center justify-between text-sm py-2 px-2 rounded hover:bg-[hsl(30_33%_95%)]"
           >
             <div>
               <div className="font-semibold">{b.name}</div>

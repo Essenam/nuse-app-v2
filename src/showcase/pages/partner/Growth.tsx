@@ -121,7 +121,7 @@ export default function Growth() {
                 <XAxis dataKey="month" tick={{ fontSize: 11 }} />
                 <YAxis tick={{ fontSize: 11 }} />
                 <Tooltip formatter={(v: number) => `${v.toLocaleString()} kg`} />
-                <Area type="monotone" dataKey="CO2" stroke="#2f9e6b" fill="#2f9e6b33" strokeWidth={2.5} />
+                <Area type="monotone" dataKey="CO2" stroke="hsl(142 45% 42%)" fill="hsl(142 45% 42%)33" strokeWidth={2.5} />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -136,8 +136,8 @@ export default function Growth() {
                 <YAxis tick={{ fontSize: 11 }} />
                 <Tooltip />
                 <Legend iconType="circle" wrapperStyle={{ fontSize: 11 }} />
-                <Bar dataKey="Jobs" fill="#09423A" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="Women" fill="#C9B271" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="Jobs" fill="hsl(276 52% 22%)" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="Women" fill="hsl(8 45% 70%)" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

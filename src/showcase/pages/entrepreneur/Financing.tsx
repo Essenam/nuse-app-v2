@@ -34,7 +34,7 @@ export default function Financing() {
 
       <div
         className="rounded-2xl p-5 text-white"
-        style={{ background: 'linear-gradient(135deg,#09423A,#0b574c)' }}
+        style={{ background: 'linear-gradient(135deg,hsl(276 52% 22%),hsl(276 52% 32%))' }}
       >
         <div className="text-xs uppercase tracking-wider opacity-80">Outstanding balance</div>
         <div className="text-3xl font-bold mt-1">{formatGHS(ENTREPRENEUR.financingBalance)}</div>
@@ -110,7 +110,7 @@ function Section({
               <span
                 className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full"
                 style={{
-                  background: r.status === 'Paid' ? '#e3f4ec' : 'var(--sc-primary-50)',
+                  background: r.status === 'Paid' ? 'hsl(142 45% 92%)' : 'var(--sc-primary-50)',
                   color: r.status === 'Paid' ? 'var(--sc-success)' : 'var(--sc-primary)',
                 }}
               >

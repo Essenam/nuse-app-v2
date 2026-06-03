@@ -4,9 +4,9 @@ import { toast } from 'sonner';
 type Variant = 'soon' | 'dev' | 'preview';
 
 const MAP: Record<Variant, { label: string; bg: string; fg: string; Icon: typeof Sparkles }> = {
-  soon:    { label: 'Coming soon',    bg: '#fbeed2', fg: '#8a5b14', Icon: Sparkles },
-  dev:     { label: 'In development', bg: '#e7eeec', fg: '#09423A', Icon: Wrench },
-  preview: { label: 'Preview',        bg: '#ece3c6', fg: '#6b4f12', Icon: Eye },
+  soon:    { label: 'Coming soon',    bg: 'hsl(35 80% 92%)', fg: 'hsl(35 92% 28%)', Icon: Sparkles },
+  dev:     { label: 'In development', bg: 'hsl(276 30% 95%)', fg: 'hsl(276 52% 22%)', Icon: Wrench },
+  preview: { label: 'Preview',        bg: 'hsl(8 50% 86%)', fg: 'hsl(276 52% 22%)', Icon: Eye },
 };
 
 export default function ComingSoonBadge({
