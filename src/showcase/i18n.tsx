@@ -51,12 +51,14 @@ export function useShowcaseLang() {
 // Currency formatter shared across showcase.
 export function useFormatMoney() {
   const { lang } = useShowcaseLang();
-  return (n: number) => {
-    const num = new Intl.NumberFormat(lang === 'fr' ? 'fr-FR' : 'en-US', {
-      maximumFractionDigits: 0,
-    }).format(n);
-    return lang === 'fr' ? `${num} GHS` : `GHS ${num}`;
-  };
+  return (n: number) => formatMoneyFor(lang, n);
+}
+
+export function formatMoneyFor(lang: ShowcaseLang, n: number) {
+  const num = new Intl.NumberFormat(lang === 'fr' ? 'fr-FR' : 'en-US', {
+    maximumFractionDigits: 0,
+  }).format(n);
+  return lang === 'fr' ? `${num} CFA` : `GHS ${num}`;
 }
 
 // Compact EN/FR pill, plain styling so it fits any showcase surface.
