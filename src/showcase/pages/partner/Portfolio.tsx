@@ -134,7 +134,7 @@ function PortfolioTab() {
           <button
             key={b.id}
             onClick={() => nav(`/showcase/partner/portfolio/${b.id}`)}
-            className="grid grid-cols-[1.6fr_1fr_1fr_1fr_1fr_0.8fr_0.8fr] gap-3 px-5 py-4 text-sm w-full text-left items-center border-b hover:bg-[hsl(30 33% 95%)] transition-colors"
+            className="grid grid-cols-[1.6fr_1fr_1fr_1fr_1fr_0.8fr_0.8fr] gap-3 px-5 py-4 text-sm w-full text-left items-center border-b hover:bg-[hsl(30_33%_95%)] transition-colors"
             style={{ borderColor: 'var(--sc-line)' }}
           >
             <div>

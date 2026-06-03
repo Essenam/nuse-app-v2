@@ -32,7 +32,7 @@ export function AlertRow({ alert }: { alert: Alert }) {
   return (
     <Link
       to={`/showcase/partner/portfolio/${alert.businessId}`}
-      className="flex items-start gap-3 p-3 rounded-lg hover:bg-[hsl(30 33% 95%)] transition-colors"
+      className="flex items-start gap-3 p-3 rounded-lg hover:bg-[hsl(30_33%_95%)] transition-colors"
     >
       <div
         className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"

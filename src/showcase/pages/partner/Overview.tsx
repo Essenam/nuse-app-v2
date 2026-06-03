@@ -171,7 +171,7 @@ function MoverList({
           <Link
             key={b.id}
             to={`/showcase/partner/portfolio/${b.id}`}
-            className="flex items-center justify-between text-sm py-2 px-2 rounded hover:bg-[hsl(30 33% 95%)]"
+            className="flex items-center justify-between text-sm py-2 px-2 rounded hover:bg-[hsl(30_33%_95%)]"
           >
             <div>
               <div className="font-semibold">{b.name}</div>
