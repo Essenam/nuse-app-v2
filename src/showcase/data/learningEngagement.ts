@@ -1,19 +1,29 @@
 // Per-business learning engagement matrix.
 import { BUSINESSES } from './businesses';
+import { useShowcaseLang } from '../i18n';
 
-export const LESSON_TOPICS = [
-  'Bookkeeping basics',
-  'Pricing & margins',
-  'Cash-flow planning',
-  'Inventory mgmt',
-  'Customer growth',
-  'Digital payments',
-  'Saving & reinvesting',
+const t = (en: string, fr: string) => ({ en, fr });
+
+export const LESSON_TOPICS_I18N = [
+  t('Bookkeeping basics', 'Bases comptables'),
+  t('Pricing & margins', 'Prix et marges'),
+  t('Cash-flow planning', 'Plan de trésorerie'),
+  t('Inventory mgmt', 'Gestion stock'),
+  t('Customer growth', 'Croissance clients'),
+  t('Digital payments', 'Paiements digitaux'),
+  t('Saving & reinvesting', 'Épargne et réinvestissement'),
 ];
+
+export const LESSON_TOPICS = LESSON_TOPICS_I18N.map((x) => x.en);
+
+export function useLessonTopics() {
+  const { lang } = useShowcaseLang();
+  return LESSON_TOPICS_I18N.map((x) => x[lang]);
+}
 
 export type Engagement = {
   businessId: string;
-  progress: number[]; // % per topic
+  progress: number[];
   streakDays: number;
   lastLessonHoursAgo: number;
 };
