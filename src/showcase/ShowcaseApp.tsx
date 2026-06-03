@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom';
 import { Toaster } from 'sonner';
+import { ShowcaseLangProvider } from './i18n';
 import ViewSwitcher from './components/ViewSwitcher';
 import PhoneFrame from './components/PhoneFrame';
 import BottomNavEntrepreneur from './components/BottomNavEntrepreneur';
@@ -55,6 +56,7 @@ function PartnerLayout() {
 export default function ShowcaseApp() {
   return (
     <div className="showcase-root">
+      <ShowcaseLangProvider>
       <BrowserRouter>
         <ShowcasePartnerGate>
           <ViewSwitcher />
