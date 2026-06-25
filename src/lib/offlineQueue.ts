@@ -1,0 +1,63 @@
+// Offline write queue backed by IndexedDB (idb-keyval).
+// Each pending op is retried when the browser regains connectivity.
+
+import { get, set, del } from 'idb-keyval';
+
+export type PendingOp =
+  | { id: string; kind: 'insert'; payload: any; createdAt: number }
+  | { id: string; kind: 'update'; rowId: string; payload: any; createdAt: number }
+  | { id: string; kind: 'delete'; rowId: string; createdAt: number };
+
+const KEY = 'nuse_pending_ops';
+
+export async function getQueue(): Promise<PendingOp[]> {
+  return ((await get<PendingOp[]>(KEY)) || []);
+}
+
+async function saveQueue(q: PendingOp[]) {
+  if (q.length === 0) await del(KEY);
+  else await set(KEY, q);
+}
+
+export async function enqueue(op: PendingOp) {
+  const q = await getQueue();
+  q.push(op);
+  await saveQueue(q);
+  emitChange(q.length);
+}
+
+export async function removeFromQueue(opId: string) {
+  const q = (await getQueue()).filter(o => o.id !== opId);
+  await saveQueue(q);
+  emitChange(q.length);
+}
+
+export async function queueLength(): Promise<number> {
+  return (await getQueue()).length;
+}
+
+// --- pub/sub so UI can react to queue changes ---
+type Listener = (count: number) => void;
+const listeners = new Set<Listener>();
+
+export function subscribeQueue(fn: Listener) {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+
+function emitChange(count: number) {
+  listeners.forEach(l => l(count));
+}
+
+// Optimistic local id prefix so we can spot pending rows in the UI.
+export const PENDING_ID_PREFIX = 'pending_';
+export function makePendingId() {
+  return PENDING_ID_PREFIX + crypto.randomUUID();
+}
+export function isPending(id: string) {
+  return id.startsWith(PENDING_ID_PREFIX);
+}
+
+export function isOffline() {
+  return typeof navigator !== 'undefined' && !navigator.onLine;
+}

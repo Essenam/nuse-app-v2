@@ -1,0 +1,20 @@
+{
+  "lesson-1": {
+    "title": "Nuse · Lesson 1",
+    "lines": [
+      { "pose": "greet", "text": "", "file": "audio/ew/lesson-1/line-0.mp3", "duration": 8.064014 },
+      { "pose": "notebook", "text": "", "file": "audio/ew/lesson-1/line-1.mp3", "duration": 8.490862 },
+      { "pose": "think", "text": "", "file": "audio/ew/lesson-1/line-2.mp3", "duration": 5.674671 },
+      { "pose": "celebrate", "text": "", "file": "audio/ew/lesson-1/line-3.mp3", "duration": 9.215986 }
+    ]
+  },
+  "lesson-2": {
+    "title": "Nuse · Lesson 2",
+    "lines": [
+      { "pose": "greet", "text": "", "file": "audio/ew/lesson-2/line-0.mp3", "duration": 6.762667 },
+      { "pose": "explain", "text": "", "file": "audio/ew/lesson-2/line-1.mp3", "duration": 7.360000 },
+      { "pose": "think", "text": "", "file": "audio/ew/lesson-2/line-2.mp3", "duration": 10.901333 },
+      { "pose": "money", "text": "", "file": "audio/ew/lesson-2/line-3.mp3", "duration": 11.434667 }
+    ]
+  }
+}

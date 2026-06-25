@@ -24,7 +24,14 @@ import {
   ArrowLeft,
   Check,
 } from 'lucide-react';
-import { saveTransaction, getTransactions } from '@/lib/api';
+import { saveTransaction, getTransactions, isPendingTx, stripPendingPrefix, resolvePendingTx } from '@/lib/api';
+import { SpeakButton } from '@/components/SpeakButton';
+import { StreakChip } from '@/components/StreakChip';
+import { Card, CardContent } from '@/components/ui/card';
+import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip } from 'recharts';
+import { useNavigate } from 'react-router-dom';
+import { ArrowUpCircle, ArrowDownCircle } from 'lucide-react';
+import { computeStreak } from '@/lib/gamification';
 import { useAuth } from '@/hooks/useAuth';
 import { CategoryItem } from '@/lib/categories';
 import { getCategoriesFor, addUserCategory } from '@/lib/userCategories';
@@ -251,7 +258,7 @@ function AddCategoryDialog({
             className="h-12"
           />
           <div>
-            <p className="text-xs text-muted-foreground mb-2">Icon</p>
+            <p className="text-xs text-muted-foreground mb-2">{t('iconLabel')}</p>
             <div className="grid grid-cols-8 gap-1">
               {emojiOptions.map((e) => (
                 <button
@@ -337,14 +344,10 @@ function EntrySheet({
   const queryClient = useQueryClient();
 
   // Voice is always the default tab
-  const [method, setMethod] = useState<InputMethod>('voice');
+  const [method, setMethod] = useState<InputMethod>('manual');
   const [amount, setAmount] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState(activity.prefillCategory);
-
-  // "Was money received?" for sales / "Was it paid?" for expenses
-  const [received, setReceived] = useState<boolean | null>(null);
-  const [paid, setPaid] = useState<boolean | null>(null);
 
   const [recording, setRecording] = useState(false);
   const [transcribing, setTranscribing] = useState(false);
@@ -361,13 +364,11 @@ function EntrySheet({
     setAmount('');
     setDescription('');
     setCategory(activity.prefillCategory);
-    setReceived(null);
-    setPaid(null);
     setPhotoPreview(null);
     setLowConfidence(false);
     setTranscript('');
     setOrigTranscript('');
-    setMethod('voice');
+    setMethod('manual');
     recordedBlobRef.current = null;
   };
 
@@ -375,13 +376,7 @@ function EntrySheet({
     const amt = parseFloat(amount);
     if (!amt || amt <= 0 || !user) return;
 
-    let finalDesc = description.trim();
-    if (activity.id === 'sale' && received === false) {
-      finalDesc = `[${t('pendingReceipt')}] ${finalDesc}`.trim();
-    }
-    if (activity.id === 'business_expense' && paid === false) {
-      finalDesc = `[${t('pendingPayment')}] ${finalDesc}`.trim();
-    }
+    const finalDesc = description.trim();
 
     await saveTransaction({
       user_id: user.id,
@@ -491,6 +486,7 @@ function EntrySheet({
             original_transcript: origTranscript,
             corrected_transcript: corrected,
             audio_path: path,
+            consent_to_training: true, // only reached when user has opted-in via helpImproveEwe toggle
           });
           toast({ title: t('correctionThanks'), duration: 2500 });
         }
@@ -546,9 +542,6 @@ function EntrySheet({
     onClose();
   };
 
-  const showReceivedToggle = activity.id === 'sale';
-  const showPaidToggle = activity.id === 'business_expense';
-
   return (
     <Dialog open={open} onOpenChange={(o) => (o ? null : handleClose())}>
       <DialogContent className="max-w-md p-0 gap-0 max-h-[92vh] overflow-y-auto">
@@ -556,6 +549,7 @@ function EntrySheet({
           <DialogTitle className="flex items-center gap-2 text-base">
             <span className="text-xl">{activity.iconEmoji}</span>
             {t(activity.labelKey)}
+            <SpeakButton textKey={activity.labelKey} className="ml-1" />
           </DialogTitle>
         </DialogHeader>
 
@@ -569,8 +563,8 @@ function EntrySheet({
             }}
           >
             <TabsList className="w-full grid grid-cols-3">
-              <TabsTrigger value="voice">{t('voice')}</TabsTrigger>
               <TabsTrigger value="manual">{t('manual')}</TabsTrigger>
+              <TabsTrigger value="voice">{t('voice')}</TabsTrigger>
               <TabsTrigger value="photo">{t('photo')}</TabsTrigger>
             </TabsList>
           </Tabs>
@@ -583,40 +577,6 @@ function EntrySheet({
               onSelect={setCategory}
               onAdd={onAddCategoryClick}
             />
-          )}
-
-          {/* Received / Paid toggle */}
-          {(showReceivedToggle || showPaidToggle) && (
-            <div>
-              <p className="text-xs font-semibold text-muted-foreground mb-2">
-                {showReceivedToggle ? t('receivedQuestion') : t('paidQuestion')}
-              </p>
-              <div className="flex gap-2">
-                {([true, false] as const).map((val) => {
-                  const current = showReceivedToggle ? received : paid;
-                  const setter = showReceivedToggle ? setReceived : setPaid;
-                  return (
-                    <button
-                      key={String(val)}
-                      onClick={() => setter(val)}
-                      className={`flex-1 h-10 rounded-xl border-2 text-sm font-semibold transition-all ${
-                        current === val
-                          ? 'border-primary bg-primary/10 text-primary'
-                          : 'border-border bg-card text-muted-foreground'
-                      }`}
-                    >
-                      {val ? t('yes') : t('no')}
-                    </button>
-                  );
-                })}
-              </div>
-              {((showReceivedToggle && received === false) ||
-                (showPaidToggle && paid === false)) && (
-                <p className="text-xs text-amber-600 mt-1.5">
-                  {showReceivedToggle ? t('pendingReceiptNote') : t('pendingPaymentNote')}
-                </p>
-              )}
-            </div>
           )}
 
           {/* ── Voice ── */}
@@ -700,7 +660,7 @@ function EntrySheet({
                 <div className="space-y-2">
                   <img
                     src={photoPreview}
-                    alt="receipt"
+                    alt={t('receiptAlt')}
                     className="w-full max-h-40 object-contain rounded-xl border border-border bg-muted"
                   />
                   <Button
@@ -780,8 +740,13 @@ function ActivityCard({
   return (
     <button
       onClick={onClick}
-      className={`w-full text-left rounded-2xl border-2 ${activity.colorBorder} ${activity.colorBg} p-4 hover:opacity-90 active:opacity-75 transition-all`}
+      className={`relative w-full text-left rounded-2xl border-2 ${activity.colorBorder} ${activity.colorBg} p-4 hover:opacity-90 active:opacity-75 transition-all`}
     >
+      {/* Audio guide button — top right, only shown when enabled */}
+      <div className="absolute top-2 right-2">
+        <SpeakButton textKey={activity.labelKey} />
+      </div>
+
       <div className="text-3xl mb-2">{activity.iconEmoji}</div>
       <p className={`text-base font-bold ${activity.colorText}`}>{t(activity.labelKey)}</p>
       <p className="text-xs text-muted-foreground mt-0.5">{t(activity.subtitleKey)}</p>
@@ -800,6 +765,9 @@ function ActivityCard({
 
 export default function Record() {
   const { user, profile } = useAuth();
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
   const today = new Date().toISOString().slice(0, 10);
   const [date, setDate] = useState(today);
   const [showDatePicker, setShowDatePicker] = useState(false);
@@ -824,13 +792,36 @@ export default function Record() {
   });
 
   const todays = transactions.filter((tx: any) => tx.date === date);
+  // Confirmed = not pending (pending entries are tracked separately, not in totals)
+  const confirmedTxs = transactions.filter((tx: any) => !isPendingTx(tx));
+  const confirmedTodays = todays.filter((tx: any) => !isPendingTx(tx));
+  const pendingTxs = transactions.filter((tx: any) => isPendingTx(tx));
+  const hasAnyActivity = confirmedTxs.length > 0;
+  const { current: streak } = computeStreak(confirmedTxs);
 
-  // Per-activity totals for today
+  // Week chart data — confirmed transactions only
+  const days = [t('dayMon'), t('dayTue'), t('dayWed'), t('dayThu'), t('dayFri'), t('daySat'), t('daySun')];
+  const now = new Date();
+  const monday = new Date(now);
+  monday.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+  const weekData = days.map((name, i) => {
+    const d = new Date(monday);
+    d.setDate(monday.getDate() + i);
+    const ds = d.toISOString().slice(0, 10);
+    const dayTxs = confirmedTxs.filter((tx: any) => tx.date === ds);
+    return {
+      name,
+      income:   dayTxs.filter((tx: any) => tx.type === 'income').reduce((s: number, tx: any) => s + Number(tx.amount), 0),
+      expenses: dayTxs.filter((tx: any) => tx.type === 'expense').reduce((s: number, tx: any) => s + Number(tx.amount), 0),
+    };
+  });
+
+  // Per-activity totals for today — confirmed only
   const totals: Record<ActivityId, number> = {
-    sale: todays
+    sale: confirmedTodays
       .filter((tx: any) => tx.type === 'income')
       .reduce((s: number, tx: any) => s + Number(tx.amount), 0),
-    business_expense: todays
+    business_expense: confirmedTodays
       .filter(
         (tx: any) =>
           tx.type === 'expense' &&
@@ -838,10 +829,10 @@ export default function Record() {
           tx.category !== 'savings',
       )
       .reduce((s: number, tx: any) => s + Number(tx.amount), 0),
-    home_withdrawal: todays
+    home_withdrawal: confirmedTodays
       .filter((tx: any) => tx.category === 'home_withdrawal')
       .reduce((s: number, tx: any) => s + Number(tx.amount), 0),
-    savings: todays
+    savings: confirmedTodays
       .filter((tx: any) => tx.category === 'savings')
       .reduce((s: number, tx: any) => s + Number(tx.amount), 0),
   };
@@ -867,34 +858,35 @@ export default function Record() {
 
   return (
     <div className="pb-24 px-4 pt-5 max-w-lg mx-auto">
-      <h1 className="text-xl font-bold mb-1 text-center">{t('record')}</h1>
 
-      {/* Date chip */}
-      <div className="flex justify-center mb-5">
-        <button
-          onClick={() => setShowDatePicker((v) => !v)}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border bg-card text-xs font-medium text-foreground hover:bg-accent/50 transition-colors"
-        >
-          <CalendarDays className="w-3.5 h-3.5" />
-          {dateLabel}
-        </button>
+      {/* Greeting */}
+      <div className="flex items-start justify-between gap-2 mb-5">
+        <div>
+          <h1 className="text-2xl font-bold leading-tight">
+            {t('hello')}, {profile?.name || t('friend')} 👋
+          </h1>
+          <p className="text-sm text-muted-foreground mt-0.5">{dateLabel}</p>
+        </div>
+        <div className="flex items-center gap-2 flex-shrink-0">
+          {streak > 0 && <StreakChip days={streak} />}
+          {/* Date picker trigger */}
+          <button
+            onClick={() => setShowDatePicker((v) => !v)}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full border border-border bg-card text-xs font-medium text-muted-foreground hover:bg-accent/50 transition-colors"
+          >
+            <CalendarDays className="w-3.5 h-3.5" />
+          </button>
+        </div>
       </div>
       {showDatePicker && (
-        <div className="mb-5 flex items-center justify-center gap-2">
+        <div className="mb-4 flex items-center gap-2">
           <Input
             type="date"
             value={date}
-            onChange={(e) => setDate(e.target.value)}
+            onChange={(e) => { setDate(e.target.value); setShowDatePicker(false); }}
             className="h-10 max-w-[200px]"
           />
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              setDate(today);
-              setShowDatePicker(false);
-            }}
-          >
+          <Button variant="ghost" size="sm" onClick={() => { setDate(today); setShowDatePicker(false); }}>
             {t('cancel')}
           </Button>
         </div>
@@ -912,53 +904,122 @@ export default function Record() {
         ))}
       </div>
 
-      {/* Today's entries */}
-      {todays.length > 0 && (
-        <div>
-          <p className="text-xs font-semibold text-muted-foreground mb-2">{t('todaysEntries')}</p>
-          <ul className="space-y-2">
-            {todays.map((tx: any) => {
-              const cats = tx.type === 'income' ? incomeCats : expenseCats;
-              const cat = cats.find((c: CategoryItem) => c.id === tx.category);
-              const emoji =
-                tx.category === 'home_withdrawal'
-                  ? '🏠'
-                  : tx.category === 'savings'
-                  ? '🏦'
-                  : tx.type === 'income'
-                  ? '💰'
-                  : '💸';
-              const rawDesc = (tx.description || '').replace(/^\[.+?\]\s*/, '').trim();
-              const label = rawDesc || (cat ? t(cat.labelKey) : t(tx.type));
-              const isPending = (tx.description || '').startsWith('[');
-              const amountColor =
-                tx.type === 'income'
-                  ? 'text-success'
-                  : tx.category === 'home_withdrawal'
-                  ? 'text-amber-600'
-                  : tx.category === 'savings'
-                  ? 'text-primary'
-                  : 'text-destructive';
-              return (
-                <li
-                  key={tx.id}
-                  className="flex items-center gap-3 p-3 rounded-xl border border-border bg-card"
-                >
-                  <span className="text-xl flex-shrink-0">{emoji}</span>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium truncate">{label}</p>
-                    {isPending && (
-                      <p className="text-xs text-amber-600">{t('pendingLabel')}</p>
-                    )}
+      {/* ── Pending items ── */}
+      {pendingTxs.length > 0 && (
+        <Card className="mb-4 border-amber-200 bg-amber-50/50 dark:border-amber-900 dark:bg-amber-950/20">
+          <CardContent className="pt-4 pb-2">
+            <div className="flex items-center gap-2 mb-3">
+              <div className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
+              <h3 className="text-sm font-semibold text-amber-700 dark:text-amber-400">
+                {t('pendingSection')}
+              </h3>
+              <span className="ml-auto text-xs font-bold bg-amber-500/20 text-amber-700 dark:text-amber-400 px-2 py-0.5 rounded-full">
+                {pendingTxs.length}
+              </span>
+            </div>
+            <div className="divide-y divide-amber-100 dark:divide-amber-900 -mx-1">
+              {pendingTxs.map((tx: any) => {
+                const isIncome = tx.type === 'income';
+                const label = stripPendingPrefix(tx.description) || t(tx.category || 'other');
+                const actionLabel = isIncome ? t('markReceived') : t('markPaid');
+                return (
+                  <div key={tx.id} className="flex items-center gap-3 py-2.5 px-1">
+                    <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 text-sm bg-amber-100 dark:bg-amber-900/40">
+                      {isIncome ? '⏳' : '🕐'}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-medium text-sm truncate">{label || t(tx.category || 'other')}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {Number(tx.amount).toLocaleString()} CFA · {tx.date}
+                      </p>
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-7 text-xs border-amber-300 text-amber-700 hover:bg-amber-100 dark:border-amber-700 dark:text-amber-400 whitespace-nowrap flex-shrink-0"
+                      onClick={async () => {
+                        await resolvePendingTx(tx.id, tx.description);
+                        queryClient.invalidateQueries({ queryKey: ['transactions', user?.id] });
+                        toast({ title: t('resolvedSuccess'), duration: 2000 });
+                      }}
+                    >
+                      {actionLabel}
+                    </Button>
                   </div>
-                  <span className={`text-sm font-bold whitespace-nowrap ${amountColor}`}>
-                    {Number(tx.amount).toLocaleString()} CFA
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
+                );
+              })}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* ── This Week chart ── */}
+      {hasAnyActivity && (
+        <Card className="mb-4 mt-6">
+          <CardContent className="pt-4 pb-2">
+            <h3 className="text-sm font-semibold text-muted-foreground mb-3">{t('weeklyOverview')}</h3>
+            <ResponsiveContainer width="100%" height={140}>
+              <BarChart data={weekData} barGap={2}>
+                <XAxis dataKey="name" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
+                <YAxis hide />
+                <Tooltip
+                  formatter={(val: number) => `${val.toLocaleString()} CFA`}
+                  contentStyle={{ borderRadius: 8, fontSize: 12 }}
+                />
+                <Bar dataKey="income"   fill="hsl(142, 45%, 42%)" radius={[4, 4, 0, 0]} maxBarSize={18} />
+                <Bar dataKey="expenses" fill="hsl(8, 45%, 70%)"   radius={[4, 4, 0, 0]} maxBarSize={18} />
+              </BarChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* ── Recent transactions ── */}
+      {hasAnyActivity && (
+        <Card className="mb-4">
+          <CardContent className="pt-4 pb-2">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-sm font-semibold text-muted-foreground">{t('recentTransactions')}</h3>
+              <button
+                onClick={() => navigate('/history')}
+                className="text-xs font-medium text-primary inline-flex items-center gap-0.5 min-h-[32px]"
+              >
+                {t('seeAll')} <ArrowUpCircle className="w-3 h-3 ml-0.5 rotate-90" />
+              </button>
+            </div>
+            <div className="divide-y divide-border -mx-1">
+              {confirmedTxs.slice(0, 5).map((tx: any) => {
+                const isIncome = tx.type === 'income';
+                const emoji =
+                  tx.category === 'home_withdrawal' ? '🏠'
+                  : tx.category === 'savings' ? '🏦'
+                  : isIncome ? '💰' : '💸';
+                const desc = stripPendingPrefix(tx.description);
+                const label = desc || t(tx.category || 'other');
+                return (
+                  <button
+                    key={tx.id}
+                    onClick={() => navigate('/history')}
+                    className="w-full flex items-center gap-3 py-2.5 px-1 hover:bg-accent/30 rounded transition-colors text-left"
+                  >
+                    <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 text-base ${isIncome ? 'bg-success/10' : 'bg-destructive/10'}`}>
+                      {emoji}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-medium text-sm truncate">{label}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {new Date(tx.date).toLocaleDateString()} · {t(tx.category || 'other')}
+                      </p>
+                    </div>
+                    <span className={`font-bold text-sm whitespace-nowrap ${isIncome ? 'text-success' : 'text-destructive'}`}>
+                      {isIncome ? '+' : '−'}{Number(tx.amount).toLocaleString()}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </CardContent>
+        </Card>
       )}
 
       {/* Entry sheet — only rendered when an activity is open */}

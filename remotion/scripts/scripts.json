@@ -1,0 +1,56 @@
+{
+  "lesson-1": {
+    "title": "Pourquoi suivre votre argent ?",
+    "lines": [
+      { "text": "Bonjour, je suis Ama. Aujourd'hui, parlons d'une chose très importante : suivre votre argent.", "pose": "greet" },
+      { "text": "Quand vous notez chaque vente et chaque dépense, vous voyez vraiment combien vous gagnez.", "pose": "notebook" },
+      { "text": "Sans suivi, c'est facile de penser qu'on gagne beaucoup, mais en vérité, on perd de l'argent.", "pose": "think" },
+      { "text": "Notez chaque jour, même les petites sommes. Votre business deviendra plus fort. Vous allez voir.", "pose": "celebrate" }
+    ]
+  },
+  "lesson-2": {
+    "title": "Séparer professionnel et personnel",
+    "lines": [
+      { "text": "Bonjour, c'est Ama. Voici un secret que beaucoup de femmes entrepreneures ne connaissent pas.", "pose": "greet" },
+      { "text": "L'argent du business et l'argent personnel doivent rester séparés. Toujours.", "pose": "explain" },
+      { "text": "Si vous prenez dans la caisse pour acheter du riz pour la maison, vous ne saurez plus si votre business marche.", "pose": "think" },
+      { "text": "Gardez deux portefeuilles, ou même deux comptes. Payez-vous un salaire fixe chaque semaine.", "pose": "money" }
+    ]
+  },
+  "lesson-3": {
+    "title": "Comprendre les marges bénéficiaires",
+    "lines": [
+      { "text": "Aujourd'hui, parlons de la marge bénéficiaire. C'est simple, je vous explique.", "pose": "greet" },
+      { "text": "Si vous vendez un produit à mille francs CFA, et qu'il vous coûte six cents francs, votre profit est quatre cents francs.", "pose": "money" },
+      { "text": "Votre marge, c'est quarante pour cent. Une bonne marge est cinquante pour cent ou plus.", "pose": "explain" },
+      { "text": "Pour augmenter votre marge, augmentez vos prix, ou réduisez vos coûts. Vous décidez.", "pose": "celebrate" }
+    ]
+  },
+  "lesson-4": {
+    "title": "Épargner pour votre entreprise",
+    "lines": [
+      { "text": "Bonjour mes sœurs. Aujourd'hui, parlons d'épargne. C'est très important.", "pose": "greet" },
+      { "text": "Chaque semaine, mettez de côté dix à vingt pour cent de votre profit. C'est votre coussin de sécurité.", "pose": "money" },
+      { "text": "Si vous gagnez cinquante mille francs CFA de profit, gardez au moins cinq mille pour l'épargne.", "pose": "notebook" },
+      { "text": "Cette épargne vous protège des urgences, et vous aide à faire grandir votre business. Commencez aujourd'hui.", "pose": "celebrate" }
+    ]
+  },
+  "lesson-5": {
+    "title": "Accéder aux prêts",
+    "lines": [
+      { "text": "Vous voulez emprunter pour grandir votre business ? Écoutez-moi bien.", "pose": "greet" },
+      { "text": "Les prêteurs veulent voir votre historique. Ils veulent savoir : est-ce que votre business gagne de l'argent ?", "pose": "think" },
+      { "text": "Avec ŋusẽ, après quatre-vingt-dix jours de suivi régulier, vous pouvez accéder à des prêts.", "pose": "notebook" },
+      { "text": "Plus vous suivez, plus votre dossier est solide. Soyez patiente, soyez régulière.", "pose": "celebrate" }
+    ]
+  },
+  "lesson-6": {
+    "title": "Fixer le prix de vos produits",
+    "lines": [
+      { "text": "Comment fixer le bon prix pour vos produits ? C'est une question très importante.", "pose": "greet" },
+      { "text": "Votre prix doit couvrir trois choses : les matériaux, votre main-d'œuvre, et un vrai profit.", "pose": "explain" },
+      { "text": "Si une robe vous coûte trois mille francs CFA à faire, ne la vendez pas à trois mille cinq cents. Vendez-la à au moins cinq mille.", "pose": "money" },
+      { "text": "Ne copiez pas vos concurrents. Calculez vos vrais coûts. Votre travail mérite un bon prix.", "pose": "celebrate" }
+    ]
+  }
+}

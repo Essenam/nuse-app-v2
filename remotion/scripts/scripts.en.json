@@ -1,0 +1,56 @@
+{
+  "lesson-1": {
+    "title": "Why track your money?",
+    "lines": [
+      { "text": "Hello, I am Ama. Today, let's talk about something very important: tracking your money.", "pose": "greet" },
+      { "text": "When you write down every sale and every expense, you really see how much you earn.", "pose": "notebook" },
+      { "text": "Without tracking, it is easy to think you earn a lot, but in truth, you are losing money.", "pose": "think" },
+      { "text": "Write down every day, even small amounts. Your business will grow stronger. You will see.", "pose": "celebrate" }
+    ]
+  },
+  "lesson-2": {
+    "title": "Separate business and personal",
+    "lines": [
+      { "text": "Hello, it's Ama. Here is a secret many women entrepreneurs do not know.", "pose": "greet" },
+      { "text": "Business money and personal money must stay separate. Always.", "pose": "explain" },
+      { "text": "If you take from the cash box to buy rice for the house, you will no longer know if your business is working.", "pose": "think" },
+      { "text": "Keep two wallets, or even two accounts. Pay yourself a fixed salary every week.", "pose": "money" }
+    ]
+  },
+  "lesson-3": {
+    "title": "Understanding profit margins",
+    "lines": [
+      { "text": "Today, let's talk about profit margin. It is simple, I will explain.", "pose": "greet" },
+      { "text": "If you sell a product for one thousand CFA francs, and it costs you six hundred francs, your profit is four hundred francs.", "pose": "money" },
+      { "text": "Your margin is forty percent. A good margin is fifty percent or more.", "pose": "explain" },
+      { "text": "To raise your margin, increase your prices, or reduce your costs. You decide.", "pose": "celebrate" }
+    ]
+  },
+  "lesson-4": {
+    "title": "Saving for your business",
+    "lines": [
+      { "text": "Hello my sisters. Today, let's talk about saving. It is very important.", "pose": "greet" },
+      { "text": "Every week, set aside ten to twenty percent of your profit. That is your safety cushion.", "pose": "money" },
+      { "text": "If you earn fifty thousand CFA francs in profit, keep at least five thousand for savings.", "pose": "notebook" },
+      { "text": "These savings protect you from emergencies, and help you grow your business. Start today.", "pose": "celebrate" }
+    ]
+  },
+  "lesson-5": {
+    "title": "Accessing loans",
+    "lines": [
+      { "text": "You want to borrow to grow your business? Listen to me carefully.", "pose": "greet" },
+      { "text": "Lenders want to see your history. They want to know: is your business making money?", "pose": "think" },
+      { "text": "With ŋusẽ, after ninety days of regular tracking, you can access loans.", "pose": "notebook" },
+      { "text": "The more you track, the stronger your file becomes. Be patient, be consistent.", "pose": "celebrate" }
+    ]
+  },
+  "lesson-6": {
+    "title": "Pricing your products",
+    "lines": [
+      { "text": "How do you set the right price for your products? It is a very important question.", "pose": "greet" },
+      { "text": "Your price must cover three things: materials, your labour, and a real profit.", "pose": "explain" },
+      { "text": "If a dress costs you three thousand CFA francs to make, do not sell it for three thousand five hundred. Sell it for at least five thousand.", "pose": "money" },
+      { "text": "Do not copy your competitors. Calculate your real costs. Your work deserves a good price.", "pose": "celebrate" }
+    ]
+  }
+}
