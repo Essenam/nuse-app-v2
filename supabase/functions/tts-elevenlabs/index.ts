@@ -1,10 +1,5 @@
+import { corsHeaders } from '../_shared/cors.ts';
 // Public TTS proxy for ElevenLabs. Returns raw MP3 bytes.
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
 
 const DEFAULT_VOICE = "XB0fDUnXU5powFXDhCwa"; // Charlotte
 const MODEL = "eleven_multilingual_v2";
