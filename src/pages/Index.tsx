@@ -46,14 +46,14 @@ export default function Index() {
     enabled: !!user,
   });
 
+  const today = new Date().toISOString().slice(0, 10);
+  const confirmedTxs = transactions.filter(tx => !isPendingTx(tx));
+
   const { current: streak } = computeStreak(confirmedTxs);
 
   // Next uncompleted lesson to recommend
   const completedIds = new Set(lessonProgress.filter(p => p.completed).map(p => p.lesson_id));
   const nextLesson = LESSONS.find(l => !completedIds.has(l.id)) ?? null;
-
-  const today = new Date().toISOString().slice(0, 10);
-  const confirmedTxs = transactions.filter(tx => !isPendingTx(tx));
   const todayTxs = confirmedTxs.filter(tx => tx.date === today);
   const moneyIn  = todayTxs.filter(tx => tx.type === 'income').reduce((s, tx) => s + Number(tx.amount), 0);
   const moneyOut = todayTxs.filter(tx => tx.type === 'expense').reduce((s, tx) => s + Number(tx.amount), 0);

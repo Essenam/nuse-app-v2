@@ -98,7 +98,9 @@ export default function PartnerClients() {
         <p className="text-sm text-muted-foreground">Loading…</p>
       ) : filtered.length === 0 ? (
         <Card><CardContent className="pt-6 pb-6 text-center text-sm text-muted-foreground">
-          {clients.length === 0 ? 'No clients yet. Use "Add client" to link a borrower you sponsor.' : 'No matches.'}
+          {clients.length === 0
+            ? 'No clients yet. Add a client below to link a borrower you sponsor.'
+            : 'No clients match your search.'}
         </CardContent></Card>
       ) : (
         <div className="space-y-2">
