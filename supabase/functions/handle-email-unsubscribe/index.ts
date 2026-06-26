@@ -13,6 +13,15 @@ function jsonResponse(data: Record<string, unknown>, status = 200): Response {
   })
 }
 
+// SHA-256 hash of the plaintext token (lookup key); the DB stores only the hash.
+async function hashToken(token: string): Promise<string> {
+  const data = new TextEncoder().encode(token)
+  const digest = await crypto.subtle.digest('SHA-256', data)
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('')
+}
+
 Deno.serve(async (req) => {
   // Handle CORS preflight
   if (req.method === 'OPTIONS') {
@@ -69,11 +78,15 @@ Deno.serve(async (req) => {
 
   const supabase = createClient(supabaseUrl, supabaseServiceKey)
 
-  // Look up the token
+  // The DB stores only the SHA-256 hash of the token; hash the incoming
+  // plaintext to look it up.
+  const tokenHash = await hashToken(token)
+
+  // Look up the token by hash
   const { data: tokenRecord, error: lookupError } = await supabase
     .from('email_unsubscribe_tokens')
-    .select('*')
-    .eq('token', token)
+    .select('email, used_at')
+    .eq('token_hash', tokenHash)
     .maybeSingle()
 
   if (lookupError || !tokenRecord) {
@@ -94,13 +107,13 @@ Deno.serve(async (req) => {
   const { data: updated, error: updateError } = await supabase
     .from('email_unsubscribe_tokens')
     .update({ used_at: new Date().toISOString() })
-    .eq('token', token)
+    .eq('token_hash', tokenHash)
     .is('used_at', null)
     .select()
     .maybeSingle()
 
   if (updateError) {
-    console.error('Failed to mark token as used', { error: updateError, token })
+    console.error('Failed to mark token as used', { error: updateError })
     return jsonResponse({ error: 'Failed to process unsubscribe' }, 500)
   }
 
