@@ -175,14 +175,16 @@ Deno.serve(async (req) => {
     )
   }
 
-  // 3. Get or create unsubscribe token (one token per email address)
+  // 3. Create/rotate unsubscribe token (one token per email address).
+  // Only the SHA-256 hash is persisted; the plaintext is delivered solely in
+  // the email itself, so a database leak cannot reveal usable tokens.
   const normalizedEmail = effectiveRecipient.toLowerCase()
   let unsubscribeToken: string
 
-  // Check for existing token for this email
+  // Check whether a token row already exists for this email.
   const { data: existingToken, error: tokenLookupError } = await supabase
     .from('email_unsubscribe_tokens')
-    .select('token, used_at')
+    .select('id, used_at')
     .eq('email', normalizedEmail)
     .maybeSingle()
 
@@ -207,69 +209,59 @@ Deno.serve(async (req) => {
     )
   }
 
-  if (existingToken && !existingToken.used_at) {
-    // Reuse existing unused token
-    unsubscribeToken = existingToken.token
-  } else if (!existingToken) {
-    // Create new token — upsert handles concurrent inserts gracefully
-    unsubscribeToken = generateToken()
-    const { error: tokenError } = await supabase
-      .from('email_unsubscribe_tokens')
-      .upsert(
-        { token: unsubscribeToken, email: normalizedEmail },
-        { onConflict: 'email', ignoreDuplicates: true }
-      )
+  if (existingToken && existingToken.used_at) {
+    // Token exists but is already used — should have been caught by suppression check above.
+    console.warn('Unsubscribe token already used but email not suppressed', {
+      email: normalizedEmail,
+    })
+    await supabase.from('email_send_log').insert({
+      message_id: messageId,
+      template_name: templateName,
+      recipient_email: effectiveRecipient,
+      status: 'suppressed',
+      error_message:
+        'Unsubscribe token used but email missing from suppressed list',
+    })
+    return new Response(
+      JSON.stringify({ success: false, reason: 'email_suppressed' }),
+      {
+        status: 200,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      }
+    )
+  }
 
-    if (tokenError) {
-      console.error('Failed to create unsubscribe token', {
-        error: tokenError,
-      })
-      await supabase.from('email_send_log').insert({
-        message_id: messageId,
-        template_name: templateName,
-        recipient_email: effectiveRecipient,
-        status: 'failed',
-        error_message: 'Failed to create unsubscribe token',
-      })
-      return new Response(
-        JSON.stringify({ error: 'Failed to prepare email' }),
-        {
-          status: 500,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        }
-      )
-    }
+  // Always mint a fresh plaintext token and persist only its hash. Any prior
+  // emailed link for this address becomes invalid — acceptable for unsubscribe.
+  unsubscribeToken = generateToken()
+  const tokenHash = await hashToken(unsubscribeToken)
 
-    // If another request raced us, our upsert was silently ignored.
-    // Re-read to get the actual stored token.
-    const { data: storedToken, error: reReadError } = await supabase
-      .from('email_unsubscribe_tokens')
-      .select('token')
-      .eq('email', normalizedEmail)
-      .maybeSingle()
+  const { error: tokenError } = await supabase
+    .from('email_unsubscribe_tokens')
+    .upsert(
+      { token_hash: tokenHash, email: normalizedEmail, used_at: null },
+      { onConflict: 'email' }
+    )
 
-    if (reReadError || !storedToken) {
-      console.error('Failed to read back unsubscribe token after upsert', {
-        error: reReadError,
-        email: normalizedEmail,
-      })
-      await supabase.from('email_send_log').insert({
-        message_id: messageId,
-        template_name: templateName,
-        recipient_email: effectiveRecipient,
-        status: 'failed',
-        error_message: 'Failed to confirm unsubscribe token storage',
-      })
-      return new Response(
-        JSON.stringify({ error: 'Failed to prepare email' }),
-        {
-          status: 500,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        }
-      )
-    }
-    unsubscribeToken = storedToken.token
-  } else {
+  if (tokenError) {
+    console.error('Failed to store unsubscribe token hash', {
+      error: tokenError,
+    })
+    await supabase.from('email_send_log').insert({
+      message_id: messageId,
+      template_name: templateName,
+      recipient_email: effectiveRecipient,
+      status: 'failed',
+      error_message: 'Failed to create unsubscribe token',
+    })
+    return new Response(
+      JSON.stringify({ error: 'Failed to prepare email' }),
+      {
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      }
+    )
+  }
     // Token exists but is already used — email should have been caught by suppression check above.
     // This is a safety fallback; log and skip sending.
     console.warn('Unsubscribe token already used but email not suppressed', {
