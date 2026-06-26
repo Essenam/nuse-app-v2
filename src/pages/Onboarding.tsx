@@ -20,7 +20,7 @@ function IconGrid({
   multiSelect: boolean;
 }) {
   return (
-    <div className="grid grid-cols-3 gap-3">
+    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
       {items.map((item) => {
         const isSelected = selected.includes(item.id);
         return (
@@ -46,8 +46,8 @@ function IconGrid({
 
 export default function Onboarding() {
   useLanguage();
-  const { user, refreshProfile } = useAuth();
-  const [step, setStep] = useState(0);
+  const { user, profile, refreshProfile } = useAuth();
+  const [step, setStep] = useState(-1); // -1 = welcome screen
   const [selectedTypes, setSelectedTypes] = useState<string[]>([]);
   const [selectedLocation, setSelectedLocation] = useState<string>('');
   const [otherTypeText, setOtherTypeText] = useState('');
@@ -113,6 +113,26 @@ export default function Onboarding() {
 
   const totalSteps = 3;
 
+  // Step -1: welcome screen
+  if (step === -1) {
+    return (
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center px-6 text-center">
+        <div className="w-full max-w-sm">
+          <div className="text-6xl mb-6">👋</div>
+          <h1 className="text-3xl font-bold text-foreground mb-3">
+            {t('welcomeNuse')}, {profile?.name}!
+          </h1>
+          <p className="text-muted-foreground mb-10 text-base leading-relaxed">
+            {t('welcomeNuseDesc')}
+          </p>
+          <Button onClick={() => setStep(0)} className="w-full h-14 text-lg font-bold rounded-2xl">
+            {t('letsGo')} →
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-background flex flex-col px-6 py-8">
       <div className="w-full max-w-sm mx-auto flex-1 flex flex-col">
@@ -167,7 +187,8 @@ export default function Onboarding() {
         )}
 
         {step === 2 && (
-          <div className="flex-1 flex flex-col">
+          <div className="flex-1 flex flex-col overflow-hidden">
+            <div className="flex-1 overflow-y-auto pb-2">
             <h1 className="text-2xl font-bold text-foreground mb-1">{t('hasLoanQuestion')}</h1>
             <p className="text-muted-foreground mb-4 text-sm">{t('hasLoanDesc')}</p>
 
@@ -193,7 +214,7 @@ export default function Onboarding() {
             </div>
 
             {hasLoan === true && (
-              <div className="space-y-3 flex-1 overflow-y-auto">
+              <div className="space-y-3">
                 <div>
                   <Label className="text-sm">{t('lenderNameLabel')}</Label>
                   <Input value={lenderName} onChange={(e) => setLenderName(e.target.value)} placeholder={t('lenderNamePlaceholder')} />
@@ -206,7 +227,7 @@ export default function Onboarding() {
                   <div>
                     <Label className="text-sm">{t('loanTermLabel')}</Label>
                     <Input type="number" inputMode="numeric" value={loanTerm} onChange={(e) => setLoanTerm(e.target.value)} placeholder="12" />
-                  </div>
+                      </div>
                   <div>
                     <Label className="text-sm">{t('monthlyPaymentLabel')}</Label>
                     <Input type="number" inputMode="numeric" value={monthlyPayment} onChange={(e) => setMonthlyPayment(e.target.value)} placeholder="10000" />
@@ -214,8 +235,9 @@ export default function Onboarding() {
                 </div>
               </div>
             )}
+            </div>{/* end scrollable area */}
 
-            <div className="flex gap-3 mt-6">
+            <div className="flex gap-3 pt-4">
               <Button variant="outline" onClick={() => setStep(1)} className="flex-1 h-12 text-base">{t('back')}</Button>
               <Button onClick={handleFinish} className="flex-1 h-12 text-base font-semibold" disabled={!canFinishLoanStep || busy}>
                 {busy ? '…' : t('finish')}

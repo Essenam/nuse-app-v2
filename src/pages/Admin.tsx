@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { UserPlus, Trash2, Plus, KeyRound, LogOut, MessageCircle, Download, AlertTriangle, CheckCircle2, Clock, TrendingUp, TrendingDown, Activity, Users } from 'lucide-react';
+import { UserPlus, Trash2, Plus, KeyRound, LogOut, MessageCircle, Download, AlertTriangle, CheckCircle2, Clock, TrendingUp, TrendingDown, Activity, Users, FileSpreadsheet } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import {
   getAllProfiles, getAllTransactions, getCustomCategories, addCustomCategory,
@@ -15,6 +15,11 @@ import { useLanguage } from '@/lib/useLanguage';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/hooks/use-toast';
 import SendPinDialog from '@/components/SendPinDialog';
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel,
+  AlertDialogContent, AlertDialogDescription, AlertDialogFooter,
+  AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { getSetting, setSetting, SETTING_ADMIN_WHATSAPP, SETTING_ADMIN_NOTIFY_EMAIL } from '@/lib/appSettings';
 import { supabase } from '@/integrations/supabase/client';
 import VoiceCorrectionsTab from '@/components/admin/VoiceCorrectionsTab';
@@ -23,6 +28,9 @@ import DemoCodesTab from '@/components/admin/DemoCodesTab';
 import MfiOrgsTab from '@/components/admin/MfiOrgsTab';
 import PhoneCodesTab from '@/components/admin/PhoneCodesTab';
 import PartnerDemoLinksTab from '@/components/admin/PartnerDemoLinksTab';
+import ProContentTab from '@/components/admin/ProContentTab';
+import PartnerRequestsTab from '@/components/admin/PartnerRequestsTab';
+import * as XLSX from 'xlsx';
 
 export default function Admin() {
   useLanguage();
@@ -51,21 +59,25 @@ export default function Admin() {
       </div>
 
       <Tabs defaultValue="pilot">
-        <TabsList className="w-full mb-4 flex flex-wrap h-auto">
-          <TabsTrigger value="pilot" className="flex-1">🎯 Pilot</TabsTrigger>
-          <TabsTrigger value="partner-view" className="flex-1">🏦 Org view</TabsTrigger>
-          <TabsTrigger value="users" className="flex-1">{t('users')}</TabsTrigger>
-          <TabsTrigger value="categories" className="flex-1">{t('categories')}</TabsTrigger>
-          <TabsTrigger value="stats" className="flex-1">{t('stats')}</TabsTrigger>
-          <TabsTrigger value="content" className="flex-1">{t('content')}</TabsTrigger>
-          <TabsTrigger value="voice" className="flex-1">Voice</TabsTrigger>
-          <TabsTrigger value="loans" className="flex-1">Loans</TabsTrigger>
-          <TabsTrigger value="phone" className="flex-1">Phone codes</TabsTrigger>
-          <TabsTrigger value="demo" className="flex-1">Demo</TabsTrigger>
-          <TabsTrigger value="partner-links" className="flex-1">Partner links</TabsTrigger>
-          {isSuperAdmin && <TabsTrigger value="mfis" className="flex-1">MFIs</TabsTrigger>}
-          <TabsTrigger value="settings" className="flex-1">{t('settings')}</TabsTrigger>
-        </TabsList>
+        <div className="overflow-x-auto mb-4">
+          <TabsList className="inline-flex h-auto gap-0.5 min-w-full">
+            <TabsTrigger value="pilot">🎯 Pilot</TabsTrigger>
+            <TabsTrigger value="partner-view">🏦 Org</TabsTrigger>
+            <TabsTrigger value="users">{t('users')}</TabsTrigger>
+            <TabsTrigger value="categories">{t('categories')}</TabsTrigger>
+            <TabsTrigger value="stats">{t('stats')}</TabsTrigger>
+            <TabsTrigger value="content">{t('content')}</TabsTrigger>
+            <TabsTrigger value="voice">Voice</TabsTrigger>
+            <TabsTrigger value="loans">Loans</TabsTrigger>
+            <TabsTrigger value="phone">Phone</TabsTrigger>
+            <TabsTrigger value="demo">Demo</TabsTrigger>
+            <TabsTrigger value="partner-links">Links</TabsTrigger>
+            <TabsTrigger value="pro">✨ Pro</TabsTrigger>
+            <TabsTrigger value="partner-requests">🤝 Requests</TabsTrigger>
+            {isSuperAdmin && <TabsTrigger value="mfis">MFIs</TabsTrigger>}
+            <TabsTrigger value="settings">{t('settings')}</TabsTrigger>
+          </TabsList>
+        </div>
 
         <TabsContent value="pilot"><PilotTab toast={toast} /></TabsContent>
         <TabsContent value="partner-view"><PartnerViewTab /></TabsContent>
@@ -78,6 +90,8 @@ export default function Admin() {
         <TabsContent value="phone"><PhoneCodesTab toast={toast} /></TabsContent>
         <TabsContent value="demo"><DemoCodesTab toast={toast} /></TabsContent>
         <TabsContent value="partner-links"><PartnerDemoLinksTab toast={toast} /></TabsContent>
+        <TabsContent value="pro"><ProContentTab toast={toast} /></TabsContent>
+        <TabsContent value="partner-requests"><PartnerRequestsTab toast={toast} /></TabsContent>
         {isSuperAdmin && <TabsContent value="mfis"><MfiOrgsTab toast={toast} /></TabsContent>}
         <TabsContent value="settings"><SettingsTab toast={toast} /></TabsContent>
       </Tabs>
@@ -109,7 +123,7 @@ function PartnerViewTab() {
     const salesTrend = prevWeekSales > 0 ? ((thisWeekSales - prevWeekSales) / prevWeekSales) * 100 : null;
     const loggedToday = lastDate === today;
     const isAtRisk = daysSinceLast !== null && daysSinceLast >= 3;
-    return { ...p, txs, thisWeekSales, prevWeekSales, thisWeekSavings, totalSavings, lastDate, daysSinceLast, daysActive, salesTrend, loggedToday, isAtRisk };
+    return { ...p, txs, thisWeekTxs, thisWeekSales, prevWeekSales, thisWeekSavings, totalSavings, lastDate, daysSinceLast, daysActive, salesTrend, loggedToday, isAtRisk };
   });
 
   // Portfolio KPIs
@@ -270,10 +284,7 @@ function PilotTab({ toast }: { toast: any }) {
   const notLoggedCount = userStats.length - loggedTodayCount;
 
   // Export all transactions as CSV
-  const handleExport = () => {
-    const profileMap: Record<string, string> = {};
-    profiles.forEach((p: any) => { profileMap[p.id] = p.name || p.phone || p.id; });
-
+  const handleExportCsv = () => {
     const header = 'Name,Phone,Date,Type,Category,Amount,Description';
     const rows = transactions.map((tx: any) => {
       const p = profiles.find((pr: any) => pr.id === tx.user_id) as any;
@@ -296,6 +307,51 @@ function PilotTab({ toast }: { toast: any }) {
     a.click();
     URL.revokeObjectURL(url);
     toast({ title: `Exported ${transactions.length} transactions`, duration: 2000 });
+  };
+
+  // Export all transactions as XLSX
+  const handleExportXlsx = () => {
+    const wb = XLSX.utils.book_new();
+
+    // Transactions sheet
+    const txRows = transactions.map((tx: any) => {
+      const p = profiles.find((pr: any) => pr.id === tx.user_id) as any;
+      return {
+        Name: p?.name || '',
+        Phone: p?.phone || '',
+        Date: tx.date || '',
+        Type: tx.type || '',
+        Category: tx.category || '',
+        Amount: Number(tx.amount) || 0,
+        Description: tx.description || '',
+      };
+    });
+    const txSheet = XLSX.utils.json_to_sheet(txRows);
+    txSheet['!cols'] = [{ wch: 18 }, { wch: 16 }, { wch: 12 }, { wch: 10 }, { wch: 18 }, { wch: 14 }, { wch: 30 }];
+    XLSX.utils.book_append_sheet(wb, txSheet, 'Transactions');
+
+    // Summary sheet (per participant)
+    const summaryRows = profiles.map((p: any) => {
+      const userTxs = transactions.filter((tx: any) => tx.user_id === p.id);
+      const sales = userTxs.filter((tx: any) => tx.type === 'income').reduce((s: number, tx: any) => s + Number(tx.amount), 0);
+      const expenses = userTxs.filter((tx: any) => tx.type === 'expense').reduce((s: number, tx: any) => s + Number(tx.amount), 0);
+      const savings = userTxs.filter((tx: any) => tx.type === 'savings').reduce((s: number, tx: any) => s + Number(tx.amount), 0);
+      return {
+        Name: p.name || '',
+        Phone: p.phone || '',
+        'Total entries': userTxs.length,
+        'Total sales (CFA)': sales,
+        'Total expenses (CFA)': expenses,
+        'Total savings (CFA)': savings,
+        'Balance (CFA)': sales - expenses,
+      };
+    });
+    const summarySheet = XLSX.utils.json_to_sheet(summaryRows);
+    summarySheet['!cols'] = [{ wch: 18 }, { wch: 16 }, { wch: 14 }, { wch: 18 }, { wch: 20 }, { wch: 18 }, { wch: 16 }];
+    XLSX.utils.book_append_sheet(wb, summarySheet, 'Participants');
+
+    XLSX.writeFile(wb, `nuse-pilot-export-${today}.xlsx`);
+    toast({ title: `Exported ${transactions.length} transactions as Excel`, duration: 2000 });
   };
 
   return (
@@ -322,10 +378,15 @@ function PilotTab({ toast }: { toast: any }) {
         </Card>
       </div>
 
-      {/* Export button */}
-      <Button variant="outline" size="sm" onClick={handleExport} className="gap-2 w-full">
-        <Download className="w-4 h-4" /> Export all transactions ({transactions.length})
-      </Button>
+      {/* Export buttons */}
+      <div className="flex gap-2">
+        <Button variant="outline" size="sm" onClick={handleExportCsv} className="gap-2 flex-1">
+          <Download className="w-4 h-4" /> CSV ({transactions.length})
+        </Button>
+        <Button variant="outline" size="sm" onClick={handleExportXlsx} className="gap-2 flex-1">
+          <FileSpreadsheet className="w-4 h-4" /> Excel (.xlsx)
+        </Button>
+      </div>
 
       {/* Per-user table */}
       <Card>
@@ -364,11 +425,11 @@ function PilotTab({ toast }: { toast: any }) {
                       </TableCell>
                       <TableCell>
                         {u.lastDate ? (
-                          <span className={u.daysSinceLast >= 3 ? 'text-destructive text-xs font-semibold' : 'text-xs'}>
+                          <span className={(u.daysSinceLast ?? 9999) >= 3 ? 'text-destructive text-xs font-semibold' : 'text-xs'}>
                             {u.lastDate} {u.daysSinceLast !== null && `(${u.daysSinceLast}d ago)`}
                           </span>
                         ) : (
-                          <span className="text-xs text-muted-foreground">Never</span>
+                          <span className="text-xs text-destructive font-semibold">Never</span>
                         )}
                       </TableCell>
                       <TableCell>
@@ -415,6 +476,7 @@ function UsersTab({ queryClient, toast }: { queryClient: any; toast: any }) {
   const [newPhone, setNewPhone] = useState('');
   const [adding, setAdding] = useState(false);
   const [pinDialog, setPinDialog] = useState<{ pin: string; phone: string | null; title: string } | null>(null);
+  const [confirmReset, setConfirmReset] = useState<{ userId: string; phone: string | null } | null>(null);
 
   const { data: profiles = [] } = useQuery({ queryKey: ['admin-profiles'], queryFn: getAllProfiles });
 
@@ -434,8 +496,10 @@ function UsersTab({ queryClient, toast }: { queryClient: any; toast: any }) {
     }
   };
 
-  const handleResetPin = async (userId: string, phone: string | null) => {
-    if (!confirm(t('confirmResetPin'))) return;
+  const doResetPin = async () => {
+    if (!confirmReset) return;
+    const { userId, phone } = confirmReset;
+    setConfirmReset(null);
     try {
       const { pin } = await adminResetPin(userId);
       queryClient.invalidateQueries({ queryKey: ['admin-profiles'] });
@@ -495,7 +559,7 @@ function UsersTab({ queryClient, toast }: { queryClient: any; toast: any }) {
                       <TableCell>{new Date(p.created_at).toLocaleDateString()}</TableCell>
                       <TableCell>
                         <div className="flex gap-1 flex-wrap">
-                          <Button size="sm" variant="outline" onClick={() => handleResetPin(p.id, p.phone)} className="gap-1 h-7">
+                          <Button size="sm" variant="outline" onClick={() => setConfirmReset({ userId: p.id, phone: p.phone })} className="gap-1 h-7">
                             <KeyRound className="w-3 h-3" /> {t('resetPin')}
                           </Button>
                         </div>
@@ -516,6 +580,19 @@ function UsersTab({ queryClient, toast }: { queryClient: any; toast: any }) {
         phone={pinDialog?.phone ?? null}
         title={pinDialog?.title ?? ''}
       />
+
+      <AlertDialog open={!!confirmReset} onOpenChange={(o) => !o && setConfirmReset(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('resetPin')}</AlertDialogTitle>
+            <AlertDialogDescription>{t('confirmResetPin')}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t('cancel')}</AlertDialogCancel>
+            <AlertDialogAction onClick={doResetPin}>{t('resetPin')}</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
@@ -566,7 +643,7 @@ function CategoriesTab({ queryClient, toast, isSuperAdmin }: { queryClient: any;
           <div className="flex flex-col sm:flex-row gap-2">
             <Input placeholder="ID (e.g. crafts)" value={newId} onChange={e => setNewId(e.target.value)} className="h-10" />
             <Input placeholder="Icon (emoji)" value={newIcon} onChange={e => setNewIcon(e.target.value)} className="h-10 w-20" />
-            <Input placeholder="Label key" value={newLabel} onChange={e => setNewLabel(e.target.value)} className="h-10" />
+            <Input placeholder="Display label (e.g. Crafts)" value={newLabel} onChange={e => setNewLabel(e.target.value)} className="h-10" />
             <Button onClick={handleAdd} className="h-10">{t('addCategory')}</Button>
           </div>
         </CardContent>
@@ -717,26 +794,19 @@ function SettingsTab({ toast }: { toast: any }) {
               placeholder="+228..."
               value={adminWa}
               onChange={e => setAdminWa(e.target.value)}
-              disabled={!loaded}
-              className="h-10"
             />
             <p className="text-xs text-muted-foreground mt-1">{t('adminWhatsappHelp')}</p>
           </div>
           <div>
-            <label className="text-xs text-muted-foreground mb-1 block">Admin notification email</label>
+            <label className="text-xs text-muted-foreground mb-1 block">Notify email</label>
             <Input
               type="email"
-              placeholder="you@example.com"
+              placeholder="admin@example.com"
               value={adminEmail}
               onChange={e => setAdminEmail(e.target.value)}
-              disabled={!loaded}
-              className="h-10"
             />
-            <p className="text-xs text-muted-foreground mt-1">
-              Receives an email every time a new account is created.
-            </p>
           </div>
-          <Button onClick={handleSave} disabled={!loaded || saving} className="w-full">
+          <Button onClick={handleSave} disabled={saving || !loaded} className="w-full h-12">
             {saving ? '...' : t('saveSettings')}
           </Button>
         </CardContent>
@@ -747,11 +817,9 @@ function SettingsTab({ toast }: { toast: any }) {
 
 function StatBox({ label, value, className = '' }: { label: string; value: string; className?: string }) {
   return (
-    <Card>
-      <CardContent className="pt-4 pb-4 px-4">
-        <p className="text-xs text-muted-foreground mb-1">{label}</p>
-        <p className={`text-lg font-bold ${className}`}>{value}</p>
-      </CardContent>
-    </Card>
+    <div className={`text-center p-3 ${className}`}>
+      <p className="text-2xl font-bold tabular-nums">{value}</p>
+      <p className="text-xs text-muted-foreground mt-0.5">{label}</p>
+    </div>
   );
 }

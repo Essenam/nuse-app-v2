@@ -5,10 +5,12 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { LogOut, Download, User, Globe, Mic, Wallet, Plus, Trash2, TrendingUp, ChevronRight, Volume2 } from 'lucide-react';
+import { LogOut, Download, User, Globe, Wallet, Plus, Trash2, TrendingUp, ChevronRight, Volume2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
-import { updateProfile, getTransactions, getLessonProgress } from '@/lib/api';
+import { updateProfile, getTransactions, getLessonProgress, getCustomCategories } from '@/lib/api';
+import { generateUserReportPdf } from '@/lib/userReportPdf';
+import { generateUserReportXlsx } from '@/lib/userReportXlsx';
 import { listSelfDeclaredLoans, addSelfDeclaredLoan, deleteSelfDeclaredLoan } from '@/lib/mfiApi';
 import { supabase } from '@/integrations/supabase/client';
 import { t } from '@/lib/i18n';
@@ -17,7 +19,6 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/hooks/use-toast';
 import { AchievementsCard } from '@/components/AchievementsCard';
 import {
-  getHelpImproveEwe, setHelpImproveEwe,
   getAudioGuideEnabled, setAudioGuideEnabled,
   getAudioGuideLanguage, setAudioGuideLanguage,
   AUDIO_LANGUAGES,
@@ -30,9 +31,8 @@ export default function You() {
   const { toast } = useToast();
   const qc = useQueryClient();
   const [name, setName] = useState(profile?.name || '');
-  const [lang, setLang] = useState<'en' | 'fr' | 'ewe'>(language);
+  const [lang, setLang] = useState<'en' | 'fr'>(language as 'en' | 'fr');
   const [saved, setSaved] = useState(false);
-  const [helpEwe, setHelpEwe] = useState(() => getHelpImproveEwe(user?.id));
   const [audioEnabled, setAudioEnabled] = useState(() => getAudioGuideEnabled(user?.id));
   const [audioLang, setAudioLang] = useState(() => getAudioGuideLanguage(user?.id));
 
@@ -63,25 +63,31 @@ export default function You() {
   const handleSave = async () => {
     if (!user) return;
     await updateProfile(user.id, { name: name.trim(), language: lang });
-    changeLanguage(lang as 'en' | 'fr' | 'ewe');
+    changeLanguage(lang);
     await refreshProfile();
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
   };
 
-  const handleExport = async () => {
-    if (!user) return;
-    const txs = await getTransactions(user.id);
-    const header = 'Date,Type,Category,Amount (CFA),Description\n';
-    const rows = txs.map(tx => `${tx.date},${tx.type},${tx.category},${tx.amount},"${tx.description}"`).join('\n');
-    const csv = header + rows;
-    const blob = new Blob([csv], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `nuse-transactions-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+  const fetchExportData = async () => {
+    if (!user) return null;
+    const [txs, customCats] = await Promise.all([getTransactions(user.id), getCustomCategories()]);
+    const customCategoryLabels: Record<string, string> = {};
+    for (const cat of customCats) customCategoryLabels[cat.category_id] = cat.label_key;
+    const displayName = profile?.name || profile?.phone || (lang === 'fr' ? 'Mon commerce' : 'My business');
+    return { txs, customCategoryLabels, displayName };
+  };
+
+  const handleExportPdf = async () => {
+    const d = await fetchExportData();
+    if (!d) return;
+    generateUserReportPdf(d.displayName, d.txs, d.customCategoryLabels, lang);
+  };
+
+  const handleExportXlsx = async () => {
+    const d = await fetchExportData();
+    if (!d) return;
+    generateUserReportXlsx(d.displayName, d.txs, d.customCategoryLabels, lang);
   };
 
   const handleLogout = async () => {
@@ -222,7 +228,7 @@ export default function You() {
           </div>
           <div>
             <label className="text-sm font-medium text-muted-foreground flex items-center gap-2"><Globe className="w-4 h-4" /> {t('language')}</label>
-            <Select value={lang} onValueChange={(v) => setLang(v as 'en' | 'fr' | 'ewe')}>
+            <Select value={lang} onValueChange={(v) => setLang(v as 'en' | 'fr')}>
               <SelectTrigger className="h-12 mt-1"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="en">English</SelectItem>
@@ -283,33 +289,15 @@ export default function You() {
         </CardContent>
       </Card>
 
-      {/* Help improve Ewe recognition */}
-      <Card className="mb-4">
-        <CardContent className="pt-4">
-          <div className="flex items-start gap-3">
-            <Mic className="w-5 h-5 text-primary shrink-0 mt-0.5" />
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center justify-between gap-2">
-                <label className="text-sm font-medium">{t('helpImproveEwe')}</label>
-                <Switch
-                  checked={helpEwe}
-                  onCheckedChange={(v) => {
-                    if (!user) return;
-                    setHelpEwe(v);
-                    setHelpImproveEwe(user.id, v);
-                  }}
-                />
-              </div>
-              <p className="text-xs text-muted-foreground mt-1">{t('helpImproveEweDesc')}</p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+      {/* Help improve Ewe recognition — hidden until voice contribution flow is ready */}
 
       <Card className="mb-4">
-        <CardContent className="pt-4">
-          <Button onClick={handleExport} variant="outline" className="w-full h-12 text-base gap-2">
-            <Download className="w-5 h-5" />{t('exportData')}
+        <CardContent className="pt-4 space-y-2">
+          <Button onClick={handleExportPdf} variant="outline" className="w-full h-12 text-base gap-2">
+            <Download className="w-5 h-5" />PDF
+          </Button>
+          <Button onClick={handleExportXlsx} variant="outline" className="w-full h-12 text-base gap-2">
+            <Download className="w-5 h-5" />Excel (.xlsx)
           </Button>
         </CardContent>
       </Card>

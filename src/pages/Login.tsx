@@ -7,10 +7,11 @@ import { t } from '@/lib/i18n';
 import { useLanguage } from '@/lib/useLanguage';
 import { getSetting, SETTING_ADMIN_WHATSAPP } from '@/lib/appSettings';
 import { openWhatsApp, formatMessage } from '@/lib/whatsapp';
-import { MessageCircle, Shield } from 'lucide-react';
+import { MessageCircle } from 'lucide-react';
 import Brand from '@/components/Brand';
 import { PhoneInput } from '@/components/PhoneInput';
 import { defaultLanguageForCountry } from '@/lib/defaultLanguageForCountry';
+import { setLanguage } from '@/lib/i18n';
 import { defaultCurrencyForCountry } from '@/lib/defaultCurrencyForCountry';
 import { PHONE_VERIFICATION_REQUIRED } from '@/lib/featureFlags';
 import type { Country } from 'react-phone-number-input';
@@ -26,12 +27,32 @@ function pinToPassword(pin: string): string {
 
 type SignupStep = 'phone' | 'verify' | 'profile';
 
+function LangToggle() {
+  const { language, changeLanguage } = useLanguage();
+  return (
+    <div className="flex items-center gap-1 bg-muted rounded-full p-1">
+      {(['fr', 'en'] as const).map(l => (
+        <button
+          key={l}
+          onClick={() => { setLanguage(l); changeLanguage(l); }}
+          className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors ${
+            language === l ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
+          }`}
+        >
+          {l === 'fr' ? 'Français' : 'English'}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export default function Login() {
   useLanguage();
   const [isSignup, setIsSignup] = useState(false);
 
   // Login state
   const [loginPhone, setLoginPhone] = useState('');
+  const [loginCountry, setLoginCountry] = useState<Country | undefined>();
   const [pin, setPin] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -234,17 +255,14 @@ export default function Login() {
           <div className="flex flex-col items-center mb-6">
             <Brand size="lg" showWordmark />
             <p className="text-muted-foreground text-lg mt-2">{t('getStarted')}</p>
+            <div className="mt-3"><LangToggle /></div>
           </div>
 
           {step === 'phone' && (
             <form onSubmit={handleRequestCode} className="space-y-4">
               <h2 className="text-lg font-semibold text-foreground">{t('signupStepPhone')}</h2>
               <p className="text-sm text-muted-foreground">{t('signupStepPhoneHelp')}</p>
-              {!PHONE_VERIFICATION_REQUIRED && (
-                <p className="text-xs text-muted-foreground italic bg-muted/50 rounded-md px-3 py-2 border border-border">
-                  {t('verificationDisabledNotice')}
-                </p>
-              )}
+
               <PhoneInput
                 value={signupPhone}
                 onChange={setSignupPhone}
@@ -337,17 +355,14 @@ export default function Login() {
         <div className="flex flex-col items-center mb-8">
           <Brand size="lg" showWordmark />
           <p className="text-muted-foreground text-lg mt-2">{t('welcomeBack')}</p>
+          <div className="mt-3"><LangToggle /></div>
         </div>
         <form onSubmit={handleLogin} className="space-y-4">
-          <Input
-            placeholder={t('phone')}
-            type="tel"
+          <PhoneInput
             value={loginPhone}
-            onChange={e => setLoginPhone(e.target.value)}
-            className="h-12 text-base"
-            required
-            autoComplete="tel"
-            inputMode="tel"
+            onChange={setLoginPhone}
+            onCountryChange={setLoginCountry}
+            placeholder={t('phone')}
           />
           <div>
             <Input
@@ -369,22 +384,15 @@ export default function Login() {
           <button type="button" onClick={() => { setForgotOpen(true); setError(''); }} className="w-full text-center text-sm text-primary underline">
             {t('forgotPin')}
           </button>
-          <button type="button" onClick={() => { setIsSignup(true); setError(''); resetSignup(); }} className="w-full text-center text-sm text-muted-foreground underline">
-            {t('createAccount')} →
+          <button type="button" onClick={() => { setIsSignup(true); setError(''); resetSignup(); }}            className="w-full text-center text-sm text-primary underline">
+            {t('createAccount')}
           </button>
         </form>
-        <div className="mt-8 pt-6 border-t border-border">
-          <a
-            href="/partner/login"
-            className="flex items-center justify-center gap-2 w-full h-11 rounded-md border border-primary/30 bg-primary/5 text-sm font-medium text-primary hover:bg-primary/10 transition-colors"
-          >
-            <Shield className="w-4 h-4" />
-            {t('partnerSignIn')}
+        <p className="text-center mt-6">
+          <a href="/partner" className="text-[11px] text-muted-foreground/50 hover:text-muted-foreground">
+            Partner / MFI sign in →
           </a>
-          <p className="text-[11px] text-muted-foreground/70 text-center mt-2">
-            {t('partnerSignInDesc')}
-          </p>
-        </div>
+        </p>
       </div>
     </div>
   );

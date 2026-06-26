@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Trash2, Pencil, X, Check, TrendingUp, TrendingDown, CloudUpload } from 'lucide-react';
 import { getTransactions, updateTransaction, deleteTransaction } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
-import { t } from '@/lib/i18n';
+import { t, catLabel } from '@/lib/i18n';
 import { useToast } from '@/hooks/use-toast';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getQueue, subscribeQueue, isPending } from '@/lib/offlineQueue';
@@ -101,7 +101,7 @@ export default function History() {
                       <p className="font-medium text-sm truncate flex items-center gap-1.5">
                         {(tx.description || '').trim()
                           || (tx.category && tx.category !== 'other'
-                            ? t(tx.category)
+                            ? catLabel(tx.category)
                             : `${t(tx.type)} ${new Date(tx.date).toLocaleDateString()}`)}
                         {isPending(tx.id) && (
                           <span title={t('pendingTx')} className="inline-flex items-center text-primary">
@@ -111,7 +111,7 @@ export default function History() {
                       </p>
                       <p className="text-xs text-muted-foreground">
                         {new Date(tx.date).toLocaleDateString()}
-                        {tx.category && tx.category !== 'other' ? ` · ${t(tx.category)}` : ''}
+                        {tx.category && tx.category !== 'other' ? ` · ${catLabel(tx.category)}` : ''}
                       </p>
                     </div>
                   </div>

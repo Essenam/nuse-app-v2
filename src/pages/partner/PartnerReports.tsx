@@ -1,4 +1,5 @@
 import { Card, CardContent } from '@/components/ui/card';
+import { BarChart3 } from 'lucide-react';
 import ScoreDisclaimerBanner from '@/components/partner/ScoreDisclaimerBanner';
 
 export default function PartnerReports() {
@@ -9,9 +10,15 @@ export default function PartnerReports() {
         <p className="text-sm text-muted-foreground">KPIs, trends, and exports</p>
       </div>
       <ScoreDisclaimerBanner />
-      <Card><CardContent className="pt-6 pb-6 text-center text-sm text-muted-foreground">
-        Charts and exports coming soon.
-      </CardContent></Card>
+      <Card>
+        <CardContent className="pt-8 pb-8 text-center space-y-3">
+          <BarChart3 className="w-8 h-8 text-muted-foreground mx-auto" />
+          <p className="text-sm font-medium text-muted-foreground">Portfolio reports coming soon</p>
+          <p className="text-xs text-muted-foreground max-w-xs mx-auto">
+            Charts, trends, and CSV/Excel exports of your portfolio performance will be available here.
+          </p>
+        </CardContent>
+      </Card>
     </div>
   );
 }

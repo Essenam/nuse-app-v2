@@ -45,6 +45,12 @@ import DemoImpactReport from '@/pages/partner-demo/DemoImpactReport';
 import DemoTour from '@/pages/partner-demo/DemoTour';
 import DemoLivePreview from '@/pages/partner-demo/DemoLivePreview';
 import ShowcaseApp from '@/showcase/ShowcaseApp';
+import ProLayout from '@/pages/pro/ProLayout';
+import ProDashboard from '@/pages/pro/ProDashboard';
+import ProLearn from '@/pages/pro/ProLearn';
+import ProReports from '@/pages/pro/ProReports';
+import ProInventory from '@/pages/pro/ProInventory';
+import ProProfile from '@/pages/pro/ProProfile';
 
 // Persisted React Query cache so the app loads with last-known data when offline.
 const queryClient = new QueryClient({
@@ -85,7 +91,7 @@ function PartnerDemoApp() {
 }
 
 function AppRoutes() {
-  const { user, profile, isAdmin, isMfiStaff, loading } = useAuth();
+  const { user, profile, isAdmin, isMfiStaff, isPro, loading } = useAuth();
   const currentPath = typeof window !== 'undefined' ? window.location.pathname : '/';
 
   // Public partner sales demo — no auth, no Supabase, no gate beyond a simple NDA.
@@ -120,6 +126,8 @@ function AppRoutes() {
         <Routes>
           <Route path="/demo/:code" element={<Demo />} />
           <Route path="/partner/login" element={<PartnerLogin />} />
+          <Route path="/partner" element={<Navigate to="/partner/login" replace />} />
+          <Route path="/partner/*" element={<Navigate to="/partner/login" replace />} />
           <Route path="*" element={<Login />} />
         </Routes>
       </BrowserRouter>
@@ -167,6 +175,28 @@ function AppRoutes() {
             <Route path="help" element={<PartnerHelp />} />
           </Route>
           <Route path="*" element={<Navigate to="/partner" replace />} />
+        </Routes>
+      </BrowserRouter>
+    );
+  }
+
+  // Pro shell — structured business clients (We Power Fund tier)
+  if (isPro && !isAdmin && !isMfiStaff) {
+    if (profile && !profile.onboarding_complete) return <Onboarding />;
+    return (
+      <BrowserRouter>
+        <OfflineBanner />
+        <PinChangeBanner />
+        <Routes>
+          <Route path="/pro" element={<ProLayout />}>
+            <Route index element={<ProDashboard />} />
+            <Route path="learn" element={<ProLearn />} />
+            <Route path="reports" element={<ProReports />} />
+            <Route path="inventory" element={<ProInventory />} />
+            <Route path="profile" element={<ProProfile />} />
+          </Route>
+          <Route path="/demo/:code" element={<Demo />} />
+          <Route path="*" element={<Navigate to="/pro" replace />} />
         </Routes>
       </BrowserRouter>
     );
@@ -223,8 +253,7 @@ const App = () => (
   >
     <LanguageProvider>
       <AuthProvider>
-        <TooltipProvider>
-          <Toaster />
+        <TooltipProvider>          <Toaster />
           <AppRoutes />
         </TooltipProvider>
       </AuthProvider>
@@ -233,3 +262,4 @@ const App = () => (
 );
 
 export default App;
+

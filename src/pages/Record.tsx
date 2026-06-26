@@ -35,7 +35,7 @@ import { computeStreak } from '@/lib/gamification';
 import { useAuth } from '@/hooks/useAuth';
 import { CategoryItem } from '@/lib/categories';
 import { getCategoriesFor, addUserCategory } from '@/lib/userCategories';
-import { t } from '@/lib/i18n';
+import { t, catLabel } from '@/lib/i18n';
 import { useLanguage } from '@/lib/useLanguage';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
@@ -920,7 +920,7 @@ export default function Record() {
             <div className="divide-y divide-amber-100 dark:divide-amber-900 -mx-1">
               {pendingTxs.map((tx: any) => {
                 const isIncome = tx.type === 'income';
-                const label = stripPendingPrefix(tx.description) || t(tx.category || 'other');
+                const label = stripPendingPrefix(tx.description) || catLabel(tx.category || 'other');
                 const actionLabel = isIncome ? t('markReceived') : t('markPaid');
                 return (
                   <div key={tx.id} className="flex items-center gap-3 py-2.5 px-1">
@@ -928,7 +928,7 @@ export default function Record() {
                       {isIncome ? '⏳' : '🕐'}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="font-medium text-sm truncate">{label || t(tx.category || 'other')}</p>
+                      <p className="font-medium text-sm truncate">{label || catLabel(tx.category || 'other')}</p>
                       <p className="text-xs text-muted-foreground">
                         {Number(tx.amount).toLocaleString()} CFA · {tx.date}
                       </p>
@@ -995,7 +995,7 @@ export default function Record() {
                   : tx.category === 'savings' ? '🏦'
                   : isIncome ? '💰' : '💸';
                 const desc = stripPendingPrefix(tx.description);
-                const label = desc || t(tx.category || 'other');
+                const label = desc || catLabel(tx.category || 'other');
                 return (
                   <button
                     key={tx.id}
@@ -1008,7 +1008,7 @@ export default function Record() {
                     <div className="min-w-0 flex-1">
                       <p className="font-medium text-sm truncate">{label}</p>
                       <p className="text-xs text-muted-foreground">
-                        {new Date(tx.date).toLocaleDateString()} · {t(tx.category || 'other')}
+                        {new Date(tx.date).toLocaleDateString()} · {catLabel(tx.category || 'other')}
                       </p>
                     </div>
                     <span className={`font-bold text-sm whitespace-nowrap ${isIncome ? 'text-success' : 'text-destructive'}`}>

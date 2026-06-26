@@ -13,14 +13,6 @@ export default function PartnerDashboard() {
     enabled: !!mfiOrgId,
   });
 
-  // Mock KPIs (Phase 1)
-  const stats = [
-    { label: 'Total clients', value: clients.length, icon: Users, color: 'text-primary' },
-    { label: 'Active loans', value: 0, icon: CreditCard, color: 'text-success' },
-    { label: 'Overdue payments', value: 0, icon: AlertTriangle, color: 'text-destructive' },
-    { label: 'Avg NUSE Score', value: 'Soon', icon: TrendingUp, color: 'text-secondary-foreground' },
-  ];
-
   return (
     <div className="space-y-4">
       <div>
@@ -31,25 +23,49 @@ export default function PartnerDashboard() {
       <ScoreDisclaimerBanner />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        {stats.map((s) => (
-          <Card key={s.label}>
-            <CardContent className="pt-4">
-              <div className="flex items-center gap-2 mb-1">
-                <s.icon className={`w-4 h-4 ${s.color}`} />
-                <p className="text-xs text-muted-foreground">{s.label}</p>
-              </div>
-              <p className="text-2xl font-bold">{s.value}</p>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+        <Card>
+          <CardContent className="pt-4">
+            <div className="flex items-center gap-2 mb-1">
+              <Users className="w-4 h-4 text-primary" />
+              <p className="text-xs text-muted-foreground">Total clients</p>
+            </div>
+            <p className="text-2xl font-bold">{clients.length}</p>
+          </CardContent>
+        </Card>
 
-      <Card>
-        <CardContent className="pt-4">
-          <h2 className="font-semibold mb-2">Recent activity</h2>
-          <p className="text-sm text-muted-foreground">No recent activity yet. Activity will appear here as clients log transactions and apply for loans.</p>
-        </CardContent>
-      </Card>
+        <Card>
+          <CardContent className="pt-4">
+            <div className="flex items-center gap-2 mb-1">
+              <CreditCard className="w-4 h-4 text-muted-foreground" />
+              <p className="text-xs text-muted-foreground">Active loans</p>
+            </div>
+            <p className="text-2xl font-bold text-muted-foreground">—</p>
+            <p className="text-[10px] text-muted-foreground mt-0.5">Coming soon</p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="pt-4">
+            <div className="flex items-center gap-2 mb-1">
+              <AlertTriangle className="w-4 h-4 text-muted-foreground" />
+              <p className="text-xs text-muted-foreground">Overdue payments</p>
+            </div>
+            <p className="text-2xl font-bold text-muted-foreground">—</p>
+            <p className="text-[10px] text-muted-foreground mt-0.5">Coming soon</p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent className="pt-4">
+            <div className="flex items-center gap-2 mb-1">
+              <TrendingUp className="w-4 h-4 text-muted-foreground" />
+              <p className="text-xs text-muted-foreground">Avg NUSE Score</p>
+            </div>
+            <p className="text-2xl font-bold text-muted-foreground">—</p>
+            <p className="text-[10px] text-muted-foreground mt-0.5">Run score inquiries to see</p>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }

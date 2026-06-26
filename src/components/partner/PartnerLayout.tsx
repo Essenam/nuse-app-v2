@@ -5,34 +5,48 @@ import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { useQuery } from '@tanstack/react-query';
 import { getMyOrg } from '@/lib/mfiApi';
+import { useState } from 'react';
+import { getPartnerLang, pt } from '@/lib/partnerI18n';
+import { setLanguage } from '@/lib/i18n';
 
-const NAV = [
-  { to: '/partner', label: 'Dashboard', icon: LayoutDashboard, end: true },
-  { to: '/partner/clients', label: 'Clients', icon: Users },
-  { to: '/partner/payments', label: 'Payments', icon: CreditCard },
-  { to: '/partner/loans', label: 'Loans', icon: Building2 },
-  { to: '/partner/reports', label: 'Reports', icon: BarChart3 },
-  { to: '/partner/alerts', label: 'Alerts', icon: Bell },
-  { to: '/partner/settings', label: 'Settings', icon: Settings },
-  { to: '/partner/help', label: 'Help', icon: HelpCircle },
-];
+function buildNav(_lang: 'fr' | 'en') {
+  return [
+    { to: '/partner', label: pt('dashboard'), icon: LayoutDashboard, end: true },
+    { to: '/partner/clients', label: pt('clients'), icon: Users },
+    { to: '/partner/payments', label: pt('payments'), icon: CreditCard },
+    { to: '/partner/loans', label: pt('loans'), icon: Building2 },
+    { to: '/partner/reports', label: pt('reports'), icon: BarChart3 },
+    { to: '/partner/alerts', label: pt('alerts'), icon: Bell },
+    { to: '/partner/settings', label: pt('settings'), icon: Settings },
+    { to: '/partner/help', label: pt('help'), icon: HelpCircle },
+  ];
+}
 
 export default function PartnerLayout() {
   const { profile } = useAuth();
   const navigate = useNavigate();
   const { data: org } = useQuery({ queryKey: ['my-org'], queryFn: getMyOrg });
+  const [lang, setLang] = useState<'fr' | 'en'>(getPartnerLang);
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
     navigate('/');
   };
 
+  const toggleLang = () => {
+    const next = lang === 'fr' ? 'en' : 'fr';
+    setLanguage(next);
+    setLang(next);
+  };
+
+  const NAV = buildNav(lang);
+
   return (
     <div className="min-h-screen bg-background flex">
-      {/* Sidebar */}
+      {/* Sidebar — desktop only */}
       <aside className="w-60 shrink-0 border-r bg-card hidden md:flex flex-col">
         <div className="p-4 border-b">
-          <p className="text-xs text-muted-foreground uppercase tracking-wide">MFI Partner</p>
+          <p className="text-xs text-muted-foreground uppercase tracking-wide">{pt('mfiPartner')}</p>
           <p className="font-bold truncate">{org?.name ?? 'Loading…'}</p>
         </div>
         <nav className="flex-1 p-2 space-y-1">
@@ -54,42 +68,64 @@ export default function PartnerLayout() {
         </nav>
         <div className="p-2 border-t space-y-1">
           <div className="px-3 py-2 text-xs text-muted-foreground truncate">{profile?.name}</div>
+          <div className="flex items-center gap-1 px-3 pb-1">
+            <button
+              onClick={toggleLang}
+              className="text-xs text-muted-foreground hover:text-foreground underline underline-offset-2"
+            >
+              {lang === 'fr' ? 'English' : 'Français'}
+            </button>
+          </div>
           <Button variant="ghost" size="sm" onClick={handleLogout} className="w-full justify-start gap-2">
-            <LogOut className="w-4 h-4" /> Log out
+            <LogOut className="w-4 h-4" /> {pt('logOut')}
           </Button>
         </div>
       </aside>
 
-      {/* Mobile top bar */}
-      <div className="md:hidden fixed top-0 inset-x-0 bg-card border-b z-30 px-3 py-2 flex items-center justify-between">
-        <p className="font-semibold truncate">{org?.name ?? 'Partner'}</p>
-        <Button variant="ghost" size="sm" onClick={handleLogout}><LogOut className="w-4 h-4" /></Button>
-      </div>
-
-      {/* Main */}
-      <main className="flex-1 min-w-0 pt-12 md:pt-0 pb-20 md:pb-0">
-        <div className="max-w-6xl mx-auto p-4 md:p-6">
-          <Outlet />
+      {/* Main content */}
+      <div className="flex-1 flex flex-col min-w-0">
+        {/* Mobile top bar */}
+        <div className="md:hidden fixed top-0 inset-x-0 bg-card border-b z-30 px-3 py-2 flex items-center justify-between">
+          <p className="font-semibold truncate">{org?.name ?? 'Partner'}</p>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={toggleLang}
+              className="text-xs text-muted-foreground hover:text-foreground border border-border rounded px-2 py-0.5"
+            >
+              {lang === 'fr' ? 'EN' : 'FR'}
+            </button>
+            <Button variant="ghost" size="icon" onClick={handleLogout} className="h-8 w-8">
+              <LogOut className="w-4 h-4" />
+            </Button>
+          </div>
         </div>
-        {/* Mobile bottom nav */}
-        <nav className="md:hidden fixed bottom-0 inset-x-0 bg-card border-t z-30 grid grid-cols-5">
-          {NAV.slice(0, 5).map((item) => (
+
+        {/* Page content */}
+        <main className="flex-1 p-4 pt-6 md:p-6 mt-[52px] md:mt-0 pb-24 md:pb-6">
+          <div className="max-w-7xl mx-auto">
+            <Outlet />
+          </div>
+        </main>
+
+        {/* Mobile bottom nav — full scrollable */}
+        <nav className="md:hidden fixed bottom-0 inset-x-0 bg-card border-t z-30 flex overflow-x-auto">
+          {NAV.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
               end={item.end}
               className={({ isActive }) =>
-                `flex flex-col items-center gap-0.5 py-2 text-[10px] ${
+                `flex flex-col items-center gap-0.5 py-2 px-3 text-[10px] flex-shrink-0 min-w-[60px] transition-colors ${
                   isActive ? 'text-primary' : 'text-muted-foreground'
                 }`
               }
             >
-              <item.icon className="w-4 h-4" />
-              {item.label}
+              <item.icon className="w-5 h-5" />
+              <span className="truncate max-w-[56px] text-center">{item.label}</span>
             </NavLink>
           ))}
         </nav>
-      </main>
+      </div>
     </div>
   );
 }

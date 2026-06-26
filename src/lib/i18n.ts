@@ -47,12 +47,18 @@ export const translations: Record<string, Record<string, string>> = {
     transport: 'Transport',
     food: 'Food',
     supplies: 'Supplies',
+    savings: 'Savings / Tontine',
+    home_withdrawal: 'Home Withdrawal',
+    biz_mixed_shop: 'Mixed Shop',
     rent: 'Rent',
     saved: 'Transaction saved!',
     deleted: 'Transaction deleted',
     createAccount: 'Create Account',
     welcomeBack: 'Welcome back!',
     getStarted: 'Get Started',
+    welcomeNuse: 'Welcome to Nuse',
+    welcomeNuseDesc: 'Nuse helps you track your money, understand your business, and grow. Let\'s take 2 minutes to set up your profile.',
+    letsGo: 'Let\'s go',
     enterPin: 'Enter your 4-digit PIN',
     confirmDelete: 'Are you sure you want to delete this transaction?',
     noTransactions: 'No transactions yet. Start recording!',
@@ -328,7 +334,6 @@ export const translations: Record<string, Record<string, string>> = {
     optionalNote: 'Add a note (optional)',
     yes: 'Yes',
     no: 'No',
-    today: 'Today',
     // Home screen — pilot refocus
     moneyInToday: 'Money In',
     moneyOutToday: 'Money Out',
@@ -686,12 +691,18 @@ export const translations: Record<string, Record<string, string>> = {
     transport: 'Transport',
     food: 'Nourriture',
     supplies: 'Fournitures',
+    savings: 'Épargne / Tontine',
+    home_withdrawal: 'Retrait personnel',
+    biz_mixed_shop: 'Boutique Mixte',
     rent: 'Loyer',
     saved: 'Transaction enregistrée !',
     deleted: 'Transaction supprimée',
     createAccount: 'Créer un compte',
     welcomeBack: 'Bon retour !',
     getStarted: 'Commencer',
+    welcomeNuse: 'Bienvenue sur Nuse',
+    welcomeNuseDesc: 'Nuse vous aide à suivre votre argent, comprendre votre commerce et grandir. Prenons 2 minutes pour configurer votre profil.',
+    letsGo: 'Allons-y',
     enterPin: 'Entrez votre code PIN à 4 chiffres',
     confirmDelete: 'Voulez-vous vraiment supprimer cette transaction ?',
     noTransactions: 'Aucune transaction. Commencez à enregistrer !',
@@ -732,7 +743,6 @@ export const translations: Record<string, Record<string, string>> = {
     ventes: 'Ventes',
     depenses: 'Dépenses',
     todayTotal: "Total d'aujourd'hui",
-    today: "Aujourd'hui",
     mesVentes: "Mes ventes",
     mesDepenses: "Mes dépenses",
     totalJournee: "Total de la journée",
@@ -967,7 +977,6 @@ export const translations: Record<string, Record<string, string>> = {
     optionalNote: 'Ajouter une note (optionnel)',
     yes: 'Oui',
     no: 'Non',
-    today: "Aujourd'hui",
     // Home screen — pilot refocus
     moneyInToday: 'Entrées du jour',
     moneyOutToday: 'Sorties du jour',
@@ -1371,7 +1380,6 @@ export const translations: Record<string, Record<string, string>> = {
     ventes: 'Nudzraƒe',
     depenses: 'Gazazã',
     todayTotal: 'Egbe ƒe blibo',
-    today: 'Egbe',
     mesVentes: 'Nye nudzraƒe',
     mesDepenses: 'Nye gazazã',
     totalJournee: 'Ŋkeke ƒe blibo',
@@ -1603,7 +1611,6 @@ export const translations: Record<string, Record<string, string>> = {
     optionalNote: 'Ŋlɔ nu bubu (mele didi o)',
     yes: 'Ɛ',
     no: 'Ao',
-    today: 'Egbɔ',
     // Home screen — pilot refocus (Ewe)
     moneyInToday: 'Ga bé wò ŋu',
     moneyOutToday: 'Ga bé yi',
@@ -1767,22 +1774,36 @@ export const translations: Record<string, Record<string, string>> = {
   },
 };
 
-let currentLang: 'en' | 'fr' | 'ewe' = 'en';
+// 'ewe' is audio-only now; display language is 'en' | 'fr'.
+// Guard: if a user had 'ewe' stored from a previous build, map it to 'fr'.
+const LANG_KEY = 'nuse_lang';
 
-export function setLanguage(lang: 'en' | 'fr' | 'ewe') {
-  currentLang = lang;
-  localStorage.setItem('nuse_lang', lang);
+export function getLanguage(): 'en' | 'fr' {
+  const stored = localStorage.getItem(LANG_KEY);
+  if (stored === 'en' || stored === 'fr') return stored;
+  return 'fr'; // Togo default
 }
 
-export function getLanguage(): 'en' | 'fr' | 'ewe' {
-  const saved = localStorage.getItem('nuse_lang') as 'en' | 'fr' | 'ewe' | null;
-  if (saved) currentLang = saved;
-  return currentLang;
+export function setLanguage(lang: 'en' | 'fr'): void {
+  localStorage.setItem(LANG_KEY, lang);
 }
 
-export function t(key: string, vars?: Record<string, string | number>): string {
-  const raw = translations[currentLang]?.[key] || translations.en[key] || key;
-  if (!vars) return raw;
-  return raw.replace(/\{(\w+)\}/g, (_, k) => (vars[k] !== undefined ? String(vars[k]) : `{${k}}`));
+export function t(key: string): string {
+  const lang = getLanguage();
+  const langMap = translations[lang] ?? translations['fr'];
+  return langMap[key] ?? translations['en']?.[key] ?? key;
 }
 
+export function catLabel(key: string, customLabels: Record<string, string> = {}): string {
+  if (!key) return t('other');
+  if (customLabels[key]) return customLabels[key];
+  const direct = t(key);
+  if (direct !== key) return direct;
+  if (key.startsWith('biz_')) {
+    const base = key.slice(4);
+    const baseTranslated = t(base);
+    if (baseTranslated !== base) return baseTranslated;
+  }
+  if (key.startsWith('custom_')) return key.slice(7).replace(/_/g, ' ');
+  return key.replace(/_/g, ' ');
+}

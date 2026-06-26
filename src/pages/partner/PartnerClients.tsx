@@ -117,7 +117,7 @@ export default function PartnerClients() {
               </Card>
             </Link>
           ))}
-        </div>
+         </div>
       )}
     </div>
   );

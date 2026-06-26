@@ -1,7 +1,7 @@
 import { createContext, useState, useCallback, type ReactNode } from 'react';
 import { setLanguage as setLangStorage, getLanguage } from '@/lib/i18n';
 
-type Lang = 'en' | 'fr' | 'ewe';
+type Lang = 'en' | 'fr';
 
 export interface LanguageContextType {
   language: Lang;

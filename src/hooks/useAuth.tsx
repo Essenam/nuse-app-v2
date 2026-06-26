@@ -13,6 +13,7 @@ interface Profile {
   created_at: string;
   must_change_pin?: boolean;
   mfi_id?: string | null;
+  tier?: 'free' | 'pro';
 }
 
 interface AuthContextType {
@@ -22,6 +23,7 @@ interface AuthContextType {
   isAdmin: boolean;
   isSuperAdmin: boolean;
   isMfiStaff: boolean;
+  isPro: boolean;
   mfiOrgId: string | null;
   loading: boolean;
   refreshProfile: () => Promise<void>;
@@ -34,6 +36,7 @@ const AuthContext = createContext<AuthContextType>({
   isAdmin: false,
   isSuperAdmin: false,
   isMfiStaff: false,
+  isPro: false,
   mfiOrgId: null,
   loading: true,
   refreshProfile: async () => {},
@@ -48,6 +51,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isMfiStaff, setIsMfiStaff] = useState(false);
   const [mfiOrgId, setMfiOrgId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+
+  const isPro = profile?.tier === 'pro';
 
   const fetchProfile = async (userId: string) => {
     const { data } = await supabase
@@ -85,10 +90,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       (_event, session) => {
         setSession(session);
         setUser(session?.user ?? null);
-
         if (session?.user) {
           setLoading(true);
-          // Defer Supabase calls out of the auth callback to avoid deadlocks.
           setTimeout(() => {
             Promise.all([
               fetchProfile(session.user.id),
@@ -122,7 +125,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, session, profile, isAdmin, isSuperAdmin, isMfiStaff, mfiOrgId, loading, refreshProfile }}>
+    <AuthContext.Provider value={{ user, session, profile, isAdmin, isSuperAdmin, isMfiStaff, isPro, mfiOrgId, loading, refreshProfile }}>
       {children}
     </AuthContext.Provider>
   );

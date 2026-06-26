@@ -433,36 +433,38 @@ function UploadCard({
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
-  const handleSave = async () => {
-    if (!adminUserId) return;
+  const handleSubmit = async () => {
     if (!corrected.trim()) {
-      toast({ title: 'Add the correct transcript', variant: 'destructive' });
+      toast({ title: 'Correction text required', variant: 'destructive' });
       return;
     }
     setSaving(true);
     try {
-      let path: string | null = null;
+      let audioPath: string | null = null;
       if (recordedBlob) {
-        const ext = (recordedBlob.type.includes('webm') ? 'webm' : recordedBlob.type.split('/')[1]) || 'webm';
-        path = `${adminUserId}/${Date.now()}-admin.${ext}`;
-        const up = await supabase.storage
+        const ext = recordedBlob.type.includes('webm') ? 'webm' : 'ogg';
+        const userId = adminUserId ?? 'admin';
+        const path = `${userId}/${crypto.randomUUID()}.${ext}`;
+        const { error: upErr } = await supabase.storage
           .from('voice-corrections')
-          .upload(path, recordedBlob, { contentType: recordedBlob.type || 'audio/webm', upsert: false });
-        if (up.error) throw up.error;
+          .upload(path, recordedBlob, { contentType: recordedBlob.type, upsert: false });
+        if (upErr) throw upErr;
+        audioPath = path;
       }
       const { error } = await supabase.from('voice_corrections').insert({
         user_id: adminUserId,
         language,
-        original_transcript: original,
+        original_transcript: original.trim() || null,
         corrected_transcript: corrected.trim(),
-        audio_path: path,
+        audio_path: audioPath,
+        consent_to_training: true,
+        reviewed_for_training: false,
       });
       if (error) throw error;
       toast({ title: 'Saved', duration: 1500 });
       reset();
       onUploaded();
     } catch (e: any) {
-      console.error(e);
       toast({ title: 'Save failed', description: e?.message ?? 'unknown', variant: 'destructive' });
     } finally {
       setSaving(false);
@@ -472,38 +474,48 @@ function UploadCard({
   return (
     <Card>
       <CardContent className="pt-4 space-y-3">
-        <div>
-          <p className="text-sm font-semibold">Add a voice sample</p>
-          <p className="text-xs text-muted-foreground">
-            Record live or upload an audio file (.webm, .mp3, .wav, .m4a) and pair it with the correct transcript.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          <p className="text-sm font-semibold flex-1">Add training sample</p>
           <Select value={language} onValueChange={(v) => setLanguage(v as any)}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectTrigger className="w-28"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="ewe">Eʋegbe</SelectItem>
               <SelectItem value="fr">Français</SelectItem>
               <SelectItem value="en">English</SelectItem>
             </SelectContent>
           </Select>
+        </div>
+
+        <Textarea
+          placeholder="Original transcript (what was said)"
+          value={original}
+          onChange={(e) => setOriginal(e.target.value)}
+          rows={2}
+        />
+        <Textarea
+          placeholder="Corrected transcript *"
+          value={corrected}
+          onChange={(e) => setCorrected(e.target.value)}
+          rows={2}
+        />
+
+        <div className="flex items-center gap-2 flex-wrap">
           <Button
-            type="button"
             variant={recording ? 'destructive' : 'outline'}
+            size="sm"
             onClick={recording ? stopRec : startRec}
-            className="gap-2"
+            className="gap-1"
           >
             {recording ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
             {recording ? 'Stop' : 'Record'}
           </Button>
           <Button
-            type="button"
             variant="outline"
+            size="sm"
             onClick={() => fileInputRef.current?.click()}
-            className="gap-2"
+            className="gap-1"
           >
-            <Upload className="w-4 h-4" /> Upload file
+            <Upload className="w-4 h-4" /> Upload audio
           </Button>
           <input
             ref={fileInputRef}
@@ -512,31 +524,17 @@ function UploadCard({
             className="hidden"
             onChange={(e) => onPickFile(e.target.files?.[0])}
           />
+          {previewUrl && (
+            <audio controls src={previewUrl} className="h-8 flex-1 min-w-[140px]" />
+          )}
         </div>
 
-        {previewUrl && (
-          <audio controls src={previewUrl} className="w-full h-10" />
-        )}
-
-        <Input
-          placeholder="What the system heard (optional)"
-          value={original}
-          onChange={(e) => setOriginal(e.target.value)}
-        />
-        <Textarea
-          placeholder="Correct transcript (required) — what was actually said"
-          value={corrected}
-          onChange={(e) => setCorrected(e.target.value)}
-          className="min-h-[72px]"
-        />
-
         <div className="flex gap-2">
-          <Button variant="outline" onClick={reset} disabled={saving} className="flex-1">
-            Reset
+          <Button size="sm" onClick={handleSubmit} disabled={saving || !corrected.trim()} className="gap-1">
+            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
+            Save sample
           </Button>
-          <Button onClick={handleSave} disabled={saving || !corrected.trim()} className="flex-1 gap-2">
-            {saving && <Loader2 className="w-4 h-4 animate-spin" />} Save sample
-          </Button>
+          <Button size="sm" variant="ghost" onClick={reset}>Reset</Button>
         </div>
       </CardContent>
     </Card>

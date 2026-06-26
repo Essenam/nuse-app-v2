@@ -61,7 +61,7 @@ export default function Index() {
   const hasActivityToday = todayTxs.length > 0;
   const hasAnyActivity   = confirmedTxs.length > 0;
 
-  const locale = language === 'fr' ? 'fr-FR' : language === 'ewe' ? 'en-GH' : 'en-US';
+  const locale = language === 'fr' ? 'fr-FR' : 'en-US';
   const todayStr = new Date().toLocaleDateString(locale, { weekday: 'long', month: 'long', day: 'numeric' });
 
   return (

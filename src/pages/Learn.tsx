@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
@@ -11,6 +11,7 @@ import { t } from '@/lib/i18n';
 import { useLanguage } from '@/lib/useLanguage';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { playQuizAudio, stopQuizAudio } from '@/lib/quizAudio';
+import { getAudioGuideEnabled, getAudioGuideLanguage } from '@/lib/voiceSettings';
 
 interface Lesson {
   id: string;
@@ -56,16 +57,26 @@ const lessons: Lesson[] = [
 
 export default function Learn() {
   const { language } = useLanguage();
-  const audioLang: 'fr' | 'ew' | 'en' = language === 'ewe' ? 'ew' : (language as 'fr' | 'en');
+  const audioLang: 'fr' | 'en' = language as 'fr' | 'en';
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [activeLesson, setActiveLesson] = useState<Lesson | null>(null);
-  const [videoLang, setVideoLang] = useState<'fr' | 'ew' | 'en'>('fr');
+
+  // Video language: Ewe if user has Ewe audio guide enabled, otherwise display language.
+  const resolveVideoLang = useCallback((): 'fr' | 'ew' | 'en' => {
+    if (getAudioGuideEnabled(user?.id) && getAudioGuideLanguage(user?.id) === 'ewe') return 'ew';
+    return audioLang;
+  }, [audioLang, user?.id]);
+
+  const [videoLang, setVideoLang] = useState<'fr' | 'ew' | 'en'>(resolveVideoLang);
   const [quizMode, setQuizMode] = useState(false);
   const [quizIndex, setQuizIndex] = useState(0);
   const [quizScore, setQuizScore] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState<number | null>(null);
   const [quizDone, setQuizDone] = useState(false);
+
+  // Keep video language in sync with display language and audio guide setting.
+  useEffect(() => { setVideoLang(resolveVideoLang()); }, [resolveVideoLang]);
 
   const { data: progress = [] } = useQuery({
     queryKey: ['lessonProgress', user?.id],
@@ -208,22 +219,6 @@ export default function Learn() {
         <h2 className="text-xl font-bold mb-2">{t(activeLesson.titleKey)}</h2>
         <p className="text-muted-foreground mb-4">{t(activeLesson.descKey)}</p>
 
-        <div className="inline-flex rounded-lg border border-border p-1 mb-3 bg-muted/40">
-          {(['fr', 'ew', 'en'] as const).map((lang) => (
-            <button
-              key={lang}
-              onClick={() => setVideoLang(lang)}
-              className={cn(
-                'px-4 h-9 rounded-md text-sm font-medium transition-colors min-w-[56px]',
-                videoLang === lang
-                  ? 'bg-primary text-primary-foreground'
-                  : 'text-muted-foreground hover:text-foreground'
-              )}
-            >
-              {lang.toUpperCase()}
-            </button>
-          ))}
-        </div>
 
         <div className="bg-muted rounded-lg aspect-video flex items-center justify-center mb-6">
           {videoSrc ? (
