@@ -254,3 +254,13 @@ export async function adminResetPin(userId: string): Promise<{ pin: string }> {
   if (data?.error) throw new Error(data.error);
   return { pin: data.pin };
 }
+
+// Admin: fully delete a user (auth + profile + roles)
+export async function adminDeleteUser(userId: string): Promise<void> {
+  const { data, error } = await supabase.functions.invoke('admin-create-user', {
+    body: { action: 'delete', user_id: userId },
+  });
+  if (error) throw error;
+  if (data?.error) throw new Error(data.error);
+}
+
