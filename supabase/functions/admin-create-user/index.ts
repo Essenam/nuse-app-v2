@@ -188,10 +188,44 @@ Deno.serve(async (req) => {
       });
     }
 
+    if (action === "delete") {
+      const targetUserId = String(body.user_id ?? "");
+      if (!targetUserId) {
+        return new Response(JSON.stringify({ error: "user_id required" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      if (targetUserId === userData.user.id) {
+        return new Response(JSON.stringify({ error: "Cannot delete your own account" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      // Best-effort clean up app data first
+      await admin.from("profiles").delete().eq("id", targetUserId);
+      await admin.from("user_roles").delete().eq("user_id", targetUserId);
+
+      const { error: delErr } = await admin.auth.admin.deleteUser(targetUserId);
+      if (delErr) {
+        console.error("admin deleteUser error:", delErr);
+        return new Response(JSON.stringify({ error: "delete_failed" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      return new Response(JSON.stringify({ ok: true }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     return new Response(JSON.stringify({ error: "Unknown action" }), {
       status: 400,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
+
   } catch (e) {
     console.error("admin-create-user error:", e);
     return new Response(JSON.stringify({ error: "internal_error" }), {
