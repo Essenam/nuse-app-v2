@@ -55,14 +55,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const isPro = profile?.tier === 'pro';
 
   const fetchProfile = async (userId: string) => {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('profiles')
       .select('*')
       .eq('id', userId)
-      .single();
+      .maybeSingle();
+    // If the user's profile was deleted by an admin, treat account as revoked.
+    if (!data && !error) {
+      await supabase.auth.signOut();
+      setProfile(null);
+      return null;
+    }
     setProfile(data as any);
     return data;
   };
+
 
   const checkAdmin = async (userId: string) => {
     const [adminRes, superRes, mfiSeatRes] = await Promise.all([

@@ -8,8 +8,9 @@ import { UserPlus, Trash2, Plus, KeyRound, LogOut, MessageCircle, Download, Aler
 import { useAuth } from '@/hooks/useAuth';
 import {
   getAllProfiles, getAllTransactions, getCustomCategories, addCustomCategory,
-  deleteCustomCategory, getAllLessonProgress, adminCreateUser, adminResetPin,
+  deleteCustomCategory, getAllLessonProgress, adminCreateUser, adminResetPin, adminDeleteUser,
 } from '@/lib/api';
+
 import { t } from '@/lib/i18n';
 import { useLanguage } from '@/lib/useLanguage';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -477,6 +478,9 @@ function UsersTab({ queryClient, toast }: { queryClient: any; toast: any }) {
   const [adding, setAdding] = useState(false);
   const [pinDialog, setPinDialog] = useState<{ pin: string; phone: string | null; title: string } | null>(null);
   const [confirmReset, setConfirmReset] = useState<{ userId: string; phone: string | null } | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<{ userId: string; name: string | null; phone: string | null } | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
 
   const { data: profiles = [] } = useQuery({ queryKey: ['admin-profiles'], queryFn: getAllProfiles });
 
@@ -562,7 +566,11 @@ function UsersTab({ queryClient, toast }: { queryClient: any; toast: any }) {
                           <Button size="sm" variant="outline" onClick={() => setConfirmReset({ userId: p.id, phone: p.phone })} className="gap-1 h-7">
                             <KeyRound className="w-3 h-3" /> {t('resetPin')}
                           </Button>
+                          <Button size="sm" variant="outline" onClick={() => setConfirmDelete({ userId: p.id, name: p.name, phone: p.phone })} className="gap-1 h-7 text-destructive hover:text-destructive">
+                            <Trash2 className="w-3 h-3" /> Delete
+                          </Button>
                         </div>
+
                       </TableCell>
                     </TableRow>
                   );
@@ -593,7 +601,43 @@ function UsersTab({ queryClient, toast }: { queryClient: any; toast: any }) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <AlertDialog open={!!confirmDelete} onOpenChange={(o) => !o && !deleting && setConfirmDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete user permanently?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {confirmDelete?.name || confirmDelete?.phone || 'This user'} will lose access immediately and all their profile data will be removed. This cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleting}>{t('cancel')}</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={deleting}
+              onClick={async (e) => {
+                e.preventDefault();
+                if (!confirmDelete) return;
+                setDeleting(true);
+                try {
+                  await adminDeleteUser(confirmDelete.userId);
+                  queryClient.invalidateQueries({ queryKey: ['admin-profiles'] });
+                  toast({ title: 'User deleted' });
+                  setConfirmDelete(null);
+                } catch (err: any) {
+                  toast({ title: err.message || 'Delete failed', variant: 'destructive' });
+                } finally {
+                  setDeleting(false);
+                }
+              }}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {deleting ? '...' : 'Delete'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
+
   );
 }
 
