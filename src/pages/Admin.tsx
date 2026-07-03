@@ -8,8 +8,9 @@ import { UserPlus, Trash2, Plus, KeyRound, LogOut, MessageCircle, Download, Aler
 import { useAuth } from '@/hooks/useAuth';
 import {
   getAllProfiles, getAllTransactions, getCustomCategories, addCustomCategory,
-  deleteCustomCategory, getAllLessonProgress, adminCreateUser, adminResetPin,
+  deleteCustomCategory, getAllLessonProgress, adminCreateUser, adminResetPin, adminDeleteUser,
 } from '@/lib/api';
+
 import { t } from '@/lib/i18n';
 import { useLanguage } from '@/lib/useLanguage';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
