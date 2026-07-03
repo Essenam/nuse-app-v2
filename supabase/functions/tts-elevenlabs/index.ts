@@ -1,5 +1,6 @@
 import { corsHeaders } from '../_shared/cors.ts';
-// Public TTS proxy for ElevenLabs. Returns raw MP3 bytes.
+import { createClient } from 'npm:@supabase/supabase-js@2';
+// Authenticated TTS proxy for ElevenLabs. Returns raw MP3 bytes.
 
 const DEFAULT_VOICE = "XB0fDUnXU5powFXDhCwa"; // Charlotte
 const MODEL = "eleven_multilingual_v2";
@@ -10,6 +11,28 @@ Deno.serve(async (req) => {
   }
 
   try {
+    // Require an authenticated user — prevents anonymous abuse of ElevenLabs credits.
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader?.startsWith("Bearer ")) {
+      return new Response(
+        JSON.stringify({ error: "unauthorized" }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
+    const userClient = createClient(supabaseUrl, supabaseAnonKey, {
+      global: { headers: { Authorization: authHeader } },
+    });
+    const token = authHeader.slice("Bearer ".length).trim();
+    const { data: claimsData, error: claimsError } = await userClient.auth.getClaims(token);
+    if (claimsError || !claimsData?.claims?.sub) {
+      return new Response(
+        JSON.stringify({ error: "unauthorized" }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     const apiKey = Deno.env.get("ELEVENLABS_API_KEY");
     if (!apiKey) {
       return new Response(
@@ -17,6 +40,8 @@ Deno.serve(async (req) => {
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
+
+
 
     const body = await req.json().catch(() => null);
     if (!body || typeof body.text !== "string" || body.text.trim().length === 0) {
