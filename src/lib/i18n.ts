@@ -854,7 +854,7 @@ export const translations: Record<string, Record<string, string>> = {
     settingsSaved: 'Paramètres sauvegardés',
     // Phone OTP signup
     signupStepPhone: 'Entrez votre numéro de téléphone',
-    signupStepPhoneHelp: ‘Entrez votre numéro pour créer votre compte Nuse.’,
+    signupStepPhoneHelp: 'Entrez votre numéro pour créer votre compte Nuse.',
     signupStepVerify: 'Confirmez votre numéro',
     signupStepVerifyHelp: 'Appuyez sur le bouton ci-dessous pour ouvrir WhatsApp et nous envoyer le message. Tapez ensuite le code à 6 chiffres ici.',
     openWhatsAppToSend: 'Ouvrir WhatsApp pour envoyer le code',
@@ -869,7 +869,7 @@ export const translations: Record<string, Record<string, string>> = {
     invalidCode: 'Ce code est incorrect. Veuillez réessayer.',
     tooManyAttempts: 'Trop de tentatives. Veuillez demander un nouveau code.',
     phoneAlreadyRegistered: 'Ce numéro est déjà inscrit. Veuillez vous connecter.',
-    adminWhatsappNotConfigured: 'L’inscription WhatsApp n’est pas disponible. Veuillez contacter le support.',
+    adminWhatsappNotConfigured: "L’inscription WhatsApp n’est pas disponible. Veuillez contacter le support.",
     invalidPhone: 'Veuillez saisir un numéro de téléphone valide.',
     sendNewCode: 'Envoyer un nouveau code',
     // Lesson titles & descriptions
