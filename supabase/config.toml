@@ -15,6 +15,9 @@ verify_jwt = false
 [functions.validate-demo-code]
 verify_jwt = false
 
+[functions.tts-elevenlabs]
+verify_jwt = true
+
 [functions.process-email-queue]
 verify_jwt = true
 
