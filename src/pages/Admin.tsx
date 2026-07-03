@@ -601,7 +601,43 @@ function UsersTab({ queryClient, toast }: { queryClient: any; toast: any }) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <AlertDialog open={!!confirmDelete} onOpenChange={(o) => !o && !deleting && setConfirmDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete user permanently?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {confirmDelete?.name || confirmDelete?.phone || 'This user'} will lose access immediately and all their profile data will be removed. This cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleting}>{t('cancel')}</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={deleting}
+              onClick={async (e) => {
+                e.preventDefault();
+                if (!confirmDelete) return;
+                setDeleting(true);
+                try {
+                  await adminDeleteUser(confirmDelete.userId);
+                  queryClient.invalidateQueries({ queryKey: ['admin-profiles'] });
+                  toast({ title: 'User deleted' });
+                  setConfirmDelete(null);
+                } catch (err: any) {
+                  toast({ title: err.message || 'Delete failed', variant: 'destructive' });
+                } finally {
+                  setDeleting(false);
+                }
+              }}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {deleting ? '...' : 'Delete'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
+
   );
 }
 
