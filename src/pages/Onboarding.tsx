@@ -106,6 +106,9 @@ export default function Onboarding() {
       }
 
       await refreshProfile();
+      // Onboarding renders outside any BrowserRouter — force navigation to
+      // /record so the borrower shell always starts at a known valid route.
+      window.location.replace('/record');
     } finally {
       setBusy(false);
     }

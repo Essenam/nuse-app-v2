@@ -211,7 +211,7 @@ export const translations: Record<string, Record<string, string>> = {
     settingsSaved: 'Settings saved',
     // Phone OTP signup
     signupStepPhone: 'Enter your phone number',
-    signupStepPhoneHelp: "We'll send a quick WhatsApp code to confirm it's really you.",
+    signupStepPhoneHelp: "Enter your number to create your Nuse account.",
     signupStepVerify: 'Confirm your number',
     signupStepVerifyHelp: 'Tap the button below to open WhatsApp and send us the message. Then type the 6-digit code from that message back here.',
     openWhatsAppToSend: 'Open WhatsApp to send code',
@@ -854,7 +854,7 @@ export const translations: Record<string, Record<string, string>> = {
     settingsSaved: 'Paramètres sauvegardés',
     // Phone OTP signup
     signupStepPhone: 'Entrez votre numéro de téléphone',
-    signupStepPhoneHelp: 'Nous enverrons un code WhatsApp rapide pour confirmer que c’est bien vous.',
+    signupStepPhoneHelp: ‘Entrez votre numéro pour créer votre compte Nuse.’,
     signupStepVerify: 'Confirmez votre numéro',
     signupStepVerifyHelp: 'Appuyez sur le bouton ci-dessous pour ouvrir WhatsApp et nous envoyer le message. Tapez ensuite le code à 6 chiffres ici.',
     openWhatsAppToSend: 'Ouvrir WhatsApp pour envoyer le code',
@@ -1489,7 +1489,7 @@ export const translations: Record<string, Record<string, string>> = {
     settingsSaved: 'Wodzra ɖoɖowo ɖi',
     // Phone OTP signup
     signupStepPhone: 'Ŋlɔ wò telefon nɔmba',
-    signupStepPhoneHelp: 'Míaɖo WhatsApp kɔdi kabakaba ɖe wò be míanya be wòe.',
+    signupStepPhoneHelp: 'Ŋlɔ wò nɔmba be nàwɔ wò Nuse ŋkɔdzraɖoƒe.',
     signupStepVerify: 'Ɖo kpe wò nɔmba dzi',
     signupStepVerifyHelp: 'Zi bɔlɔn si le ete la dzi nàʋu WhatsApp ahaɖo gbedasi la ɖe mí. Eye ŋlɔ kɔdi 6 si le gbedasi la me ɖe afi sia.',
     openWhatsAppToSend: 'Ʋu WhatsApp nàɖo kɔdi la',
