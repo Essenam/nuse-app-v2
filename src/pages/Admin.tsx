@@ -566,7 +566,11 @@ function UsersTab({ queryClient, toast }: { queryClient: any; toast: any }) {
                           <Button size="sm" variant="outline" onClick={() => setConfirmReset({ userId: p.id, phone: p.phone })} className="gap-1 h-7">
                             <KeyRound className="w-3 h-3" /> {t('resetPin')}
                           </Button>
+                          <Button size="sm" variant="outline" onClick={() => setConfirmDelete({ userId: p.id, name: p.name, phone: p.phone })} className="gap-1 h-7 text-destructive hover:text-destructive">
+                            <Trash2 className="w-3 h-3" /> Delete
+                          </Button>
                         </div>
+
                       </TableCell>
                     </TableRow>
                   );
