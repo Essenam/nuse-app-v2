@@ -478,6 +478,9 @@ function UsersTab({ queryClient, toast }: { queryClient: any; toast: any }) {
   const [adding, setAdding] = useState(false);
   const [pinDialog, setPinDialog] = useState<{ pin: string; phone: string | null; title: string } | null>(null);
   const [confirmReset, setConfirmReset] = useState<{ userId: string; phone: string | null } | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<{ userId: string; name: string | null; phone: string | null } | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
 
   const { data: profiles = [] } = useQuery({ queryKey: ['admin-profiles'], queryFn: getAllProfiles });
 
