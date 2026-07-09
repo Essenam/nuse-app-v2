@@ -18,10 +18,10 @@ function daysAgo(d: number) {
 }
 
 export const SEED_TXNS: Txn[] = [
-  { id: 't1',  date: daysAgo(0),  type: 'sale',      amount: 1240, category: 'Sales Revenue', description: 'Bulk order - Accra Mall café' },
+  { id: 't1',  date: daysAgo(0),  type: 'sale',      amount: 1240, category: 'Sales Revenue', description: 'Bulk order - Lomé Grand Marché' },
   { id: 't2',  date: daysAgo(0),  type: 'utility',   amount: 180,  category: 'Electricity',   description: 'Workshop power bill' },
   { id: 't3',  date: daysAgo(1),  type: 'sale',      amount: 860,  category: 'Sales Revenue', description: 'Walk-in orders' },
-  { id: 't4',  date: daysAgo(1),  type: 'expense',   amount: 120,  category: 'Transportation', description: 'Delivery to Osu' },
+  { id: 't4',  date: daysAgo(1),  type: 'expense',   amount: 120,  category: 'Transportation', description: 'Delivery to Bè' },
   { id: 't5',  date: daysAgo(2),  type: 'inventory', amount: 3400, category: 'Raw Materials', description: 'Recycled fibre stock' },
   { id: 't6',  date: daysAgo(2),  type: 'sale',      amount: 1480, category: 'Sales Revenue', description: 'Catering supplier order' },
   { id: 't7',  date: daysAgo(3),  type: 'payroll',   amount: 4200, category: 'Wages',         description: 'Weekly wages - 3 staff' },
@@ -72,10 +72,10 @@ const CAT_FR: Record<string, string> = {
 };
 
 const DESC_FR: Record<string, string> = {
-  'Bulk order - Accra Mall café': 'Commande en gros — café d’Accra Mall',
+  'Bulk order - Lomé Grand Marché': 'Commande en gros — café Grand Marché Lomé',
   'Workshop power bill': 'Facture d’électricité atelier',
   'Walk-in orders': 'Commandes en boutique',
-  'Delivery to Osu': 'Livraison à Osu',
+  'Delivery to Bè': 'Livraison à Bè',
   'Recycled fibre stock': 'Stock de fibres recyclées',
   'Catering supplier order': 'Commande fournisseur traiteur',
   'Weekly wages - 3 staff': 'Salaires hebdomadaires — 3 personnes',

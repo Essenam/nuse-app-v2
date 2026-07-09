@@ -129,7 +129,7 @@ export default function Bookkeeping() {
           ))}
         </div>
         <div className="grid grid-cols-2 gap-2">
-          <Field label={tr('Amount (GHS)', 'Montant (CFA)')}>
+          <Field label={tr('Amount (CFA)', 'Montant (CFA)')}>
             <input
               type="number"
               required

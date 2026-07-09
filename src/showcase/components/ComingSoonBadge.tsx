@@ -19,35 +19,14 @@ const STYLE: Record<Variant, { bg: string; fg: string; Icon: typeof Sparkles }> 
   preview: { bg: 'hsl(8 50% 86%)', fg: 'hsl(276 52% 22%)', Icon: Eye },
 };
 
-export default function ComingSoonBadge({
-  variant = 'soon',
-  size = 'sm',
-  label,
-  title,
-  className = '',
-}: {
+export default function ComingSoonBadge(_props: {
   variant?: Variant;
   size?: 'xs' | 'sm' | 'md';
   label?: string;
   title?: string;
   className?: string;
 }) {
-  const { tr } = useShowcaseLang();
-  const labels = useVariantLabels();
-  const m = STYLE[variant];
-  const defaultLabel = labels[variant];
-  const Icon = m.Icon;
-  const pad = size === 'xs' ? 'px-1.5 py-0.5 text-[9px]' : size === 'md' ? 'px-2.5 py-1 text-xs' : 'px-2 py-0.5 text-[10px]';
-  const iconSize = size === 'xs' ? 9 : size === 'md' ? 13 : 11;
-  return (
-    <span
-      title={title || tr(`${defaultLabel} - this will be live in the production release`, `${defaultLabel} — sera actif à la mise en production`)}
-      className={`inline-flex items-center gap-1 rounded-full font-bold uppercase tracking-wide ${pad} ${className}`}
-      style={{ background: m.bg, color: m.fg }}
-    >
-      <Icon size={iconSize} /> {label || defaultLabel}
-    </span>
-  );
+  return null;
 }
 
 // Non-hook toast — language read from localStorage so it works outside React tree.
