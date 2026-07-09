@@ -6,7 +6,7 @@ export const ENTREPRENEUR = {
   name: 'Ama Mensah',
   businessId: 'ecopack',
   business: 'EcoPack Solutions',
-  location: 'Accra, Ghana',
+  location: 'Lomé, Togo',
   industry: t('Sustainable Packaging', 'Emballage durable'),
   todaySales: 1240,
   monthlyRevenue: 46800,
