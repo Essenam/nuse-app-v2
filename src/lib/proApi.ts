@@ -65,7 +65,7 @@ export async function getProGoals(userId: string): Promise<ProGoal[]> {
     .select('*')
     .eq('user_id', userId);
   if (error) throw error;
-  return (data ?? []) as ProGoal[];
+  return (data ?? []) as unknown as ProGoal[];
 }
 
 export async function upsertProGoal(goal: Omit<ProGoal, 'id' | 'created_at'>): Promise<void> {
