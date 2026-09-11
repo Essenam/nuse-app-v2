@@ -53,6 +53,11 @@ export default function Onboarding() {
   const [otherTypeText, setOtherTypeText] = useState('');
   const [otherLocationText, setOtherLocationText] = useState('');
 
+  // Privacy / consent step
+  const [consentDone, setConsentDone] = useState(false);
+  const [consentChecked, setConsentChecked] = useState(false);
+  const [consentError, setConsentError] = useState(false);
+
   // Loan declaration state
   const [hasLoan, setHasLoan] = useState<null | boolean>(null);
   const [lenderName, setLenderName] = useState('');
@@ -115,6 +120,61 @@ export default function Onboarding() {
   };
 
   const totalSteps = 3;
+
+  // Consent screen (shown once, right after the welcome screen)
+  const consentScreen = (
+    <div className="min-h-screen bg-background flex flex-col px-6 py-8">
+      <div className="w-full max-w-sm mx-auto flex-1 flex flex-col">
+        <h1 className="text-2xl font-bold text-foreground mb-1">{t('consentTitle')}</h1>
+        <p className="text-muted-foreground mb-4 text-sm">{t('consentIntro')}</p>
+        <ul className="space-y-3 text-sm text-foreground/90 flex-1">
+          {[t('consentPoint1'), t('consentPoint2'), t('consentPoint3'), t('consentPoint4')].map((line, i) => (
+            <li key={i} className="flex gap-2">
+              <span className="text-primary">•</span>
+              <span>{line}</span>
+            </li>
+          ))}
+        </ul>
+        <button
+          type="button"
+          onClick={() => setConsentChecked((v) => !v)}
+          className={`flex items-center gap-3 rounded-2xl border-2 p-4 text-left mt-6 transition-all ${
+            consentChecked ? 'border-primary bg-primary/10' : 'border-border bg-card'
+          }`}
+        >
+          <span
+            className={`w-6 h-6 rounded-md border-2 flex items-center justify-center text-sm font-bold shrink-0 ${
+              consentChecked ? 'border-primary bg-primary text-primary-foreground' : 'border-border'
+            }`}
+          >
+            {consentChecked ? '✓' : ''}
+          </span>
+          <span className="text-sm font-medium">{t('consentAgree')}</span>
+        </button>
+        {consentError && <p className="text-destructive text-sm mt-2">{t('consentRequired')}</p>}
+        <Button
+          onClick={async () => {
+            if (!consentChecked) { setConsentError(true); return; }
+            setConsentError(false);
+            if (user) {
+              try {
+                await updateProfile(user.id, {
+                  consent_at: new Date().toISOString(),
+                  consent_version: CONSENT_VERSION,
+                } as any);
+              } catch {
+                /* consent is also implied by finishing onboarding */
+              }
+            }
+            setConsentDone(true);
+          }}
+          className="w-full h-12 text-base font-semibold mt-4"
+        >
+          {t('next')}
+        </Button>
+      </div>
+    </div>
+  );
 
   // Step -1: welcome screen
   if (step === -1) {
