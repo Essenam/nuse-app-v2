@@ -295,15 +295,13 @@ export default function Login() {
             <Input placeholder={t('yourName')} value={resetName} onChange={e => setResetName(e.target.value)} className="h-12" autoComplete="name" />
             <Input type="tel" placeholder={t('yourPhone')} value={resetPhone} onChange={e => setResetPhone(e.target.value)} className="h-12" autoComplete="tel" inputMode="tel" />
           </div>
-          {adminWhatsapp ? (
-            <Button onClick={handleSendReset} disabled={!canSend} className="w-full h-12 gap-2 bg-success text-success-foreground hover:bg-success/90 mb-3">
-              <MessageCircle className="w-4 h-4" />
-              {t('contactAdminWhatsapp')}
-            </Button>
-          ) : (
-            <p className="text-sm text-muted-foreground text-center mb-3">{t('adminNotConfigured')}</p>
-          )}
-          <Button variant="outline" onClick={() => setForgotOpen(false)} className="w-full h-12">← {t('backToLogin')}</Button>
+          <Button onClick={handleSendReset} disabled={!canSend || resetBusy} className="w-full h-12 gap-2 bg-success text-success-foreground hover:bg-success/90 mb-3">
+            <MessageCircle className="w-4 h-4" />
+            {resetBusy ? '...' : t('contactAdminWhatsapp')}
+          </Button>
+          {resetSent && <p className="text-sm text-success text-center mb-3">{t('resetRequestSaved')}</p>}
+          {error && <p className="text-sm text-destructive text-center mb-3">{error}</p>}
+          <Button variant="outline" onClick={() => { setForgotOpen(false); setResetSent(false); setError(''); }} className="w-full h-12">← {t('backToLogin')}</Button>
         </div>
       </div>
     );
