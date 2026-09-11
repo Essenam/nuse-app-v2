@@ -32,7 +32,7 @@ export async function getProLessons(): Promise<ProLesson[]> {
     .eq('active', true)
     .order('order_index');
   if (error) throw error;
-  return (data ?? []) as ProLesson[];
+  return (data ?? []) as unknown as ProLesson[];
 }
 
 /** Admin: get all lessons including inactive */
