@@ -13,7 +13,10 @@ import { PhoneInput } from '@/components/PhoneInput';
 import { defaultLanguageForCountry } from '@/lib/defaultLanguageForCountry';
 import { setLanguage } from '@/lib/i18n';
 import { defaultCurrencyForCountry } from '@/lib/defaultCurrencyForCountry';
-import { PHONE_VERIFICATION_REQUIRED } from '@/lib/featureFlags';
+import { PHONE_VERIFICATION_REQUIRED, SELF_SIGNUP_ENABLED, LOGIN_MAX_ATTEMPTS } from '@/lib/featureFlags';
+import {
+  getLoginLockStatus, recordLoginFailure, clearLoginAttempts, submitPinResetRequest,
+} from '@/lib/pilotAuth';
 import type { Country } from 'react-phone-number-input';
 
 // Login uses derived email from phone for Supabase auth (mirrors what signup-verified-user does on the server).
@@ -68,8 +71,13 @@ export default function Login() {
   const [signupName, setSignupName] = useState('');
   const [signupPin, setSignupPin] = useState('');
 
+  // Lockout state
+  const [lockSeconds, setLockSeconds] = useState(0);
+
   // Forgot-PIN state
   const [forgotOpen, setForgotOpen] = useState(false);
+  const [resetSent, setResetSent] = useState(false);
+  const [resetBusy, setResetBusy] = useState(false);
   const [adminWhatsapp, setAdminWhatsapp] = useState<string | null>(null);
   const [resetName, setResetName] = useState('');
   const [resetPhone, setResetPhone] = useState('');
@@ -98,11 +106,38 @@ export default function Login() {
     if (pin.length !== 4) { setError(t('enterPin')); return; }
     setLoading(true);
     try {
+      // Server-enforced lockout check before we even try the PIN.
+      const pre = await getLoginLockStatus(loginPhone);
+      if (pre.locked) {
+        setLockSeconds(pre.seconds_left);
+        setError(t('accountLocked', { minutes: Math.max(1, Math.ceil(pre.seconds_left / 60)) }));
+        return;
+      }
+
       const { error: signInErr } = await supabase.auth.signInWithPassword({
         email: phoneToEmail(loginPhone),
         password: pinToPassword(pin),
       });
-      if (signInErr) setError(t('incorrectLogin'));
+
+      if (signInErr) {
+        const after = await recordLoginFailure(loginPhone);
+        setPin('');
+        if (after.locked) {
+          setLockSeconds(after.seconds_left);
+          setError(t('accountLocked', { minutes: Math.max(1, Math.ceil(after.seconds_left / 60)) }));
+        } else {
+          const left = Math.max(0, LOGIN_MAX_ATTEMPTS - after.fails);
+          setError(
+            left > 0 && left <= 3
+              ? `${t('incorrectLogin')} ${t('attemptsLeft', { count: left })}`
+              : t('incorrectLogin'),
+          );
+        }
+        return;
+      }
+
+      setLockSeconds(0);
+      await clearLoginAttempts(loginPhone);
     } catch (err: any) {
       setError(err?.message || t('incorrectLogin'));
     } finally {
