@@ -128,7 +128,10 @@ export default function PartnerClientDetail() {
         open={inquiryOpen}
         onOpenChange={setInquiryOpen}
         clientId={id!}
-        onSuccess={() => { refetchInquiry(); setInquiryOpen(false); }}
+        clientName={client?.name ?? undefined}
+        orgId={mfiOrgId ?? ''}
+        estimatedScore={result.score}
+        onVerified={() => { refetchInquiry(); setInquiryOpen(false); }}
       />
     </div>
   );
