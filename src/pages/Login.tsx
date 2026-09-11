@@ -87,6 +87,19 @@ export default function Login() {
     getSetting(SETTING_ADMIN_WHATSAPP).then(setAdminWhatsapp).catch(() => setAdminWhatsapp(null));
   }, [forgotOpen]);
 
+  // Countdown while the number is locked out.
+  useEffect(() => {
+    if (lockSeconds <= 0) return;
+    const id = setInterval(() => {
+      setLockSeconds((s) => {
+        const next = s - 1;
+        if (next <= 0) { setError(''); return 0; }
+        return next;
+      });
+    }, 1000);
+    return () => clearInterval(id);
+  }, [lockSeconds]);
+
   const resetSignup = () => {
     setStep('phone');
     setSignupPhone('');
@@ -249,12 +262,26 @@ export default function Login() {
   // ───────── Forgot PIN ─────────
   if (forgotOpen) {
     const canSend = resetName.trim().length > 0 && resetPhone.trim().length > 0;
-    const handleSendReset = () => {
-      if (!adminWhatsapp || !canSend) return;
-      const msg = formatMessage(t('contactAdminMessageFrom'), {
-        name: resetName.trim(), phone: resetPhone.trim(),
-      });
-      openWhatsApp(adminWhatsapp, msg);
+    const handleSendReset = async () => {
+      if (!canSend || resetBusy) return;
+      setResetBusy(true);
+      setError('');
+      try {
+        // Always record the request in the admin queue, so it is never lost
+        // even if WhatsApp does not open on her phone.
+        await submitPinResetRequest(resetName, resetPhone);
+        setResetSent(true);
+      } catch {
+        setError(t('resetRequestFailed'));
+      } finally {
+        setResetBusy(false);
+      }
+      if (adminWhatsapp) {
+        const msg = formatMessage(t('contactAdminMessageFrom'), {
+          name: resetName.trim(), phone: resetPhone.trim(),
+        });
+        openWhatsApp(adminWhatsapp, msg);
+      }
     };
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center px-6">
