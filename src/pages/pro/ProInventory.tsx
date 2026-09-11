@@ -27,7 +27,7 @@ async function getInventory(userId: string): Promise<Item[]> {
     .eq('user_id', userId)
     .order('name');
   if (error) throw error;
-  return (data ?? []) as Item[];
+  return (data ?? []) as unknown as Item[];
 }
 
 export default function ProInventory() {

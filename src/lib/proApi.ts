@@ -32,7 +32,7 @@ export async function getProLessons(): Promise<ProLesson[]> {
     .eq('active', true)
     .order('order_index');
   if (error) throw error;
-  return (data ?? []) as ProLesson[];
+  return (data ?? []) as unknown as ProLesson[];
 }
 
 /** Admin: get all lessons including inactive */
@@ -42,7 +42,7 @@ export async function getAllProLessons(): Promise<ProLesson[]> {
     .select('*')
     .order('order_index');
   if (error) throw error;
-  return (data ?? []) as ProLesson[];
+  return (data ?? []) as unknown as ProLesson[];
 }
 
 export async function upsertProLesson(lesson: Partial<ProLesson> & { id?: string }): Promise<void> {
@@ -65,7 +65,7 @@ export async function getProGoals(userId: string): Promise<ProGoal[]> {
     .select('*')
     .eq('user_id', userId);
   if (error) throw error;
-  return (data ?? []) as ProGoal[];
+  return (data ?? []) as unknown as ProGoal[];
 }
 
 export async function upsertProGoal(goal: Omit<ProGoal, 'id' | 'created_at'>): Promise<void> {

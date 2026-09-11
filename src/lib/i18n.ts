@@ -1788,10 +1788,12 @@ export function setLanguage(lang: 'en' | 'fr'): void {
   localStorage.setItem(LANG_KEY, lang);
 }
 
-export function t(key: string): string {
+export function t(key: string, vars?: Record<string, string | number>): string {
   const lang = getLanguage();
   const langMap = translations[lang] ?? translations['fr'];
-  return langMap[key] ?? translations['en']?.[key] ?? key;
+  const raw = langMap[key] ?? translations['en']?.[key] ?? key;
+  if (!vars) return raw;
+  return raw.replace(/\{(\w+)\}/g, (m, k) => (vars[k] !== undefined ? String(vars[k]) : m));
 }
 
 export function catLabel(key: string, customLabels: Record<string, string> = {}): string {
