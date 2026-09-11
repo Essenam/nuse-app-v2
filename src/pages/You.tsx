@@ -23,6 +23,11 @@ import {
   getAudioGuideLanguage, setAudioGuideLanguage,
   AUDIO_LANGUAGES,
 } from '@/lib/voiceSettings';
+import { deleteMyAccount } from '@/lib/pilotAuth';
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 
 export default function You() {
   const { language, changeLanguage } = useLanguage();
@@ -43,6 +48,10 @@ export default function You() {
   const [loanTerm, setLoanTerm] = useState('');
   const [loanMonthly, setLoanMonthly] = useState('');
   const [loanBusy, setLoanBusy] = useState(false);
+
+  // Account deletion state
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const { data: transactions = [] } = useQuery({
     queryKey: ['transactions', user?.id],
@@ -305,6 +314,52 @@ export default function You() {
       <Button onClick={handleLogout} variant="outline" className="w-full h-12 text-base font-semibold text-destructive border-destructive/30 hover:bg-destructive/10 gap-2">
         <LogOut className="w-5 h-5" />{t('logout')}
       </Button>
+
+      {/* My account — self-service deletion */}
+      <Card className="mt-4 border-destructive/30">
+        <CardContent className="pt-4 space-y-2">
+          <h3 className="text-sm font-semibold text-destructive">{t('dangerZone')}</h3>
+          <p className="text-xs text-muted-foreground">{t('deleteMyAccountDesc')}</p>
+          <Button
+            variant="outline"
+            onClick={() => setConfirmDelete(true)}
+            className="w-full h-11 text-sm text-destructive border-destructive/30 hover:bg-destructive/10 gap-2"
+          >
+            <Trash2 className="w-4 h-4" />{t('deleteMyAccount')}
+          </Button>
+        </CardContent>
+      </Card>
+
+      <AlertDialog open={confirmDelete} onOpenChange={(o) => !o && !deleting && setConfirmDelete(false)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('deleteMyAccountConfirmTitle')}</AlertDialogTitle>
+            <AlertDialogDescription>{t('deleteMyAccountConfirmBody')}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleting}>{t('cancel')}</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={deleting}
+              onClick={async (e) => {
+                e.preventDefault();
+                setDeleting(true);
+                try {
+                  await deleteMyAccount();
+                  await supabase.auth.signOut();
+                  window.location.replace('/');
+                } catch (err: any) {
+                  toast({ title: t('deleteMyAccountFailed'), variant: 'destructive' });
+                  setDeleting(false);
+                  setConfirmDelete(false);
+                }
+              }}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {deleting ? '…' : t('deleteMyAccountConfirmAction')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
