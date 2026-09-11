@@ -456,15 +456,21 @@ export default function Login() {
             <p className="text-xs text-muted-foreground mt-1 text-center">{t('enterPin')}</p>
           </div>
           {error && <p className="text-destructive text-sm text-center">{error}</p>}
-          <Button type="submit" className="w-full h-12 text-base font-semibold" disabled={loading}>
-            {loading ? '...' : t('login')}
+          <Button type="submit" className="w-full h-12 text-base font-semibold" disabled={loading || lockSeconds > 0}>
+            {loading
+              ? '...'
+              : lockSeconds > 0
+                ? `${Math.floor(lockSeconds / 60)}:${String(lockSeconds % 60).padStart(2, '0')}`
+                : t('login')}
           </Button>
           <button type="button" onClick={() => { setForgotOpen(true); setError(''); }} className="w-full text-center text-sm text-primary underline">
             {t('forgotPin')}
           </button>
-          <button type="button" onClick={() => { setIsSignup(true); setError(''); resetSignup(); }}            className="w-full text-center text-sm text-primary underline">
-            {t('createAccount')}
-          </button>
+          {SELF_SIGNUP_ENABLED && (
+            <button type="button" onClick={() => { setIsSignup(true); setError(''); resetSignup(); }} className="w-full text-center text-sm text-primary underline">
+              {t('createAccount')}
+            </button>
+          )}
         </form>
         <p className="text-center mt-6">
           <a href="/partner" className="text-[11px] text-muted-foreground/50 hover:text-muted-foreground">
