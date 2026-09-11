@@ -198,6 +198,9 @@ export default function Onboarding() {
     );
   }
 
+  // Privacy / consent, before any question is asked
+  if (!consentDone) return consentScreen;
+
   return (
     <div className="min-h-screen bg-background flex flex-col px-6 py-8">
       <div className="w-full max-w-sm mx-auto flex-1 flex flex-col">
