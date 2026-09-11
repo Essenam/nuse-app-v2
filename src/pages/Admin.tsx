@@ -516,6 +516,12 @@ function UsersTab({ queryClient, toast }: { queryClient: any; toast: any }) {
 
   return (
     <div className="space-y-4">
+      <PinResetRequestsCard
+        toast={toast}
+        onReset={(userId, phone) => setConfirmReset({ userId, phone })}
+        profiles={profiles}
+      />
+
       <Card>
         <CardContent className="pt-4">
           <h3 className="text-sm font-semibold mb-3 flex items-center gap-2"><UserPlus className="w-4 h-4" /> {t('addUser')}</h3>
