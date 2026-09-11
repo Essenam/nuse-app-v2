@@ -307,6 +307,24 @@ export default function Login() {
     );
   }
 
+  // ───────── Signup closed during the pilot (admin creates accounts) ─────────
+  if (isSignup && !SELF_SIGNUP_ENABLED) {
+    return (
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center px-6">
+        <div className="w-full max-w-sm text-center">
+          <div className="flex flex-col items-center mb-6">
+            <Brand size="md" showWordmark />
+          </div>
+          <h2 className="text-lg font-semibold text-foreground mb-2">{t('signupClosedTitle')}</h2>
+          <p className="text-sm text-muted-foreground mb-6">{t('signupClosedHelp')}</p>
+          <Button variant="outline" onClick={() => setIsSignup(false)} className="w-full h-12">
+            ← {t('backToLogin')}
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   // ───────── Signup wizard ─────────
   if (isSignup) {
     return (
