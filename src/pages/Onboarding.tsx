@@ -9,6 +9,8 @@ import { addSelfDeclaredLoan } from '@/lib/mfiApi';
 import { t } from '@/lib/i18n';
 import { useLanguage } from '@/lib/useLanguage';
 
+const CONSENT_VERSION = '2026-09-pilot-1';
+
 function IconGrid({
   items,
   selected,
