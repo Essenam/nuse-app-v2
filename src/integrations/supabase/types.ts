@@ -952,29 +952,38 @@ export type Database = {
       voice_corrections: {
         Row: {
           audio_path: string | null
+          consent_to_training: boolean
           corrected_transcript: string
           created_at: string
           id: string
           language: string
           original_transcript: string
+          reviewed_for_training: boolean
+          training_approved_at: string | null
           user_id: string
         }
         Insert: {
           audio_path?: string | null
+          consent_to_training?: boolean
           corrected_transcript: string
           created_at?: string
           id?: string
           language: string
           original_transcript?: string
+          reviewed_for_training?: boolean
+          training_approved_at?: string | null
           user_id: string
         }
         Update: {
           audio_path?: string | null
+          consent_to_training?: boolean
           corrected_transcript?: string
           created_at?: string
           id?: string
           language?: string
           original_transcript?: string
+          reviewed_for_training?: boolean
+          training_approved_at?: string | null
           user_id?: string
         }
         Relationships: []
