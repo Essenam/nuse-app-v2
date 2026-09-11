@@ -42,7 +42,7 @@ export async function getAllProLessons(): Promise<ProLesson[]> {
     .select('*')
     .order('order_index');
   if (error) throw error;
-  return (data ?? []) as ProLesson[];
+  return (data ?? []) as unknown as ProLesson[];
 }
 
 export async function upsertProLesson(lesson: Partial<ProLesson> & { id?: string }): Promise<void> {
