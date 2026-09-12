@@ -544,7 +544,7 @@ function EntrySheet({
 
   return (
     <Dialog open={open} onOpenChange={(o) => (o ? null : handleClose())}>
-      <DialogContent className="w-[calc(100%-1rem)] max-w-md p-0 gap-0 max-h-[calc(100dvh-1rem)] overflow-y-auto rounded-xl">
+      <DialogContent className="w-[calc(100%_-_1rem)] max-w-md p-0 gap-0 max-h-[calc(100dvh_-_1rem)] overflow-y-auto rounded-xl">
         <DialogHeader className="px-4 pt-4 pb-2 border-b">
           <DialogTitle className="flex items-center gap-2 text-base">
             <span className="text-xl">{activity.iconEmoji}</span>

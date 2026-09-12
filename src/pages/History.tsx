@@ -115,8 +115,8 @@ export default function History() {
                       </p>
                     </div>
                   </div>
-                   <div className="flex items-center justify-end gap-0 self-center">
-                     <span className={`font-bold text-sm text-right whitespace-nowrap ${tx.type === 'income' ? 'text-success' : 'text-destructive'}`}>
+                   <div className="flex flex-wrap items-center justify-end gap-0 self-center max-w-[148px] min-[390px]:max-w-none">
+                     <span className={`w-full min-[390px]:w-auto font-bold text-sm text-right whitespace-nowrap ${tx.type === 'income' ? 'text-success' : 'text-destructive'}`}>
                       {tx.type === 'income' ? '+' : '-'}{Number(tx.amount).toLocaleString()} CFA
                     </span>
                     {!isPending(tx.id) && (
