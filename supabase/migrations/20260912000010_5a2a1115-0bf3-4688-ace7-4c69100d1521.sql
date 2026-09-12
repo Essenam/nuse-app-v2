@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.clear_login_attempts(text) FROM anon;
