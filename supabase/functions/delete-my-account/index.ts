@@ -1,0 +1,65 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { corsHeaders } from "../_shared/cors.ts";
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+
+  try {
+    const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
+    const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
+
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader) return json({ error: "Missing auth" }, 401);
+
+    const userClient = createClient(SUPABASE_URL, ANON_KEY, {
+      global: { headers: { Authorization: authHeader } },
+    });
+    const { data: userData, error: userErr } = await userClient.auth.getUser();
+    if (userErr || !userData.user) return json({ error: "Invalid session" }, 401);
+
+    const uid = userData.user.id;
+    const admin = createClient(SUPABASE_URL, SERVICE_KEY);
+
+    // Never let staff/partner/admin accounts delete themselves through this path.
+    const { data: roles } = await admin.from("user_roles").select("role").eq("user_id", uid);
+    if ((roles ?? []).length > 0) {
+      return json({ error: "staff_account" }, 403);
+    }
+
+    // Remove all data owned by this user, then the auth account itself.
+    for (const table of [
+      "transactions",
+      "lesson_progress",
+      "self_declared_loans",
+      "voice_corrections",
+      "nuse_scores",
+      "loan_deferments",
+      "loan_payments",
+      "loan_applications",
+    ]) {
+      const { error } = await admin.from(table).delete().eq("user_id", uid);
+      if (error) console.error(`delete-my-account: ${table}:`, error.message);
+    }
+
+    const { error: profErr } = await admin.from("profiles").delete().eq("id", uid);
+    if (profErr) console.error("delete-my-account: profiles:", profErr.message);
+
+    const { error: authErr } = await admin.auth.admin.deleteUser(uid);
+    if (authErr) {
+      console.error("delete-my-account: auth delete failed:", authErr.message);
+      return json({ error: "delete_failed" }, 500);
+    }
+
+    return json({ ok: true });
+  } catch (e) {
+    console.error("delete-my-account error:", e);
+    return json({ error: "delete_failed" }, 500);
+  }
+});

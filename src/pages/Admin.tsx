@@ -11,6 +11,7 @@ import {
   deleteCustomCategory, getAllLessonProgress, adminCreateUser, adminResetPin, adminDeleteUser,
 } from '@/lib/api';
 
+import { listPinResetRequests, markPinResetHandled } from '@/lib/pilotAuth';
 import { t } from '@/lib/i18n';
 import { useLanguage } from '@/lib/useLanguage';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -472,6 +473,91 @@ function PilotTab({ toast }: { toast: any }) {
   );
 }
 
+/* ── PIN reset requests queue (from the login screen "Forgot PIN" form) ── */
+function PinResetRequestsCard({
+  toast,
+  onReset,
+  profiles,
+}: {
+  toast: any;
+  onReset: (userId: string, phone: string | null) => void;
+  profiles: any[];
+}) {
+  const qc = useQueryClient();
+  const { data: requests = [] } = useQuery({
+    queryKey: ['pin-reset-requests'],
+    queryFn: listPinResetRequests,
+    refetchInterval: 60_000,
+  });
+
+  const pending = requests.filter((r) => r.status === 'pending');
+
+  const handleHandled = async (id: string) => {
+    try {
+      await markPinResetHandled(id);
+      qc.invalidateQueries({ queryKey: ['pin-reset-requests'] });
+    } catch (err: any) {
+      toast({ title: err.message, variant: 'destructive' });
+    }
+  };
+
+  const matchProfile = (phone: string) => {
+    const digits = phone.replace(/\D/g, '');
+    return profiles.find((p: any) => (p.phone || '').replace(/\D/g, '').endsWith(digits.slice(-8)));
+  };
+
+  return (
+    <Card className={pending.length > 0 ? 'border-primary/50' : undefined}>
+      <CardContent className="pt-4 space-y-2">
+        <h3 className="text-sm font-semibold flex items-center gap-2">
+          <KeyRound className="w-4 h-4" /> {t('pinResetRequests')}
+          {pending.length > 0 && (
+            <span className="text-xs bg-primary text-primary-foreground rounded-full px-2 py-0.5">
+              {pending.length}
+            </span>
+          )}
+        </h3>
+
+        {requests.length === 0 && (
+          <p className="text-xs text-muted-foreground">{t('noPinResetRequests')}</p>
+        )}
+
+        {requests.slice(0, 10).map((r) => {
+          const prof = matchProfile(r.phone);
+          return (
+            <div key={r.id} className="border rounded-lg p-3 flex flex-wrap items-center gap-2 justify-between">
+              <div className="min-w-0">
+                <p className="text-sm font-medium">
+                  {r.name} · {r.phone}
+                  {r.status !== 'pending' && (
+                    <span className="ml-2 text-xs text-success">{t('handled')}</span>
+                  )}
+                </p>
+                <p className="text-[11px] text-muted-foreground">
+                  {new Date(r.created_at).toLocaleString()}
+                  {!prof && ' · no matching account'}
+                </p>
+              </div>
+              <div className="flex gap-1">
+                {prof && (
+                  <Button size="sm" variant="outline" className="h-7 gap-1" onClick={() => onReset(prof.id, prof.phone)}>
+                    <KeyRound className="w-3 h-3" /> {t('resetPin')}
+                  </Button>
+                )}
+                {r.status === 'pending' && (
+                  <Button size="sm" variant="ghost" className="h-7" onClick={() => handleHandled(r.id)}>
+                    {t('markHandled')}
+                  </Button>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </CardContent>
+    </Card>
+  );
+}
+
 function UsersTab({ queryClient, toast }: { queryClient: any; toast: any }) {
   const [newName, setNewName] = useState('');
   const [newPhone, setNewPhone] = useState('');
@@ -516,6 +602,12 @@ function UsersTab({ queryClient, toast }: { queryClient: any; toast: any }) {
 
   return (
     <div className="space-y-4">
+      <PinResetRequestsCard
+        toast={toast}
+        onReset={(userId, phone) => setConfirmReset({ userId, phone })}
+        profiles={profiles}
+      />
+
       <Card>
         <CardContent className="pt-4">
           <h3 className="text-sm font-semibold mb-3 flex items-center gap-2"><UserPlus className="w-4 h-4" /> {t('addUser')}</h3>

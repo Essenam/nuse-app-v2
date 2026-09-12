@@ -20,6 +20,8 @@ export default defineConfig(({ mode }) => ({
       registerType: "autoUpdate",
       // Service worker stays OFF in dev so the Lovable preview iframe is never affected.
       devOptions: { enabled: false },
+      // src/main.tsx is the only registrar (it guards preview/iframe hosts).
+      injectRegister: null,
       includeAssets: ["favicon.png", "icon-192.png", "icon-512.png"],
       manifest: {
         name: "Nuse — Financial tracker",

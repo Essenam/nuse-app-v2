@@ -464,6 +464,30 @@ export type Database = {
           },
         ]
       }
+      login_attempts: {
+        Row: {
+          fail_count: number
+          first_failed_at: string
+          last_failed_at: string
+          locked_until: string | null
+          phone: string
+        }
+        Insert: {
+          fail_count?: number
+          first_failed_at?: string
+          last_failed_at?: string
+          locked_until?: string | null
+          phone: string
+        }
+        Update: {
+          fail_count?: number
+          first_failed_at?: string
+          last_failed_at?: string
+          locked_until?: string | null
+          phone?: string
+        }
+        Relationships: []
+      }
       mfi_invites: {
         Row: {
           accepted_at: string | null
@@ -785,9 +809,44 @@ export type Database = {
         }
         Relationships: []
       }
+      pin_reset_requests: {
+        Row: {
+          created_at: string
+          handled_at: string | null
+          handled_by: string | null
+          id: string
+          name: string
+          note: string | null
+          phone: string
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          handled_at?: string | null
+          handled_by?: string | null
+          id?: string
+          name: string
+          note?: string | null
+          phone: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          handled_at?: string | null
+          handled_by?: string | null
+          id?: string
+          name?: string
+          note?: string | null
+          phone?: string
+          status?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           business_types: string[] | null
+          consent_at: string | null
+          consent_version: string | null
           created_at: string
           currency: string
           id: string
@@ -801,6 +860,8 @@ export type Database = {
         }
         Insert: {
           business_types?: string[] | null
+          consent_at?: string | null
+          consent_version?: string | null
           created_at?: string
           currency?: string
           id: string
@@ -814,6 +875,8 @@ export type Database = {
         }
         Update: {
           business_types?: string[] | null
+          consent_at?: string | null
+          consent_version?: string | null
           created_at?: string
           currency?: string
           id?: string
@@ -1001,6 +1064,7 @@ export type Database = {
           expires_at: string
         }[]
       }
+      clear_login_attempts: { Args: { _phone: string }; Returns: undefined }
       current_score_status: { Args: { _client_id: string }; Returns: string }
       current_user_has_role: {
         Args: { _role: Database["public"]["Enums"]["app_role"] }
@@ -1057,6 +1121,7 @@ export type Database = {
         Args: { _org_id: string; _phone: string }
         Returns: string
       }
+      login_attempt_status: { Args: { _phone: string }; Returns: Json }
       move_to_dlq: {
         Args: {
           dlq_name: string
@@ -1074,6 +1139,7 @@ export type Database = {
           read_ct: number
         }[]
       }
+      record_login_failure: { Args: { _phone: string }; Returns: Json }
       unlink_client_from_org: {
         Args: { _client_id: string }
         Returns: undefined

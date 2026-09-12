@@ -13,7 +13,10 @@ import { PhoneInput } from '@/components/PhoneInput';
 import { defaultLanguageForCountry } from '@/lib/defaultLanguageForCountry';
 import { setLanguage } from '@/lib/i18n';
 import { defaultCurrencyForCountry } from '@/lib/defaultCurrencyForCountry';
-import { PHONE_VERIFICATION_REQUIRED } from '@/lib/featureFlags';
+import { PHONE_VERIFICATION_REQUIRED, SELF_SIGNUP_ENABLED, LOGIN_MAX_ATTEMPTS } from '@/lib/featureFlags';
+import {
+  getLoginLockStatus, recordLoginFailure, clearLoginAttempts, submitPinResetRequest,
+} from '@/lib/pilotAuth';
 import type { Country } from 'react-phone-number-input';
 
 // Login uses derived email from phone for Supabase auth (mirrors what signup-verified-user does on the server).
@@ -68,8 +71,13 @@ export default function Login() {
   const [signupName, setSignupName] = useState('');
   const [signupPin, setSignupPin] = useState('');
 
+  // Lockout state
+  const [lockSeconds, setLockSeconds] = useState(0);
+
   // Forgot-PIN state
   const [forgotOpen, setForgotOpen] = useState(false);
+  const [resetSent, setResetSent] = useState(false);
+  const [resetBusy, setResetBusy] = useState(false);
   const [adminWhatsapp, setAdminWhatsapp] = useState<string | null>(null);
   const [resetName, setResetName] = useState('');
   const [resetPhone, setResetPhone] = useState('');
@@ -78,6 +86,19 @@ export default function Login() {
     if (!forgotOpen) return;
     getSetting(SETTING_ADMIN_WHATSAPP).then(setAdminWhatsapp).catch(() => setAdminWhatsapp(null));
   }, [forgotOpen]);
+
+  // Countdown while the number is locked out.
+  useEffect(() => {
+    if (lockSeconds <= 0) return;
+    const id = setInterval(() => {
+      setLockSeconds((s) => {
+        const next = s - 1;
+        if (next <= 0) { setError(''); return 0; }
+        return next;
+      });
+    }, 1000);
+    return () => clearInterval(id);
+  }, [lockSeconds]);
 
   const resetSignup = () => {
     setStep('phone');
@@ -98,11 +119,38 @@ export default function Login() {
     if (pin.length !== 4) { setError(t('enterPin')); return; }
     setLoading(true);
     try {
+      // Server-enforced lockout check before we even try the PIN.
+      const pre = await getLoginLockStatus(loginPhone);
+      if (pre.locked) {
+        setLockSeconds(pre.seconds_left);
+        setError(t('accountLocked', { minutes: Math.max(1, Math.ceil(pre.seconds_left / 60)) }));
+        return;
+      }
+
       const { error: signInErr } = await supabase.auth.signInWithPassword({
         email: phoneToEmail(loginPhone),
         password: pinToPassword(pin),
       });
-      if (signInErr) setError(t('incorrectLogin'));
+
+      if (signInErr) {
+        const after = await recordLoginFailure(loginPhone);
+        setPin('');
+        if (after.locked) {
+          setLockSeconds(after.seconds_left);
+          setError(t('accountLocked', { minutes: Math.max(1, Math.ceil(after.seconds_left / 60)) }));
+        } else {
+          const left = Math.max(0, LOGIN_MAX_ATTEMPTS - after.fails);
+          setError(
+            left > 0 && left <= 3
+              ? `${t('incorrectLogin')} ${t('attemptsLeft', { count: left })}`
+              : t('incorrectLogin'),
+          );
+        }
+        return;
+      }
+
+      setLockSeconds(0);
+      await clearLoginAttempts(loginPhone);
     } catch (err: any) {
       setError(err?.message || t('incorrectLogin'));
     } finally {
@@ -214,12 +262,26 @@ export default function Login() {
   // ───────── Forgot PIN ─────────
   if (forgotOpen) {
     const canSend = resetName.trim().length > 0 && resetPhone.trim().length > 0;
-    const handleSendReset = () => {
-      if (!adminWhatsapp || !canSend) return;
-      const msg = formatMessage(t('contactAdminMessageFrom'), {
-        name: resetName.trim(), phone: resetPhone.trim(),
-      });
-      openWhatsApp(adminWhatsapp, msg);
+    const handleSendReset = async () => {
+      if (!canSend || resetBusy) return;
+      setResetBusy(true);
+      setError('');
+      try {
+        // Always record the request in the admin queue, so it is never lost
+        // even if WhatsApp does not open on her phone.
+        await submitPinResetRequest(resetName, resetPhone);
+        setResetSent(true);
+      } catch {
+        setError(t('resetRequestFailed'));
+      } finally {
+        setResetBusy(false);
+      }
+      if (adminWhatsapp) {
+        const msg = formatMessage(t('contactAdminMessageFrom'), {
+          name: resetName.trim(), phone: resetPhone.trim(),
+        });
+        openWhatsApp(adminWhatsapp, msg);
+      }
     };
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center px-6">
@@ -233,15 +295,31 @@ export default function Login() {
             <Input placeholder={t('yourName')} value={resetName} onChange={e => setResetName(e.target.value)} className="h-12" autoComplete="name" />
             <Input type="tel" placeholder={t('yourPhone')} value={resetPhone} onChange={e => setResetPhone(e.target.value)} className="h-12" autoComplete="tel" inputMode="tel" />
           </div>
-          {adminWhatsapp ? (
-            <Button onClick={handleSendReset} disabled={!canSend} className="w-full h-12 gap-2 bg-success text-success-foreground hover:bg-success/90 mb-3">
-              <MessageCircle className="w-4 h-4" />
-              {t('contactAdminWhatsapp')}
-            </Button>
-          ) : (
-            <p className="text-sm text-muted-foreground text-center mb-3">{t('adminNotConfigured')}</p>
-          )}
-          <Button variant="outline" onClick={() => setForgotOpen(false)} className="w-full h-12">← {t('backToLogin')}</Button>
+          <Button onClick={handleSendReset} disabled={!canSend || resetBusy} className="w-full h-12 gap-2 bg-success text-success-foreground hover:bg-success/90 mb-3">
+            <MessageCircle className="w-4 h-4" />
+            {resetBusy ? '...' : t('contactAdminWhatsapp')}
+          </Button>
+          {resetSent && <p className="text-sm text-success text-center mb-3">{t('resetRequestSaved')}</p>}
+          {error && <p className="text-sm text-destructive text-center mb-3">{error}</p>}
+          <Button variant="outline" onClick={() => { setForgotOpen(false); setResetSent(false); setError(''); }} className="w-full h-12">← {t('backToLogin')}</Button>
+        </div>
+      </div>
+    );
+  }
+
+  // ───────── Signup closed during the pilot (admin creates accounts) ─────────
+  if (isSignup && !SELF_SIGNUP_ENABLED) {
+    return (
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center px-6">
+        <div className="w-full max-w-sm text-center">
+          <div className="flex flex-col items-center mb-6">
+            <Brand size="md" showWordmark />
+          </div>
+          <h2 className="text-lg font-semibold text-foreground mb-2">{t('signupClosedTitle')}</h2>
+          <p className="text-sm text-muted-foreground mb-6">{t('signupClosedHelp')}</p>
+          <Button variant="outline" onClick={() => setIsSignup(false)} className="w-full h-12">
+            ← {t('backToLogin')}
+          </Button>
         </div>
       </div>
     );
@@ -378,15 +456,21 @@ export default function Login() {
             <p className="text-xs text-muted-foreground mt-1 text-center">{t('enterPin')}</p>
           </div>
           {error && <p className="text-destructive text-sm text-center">{error}</p>}
-          <Button type="submit" className="w-full h-12 text-base font-semibold" disabled={loading}>
-            {loading ? '...' : t('login')}
+          <Button type="submit" className="w-full h-12 text-base font-semibold" disabled={loading || lockSeconds > 0}>
+            {loading
+              ? '...'
+              : lockSeconds > 0
+                ? `${Math.floor(lockSeconds / 60)}:${String(lockSeconds % 60).padStart(2, '0')}`
+                : t('login')}
           </Button>
           <button type="button" onClick={() => { setForgotOpen(true); setError(''); }} className="w-full text-center text-sm text-primary underline">
             {t('forgotPin')}
           </button>
-          <button type="button" onClick={() => { setIsSignup(true); setError(''); resetSignup(); }}            className="w-full text-center text-sm text-primary underline">
-            {t('createAccount')}
-          </button>
+          {SELF_SIGNUP_ENABLED && (
+            <button type="button" onClick={() => { setIsSignup(true); setError(''); resetSignup(); }} className="w-full text-center text-sm text-primary underline">
+              {t('createAccount')}
+            </button>
+          )}
         </form>
         <p className="text-center mt-6">
           <a href="/partner" className="text-[11px] text-muted-foreground/50 hover:text-muted-foreground">
