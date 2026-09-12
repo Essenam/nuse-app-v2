@@ -20,7 +20,7 @@ export default function PinChangeBanner() {
         <Button size="sm" variant="default" onClick={() => setOpen(true)} className="min-h-10">
           {t('changePin')}
         </Button>
-        <button aria-label={t('close')} onClick={() => setDismissed(true)} className="w-10 h-10 inline-flex items-center justify-center text-muted-foreground hover:text-foreground">
+        <button aria-label={t('cancel')} onClick={() => setDismissed(true)} className="w-10 h-10 inline-flex items-center justify-center text-muted-foreground hover:text-foreground">
           <X className="w-4 h-4" />
         </button>
       </div>
