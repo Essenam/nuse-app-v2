@@ -129,7 +129,7 @@ export default function Learn() {
     const total = activeLesson.quiz.length;
     const isPerfect = quizScore === total;
     return (
-      <div className="pb-20 px-4 pt-4 max-w-lg mx-auto text-center">
+      <div className="pb-[calc(6rem+env(safe-area-inset-bottom))] px-4 pt-4 max-w-lg mx-auto text-center">
         <div className="mt-12">
           <p className="text-5xl mb-4">{isPerfect ? '🎉' : '👏'}</p>
           <h2 className="text-2xl font-bold mb-2">{isPerfect ? t('perfectScore') : t('wellDone')}</h2>
@@ -143,7 +143,7 @@ export default function Learn() {
   if (activeLesson && quizMode) {
     const q = activeLesson.quiz[quizIndex];
     return (
-      <div className="pb-20 px-4 pt-4 max-w-lg mx-auto">
+      <div className="pb-[calc(6rem+env(safe-area-inset-bottom))] px-4 pt-4 max-w-lg mx-auto">
         <button onClick={backToList} className="flex items-center gap-1 text-muted-foreground mb-4 min-h-[44px]"><ArrowLeft className="w-5 h-5" /> {t('lessons')}</button>
         <p className="text-sm text-muted-foreground mb-2">{t('quiz')} {quizIndex + 1}/{activeLesson.quiz.length}</p>
         <div className="flex items-start gap-2 mb-4">
@@ -214,7 +214,7 @@ export default function Learn() {
         : baseUrl.replace(/\.mp4$/, `-${videoLang}.mp4`)
       : undefined;
     return (
-      <div className="pb-20 px-4 pt-4 max-w-lg mx-auto">
+      <div className="pb-[calc(6rem+env(safe-area-inset-bottom))] px-4 pt-4 max-w-lg mx-auto">
         <button onClick={backToList} className="flex items-center gap-1 text-muted-foreground mb-4 min-h-[44px]"><ArrowLeft className="w-5 h-5" /> {t('lessons')}</button>
         <h2 className="text-xl font-bold mb-2">{t(activeLesson.titleKey)}</h2>
         <p className="text-muted-foreground mb-4">{t(activeLesson.descKey)}</p>
@@ -233,7 +233,7 @@ export default function Learn() {
   }
 
   return (
-    <div className="pb-20 px-4 pt-4 max-w-lg mx-auto">
+    <div className="pb-[calc(6rem+env(safe-area-inset-bottom))] px-4 pt-4 max-w-lg mx-auto">
       <h1 className="text-xl font-bold mb-1">{t('lessons')}</h1>
       <p className="text-sm text-muted-foreground mb-2">{completedCount}/{lessons.length} {t('completed')}</p>
       <Progress value={(completedCount / lessons.length) * 100} className="h-2 mb-4" />
@@ -242,15 +242,15 @@ export default function Learn() {
           const done = progress.find(p => p.lesson_id === lesson.id)?.completed;
           return (
             <Card key={lesson.id} className="cursor-pointer hover:shadow-md transition-shadow" onClick={() => setActiveLesson(lesson)}>
-              <CardContent className="py-4 px-4 flex items-center gap-3">
+              <CardContent className="py-4 px-3.5 flex items-center gap-3">
                 <div className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 ${done ? 'bg-success/10' : 'bg-primary/10'}`}>
                   {done ? <CheckCircle2 className="w-5 h-5 text-success" /> : <PlayCircle className="w-5 h-5 text-primary" />}
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="font-medium text-sm">{t(lesson.titleKey)}</p>
-                  <p className="text-xs text-muted-foreground">{t(lesson.descKey)}</p>
+                  <p className="text-xs text-muted-foreground leading-snug line-clamp-2">{t(lesson.descKey)}</p>
                 </div>
-                <span className="text-xs text-muted-foreground whitespace-nowrap">{lesson.duration}</span>
+                <span className="text-[11px] text-muted-foreground whitespace-nowrap">{lesson.duration}</span>
               </CardContent>
             </Card>
           );

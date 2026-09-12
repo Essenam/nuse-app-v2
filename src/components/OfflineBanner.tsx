@@ -20,7 +20,7 @@ export default function OfflineBanner() {
 
   if (!online) {
     return (
-      <div className="bg-secondary text-secondary-foreground text-center py-2 text-sm flex items-center justify-center gap-2">
+      <div className="bg-secondary text-secondary-foreground text-center px-3 py-2 text-sm flex flex-wrap items-center justify-center gap-2 leading-snug">
         <WifiOff className="w-4 h-4" />
         {t('offline')}
         {pending > 0 && (
@@ -32,7 +32,7 @@ export default function OfflineBanner() {
 
   if (pending > 0) {
     return (
-      <div className="bg-primary/10 text-primary text-center py-2 text-sm flex items-center justify-center gap-2">
+      <div className="bg-primary/10 text-primary text-center px-3 py-2 text-sm flex flex-wrap items-center justify-center gap-2 leading-snug">
         <CloudUpload className="w-4 h-4 animate-pulse" />
         {t('syncing')} · {pending}
       </div>

@@ -19,20 +19,20 @@ export default function BottomNav() {
   ];
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 bg-card border-t border-border z-50">
-      <div className="flex justify-around items-center h-16 max-w-lg mx-auto">
+    <nav className="fixed bottom-0 left-0 right-0 bg-card/95 backdrop-blur-sm border-t border-border z-50 pb-[env(safe-area-inset-bottom)]">
+      <div className="grid grid-cols-4 items-center min-h-16 max-w-lg mx-auto px-2">
         {tabs.map(({ path, icon: Icon, label }) => {
           const active = location.pathname === path;
           return (
             <button
               key={path}
               onClick={() => navigate(path)}
-              className={`flex flex-col items-center justify-center min-w-[56px] min-h-[48px] gap-0.5 transition-colors ${
-                active ? 'text-primary' : 'text-muted-foreground'
+              className={`relative flex min-w-0 flex-col items-center justify-center min-h-[56px] gap-1 rounded-lg px-1 transition-colors ${
+                active ? 'text-primary bg-primary/10' : 'text-muted-foreground'
               }`}
             >
               <Icon className="w-5 h-5" />
-              <span className="text-[10px] font-medium">{t(label)}</span>
+              <span className="w-full truncate text-center text-[11px] font-medium leading-none">{t(label)}</span>
             </button>
           );
         })}
