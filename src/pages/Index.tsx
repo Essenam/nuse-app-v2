@@ -65,12 +65,12 @@ export default function Index() {
   const todayStr = new Date().toLocaleDateString(locale, { weekday: 'long', month: 'long', day: 'numeric' });
 
   return (
-    <div className="pb-24 px-4 pt-5 max-w-lg mx-auto">
+    <div className="pb-[calc(6rem+env(safe-area-inset-bottom))] px-4 pt-5 max-w-lg mx-auto">
 
       {/* ── 1. Greeting ── */}
-      <div className="flex items-start justify-between gap-2 mb-6">
-        <div>
-          <h1 className="text-2xl font-bold leading-tight">
+      <div className="flex items-start justify-between gap-3 mb-6">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold leading-tight break-words">
             {t('hello')}, {profile?.name || t('friend')} 👋
           </h1>
           <p className="text-sm text-muted-foreground mt-0.5">{todayStr}</p>
@@ -85,7 +85,7 @@ export default function Index() {
       />
 
       {/* ── 2. Today's Snapshot ── */}
-      <div className="grid grid-cols-3 gap-3 mb-6">
+      <div className="grid grid-cols-2 gap-3 mb-6">
         <SnapshotCard
           icon={<ArrowUpCircle className="w-5 h-5" />}
           iconBg="bg-success/10"
@@ -202,16 +202,18 @@ function SnapshotCard({
   hasData: boolean;
 }) {
   return (
-    <Card className="overflow-hidden">
-      <CardContent className="pt-3 pb-3 px-3">
-        <div className={`w-8 h-8 rounded-lg ${iconBg} flex items-center justify-center mb-2 ${iconColor}`}>
-          {icon}
+    <Card className="overflow-hidden last:col-span-2">
+      <CardContent className="p-3.5">
+        <div className="flex items-start justify-between gap-2 mb-2">
+          <div className={`w-8 h-8 rounded-lg ${iconBg} flex items-center justify-center shrink-0 ${iconColor}`}>
+            {icon}
+          </div>
+          <SpeakButton textKey={labelKey} className="w-8 h-8 shrink-0 bg-transparent hover:bg-primary/10" />
         </div>
-        <p className="text-[10px] text-muted-foreground leading-tight font-medium">{label}</p>
-        <SpeakButton textKey={labelKey} className="w-5 h-5 mb-1 bg-transparent hover:bg-primary/10" />
+        <p className="min-h-7 text-xs text-muted-foreground leading-tight font-medium">{label}</p>
         {hasData ? (
           <>
-            <p className={`text-sm font-bold leading-tight ${valueColor}`}>
+            <p className={`text-lg font-bold leading-tight break-words ${valueColor}`}>
               {value.toLocaleString()}
             </p>
             <p className="text-[10px] text-muted-foreground">CFA</p>

@@ -141,7 +141,7 @@ export default function You() {
   };
 
   return (
-    <div className="pb-20 px-4 pt-4 max-w-lg mx-auto">
+    <div className="pb-[calc(6rem+env(safe-area-inset-bottom))] px-4 pt-4 max-w-lg mx-auto">
       <h1 className="text-xl font-bold mb-4">{t('settings')}</h1>
 
       <AchievementsCard transactions={transactions} lessonProgress={lessonProgress} />
@@ -169,11 +169,11 @@ export default function You() {
 
       <Card className="mb-4">
         <CardContent className="pt-4 space-y-3">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-sm font-semibold flex items-center gap-2">
               <Wallet className="w-4 h-4 text-primary" /> {t('myLoans')}
             </h3>
-            <Button size="sm" variant="outline" onClick={() => setShowAddLoan((v) => !v)} className="h-8 gap-1">
+            <Button size="sm" variant="outline" onClick={() => setShowAddLoan((v) => !v)} className="min-h-11 gap-1">
               <Plus className="w-3.5 h-3.5" /> {t('addLoan')}
             </Button>
           </div>
@@ -208,7 +208,7 @@ export default function You() {
                 <Label className="text-xs">{t('loanAmountLabel')}</Label>
                 <Input type="number" inputMode="numeric" value={loanAmount} onChange={(e) => setLoanAmount(e.target.value)} placeholder="100000" />
               </div>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 min-[380px]:grid-cols-2 gap-2">
                 <div>
                   <Label className="text-xs">{t('loanTermLabel')}</Label>
                   <Input type="number" inputMode="numeric" value={loanTerm} onChange={(e) => setLoanTerm(e.target.value)} placeholder="12" />

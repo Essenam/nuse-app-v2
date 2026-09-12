@@ -544,7 +544,7 @@ function EntrySheet({
 
   return (
     <Dialog open={open} onOpenChange={(o) => (o ? null : handleClose())}>
-      <DialogContent className="max-w-md p-0 gap-0 max-h-[92vh] overflow-y-auto">
+      <DialogContent className="w-[calc(100%_-_1rem)] max-w-md p-0 gap-0 max-h-[calc(100dvh_-_1rem)] overflow-y-auto rounded-xl">
         <DialogHeader className="px-4 pt-4 pb-2 border-b">
           <DialogTitle className="flex items-center gap-2 text-base">
             <span className="text-xl">{activity.iconEmoji}</span>
@@ -706,15 +706,15 @@ function EntrySheet({
           )}
         </div>
 
-        <DialogFooter className="px-4 pb-4 pt-2 border-t gap-2 sm:gap-2">
-          <Button variant="outline" onClick={handleClose} className="flex-1 h-11">
+        <DialogFooter className="sticky bottom-0 bg-card px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 border-t grid grid-cols-2 gap-2 sm:gap-2">
+          <Button variant="outline" onClick={handleClose} className="w-full h-12">
             <ArrowLeft className="w-4 h-4 mr-1" />
             {t('cancel')}
           </Button>
           <Button
             onClick={handleSave}
             disabled={!amount || scanning || transcribing || recording}
-            className="flex-1 h-11 text-base font-semibold"
+            className="w-full h-12 text-base font-semibold"
           >
             {t('save')}
           </Button>
@@ -740,7 +740,7 @@ function ActivityCard({
   return (
     <button
       onClick={onClick}
-      className={`relative w-full text-left rounded-2xl border-2 ${activity.colorBorder} ${activity.colorBg} p-4 hover:opacity-90 active:opacity-75 transition-all`}
+      className={`relative w-full min-h-[148px] text-left rounded-2xl border-2 ${activity.colorBorder} ${activity.colorBg} p-3.5 hover:opacity-90 active:opacity-75 transition-all`}
     >
       {/* Audio guide button — top right, only shown when enabled */}
       <div className="absolute top-2 right-2">
@@ -748,8 +748,8 @@ function ActivityCard({
       </div>
 
       <div className="text-3xl mb-2">{activity.iconEmoji}</div>
-      <p className={`text-base font-bold ${activity.colorText}`}>{t(activity.labelKey)}</p>
-      <p className="text-xs text-muted-foreground mt-0.5">{t(activity.subtitleKey)}</p>
+      <p className={`pr-7 text-sm min-[380px]:text-base font-bold leading-snug break-words ${activity.colorText}`}>{t(activity.labelKey)}</p>
+      <p className="text-[11px] min-[380px]:text-xs leading-snug text-muted-foreground mt-1 break-words">{t(activity.subtitleKey)}</p>
       {todayTotal > 0 && (
         <p className={`text-sm font-semibold mt-2 ${activity.colorText}`}>
           {todayTotal.toLocaleString()} CFA {t('today')}
@@ -857,12 +857,12 @@ export default function Record() {
   })();
 
   return (
-    <div className="pb-24 px-4 pt-5 max-w-lg mx-auto">
+    <div className="pb-[calc(6rem+env(safe-area-inset-bottom))] px-4 pt-5 max-w-lg mx-auto">
 
       {/* Greeting */}
       <div className="flex items-start justify-between gap-2 mb-5">
-        <div>
-          <h1 className="text-2xl font-bold leading-tight">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold leading-tight break-words">
             {t('hello')}, {profile?.name || t('friend')} 👋
           </h1>
           <p className="text-sm text-muted-foreground mt-0.5">{dateLabel}</p>
@@ -872,7 +872,8 @@ export default function Record() {
           {/* Date picker trigger */}
           <button
             onClick={() => setShowDatePicker((v) => !v)}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full border border-border bg-card text-xs font-medium text-muted-foreground hover:bg-accent/50 transition-colors"
+            aria-label={t('date')}
+            className="inline-flex w-11 h-11 items-center justify-center rounded-full border border-border bg-card text-xs font-medium text-muted-foreground hover:bg-accent/50 transition-colors"
           >
             <CalendarDays className="w-3.5 h-3.5" />
           </button>
@@ -923,7 +924,7 @@ export default function Record() {
                 const label = stripPendingPrefix(tx.description) || catLabel(tx.category || 'other');
                 const actionLabel = isIncome ? t('markReceived') : t('markPaid');
                 return (
-                  <div key={tx.id} className="flex items-center gap-3 py-2.5 px-1">
+                  <div key={tx.id} className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 py-2.5 px-1">
                     <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 text-sm bg-amber-100 dark:bg-amber-900/40">
                       {isIncome ? '⏳' : '🕐'}
                     </div>
@@ -936,7 +937,7 @@ export default function Record() {
                     <Button
                       size="sm"
                       variant="outline"
-                      className="h-7 text-xs border-amber-300 text-amber-700 hover:bg-amber-100 dark:border-amber-700 dark:text-amber-400 whitespace-nowrap flex-shrink-0"
+                      className="col-start-2 min-h-10 justify-self-start text-xs border-amber-300 text-amber-700 hover:bg-amber-100 dark:border-amber-700 dark:text-amber-400 whitespace-normal"
                       onClick={async () => {
                         await resolvePendingTx(tx.id, tx.description);
                         queryClient.invalidateQueries({ queryKey: ['transactions', user?.id] });

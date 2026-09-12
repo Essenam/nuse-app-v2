@@ -125,7 +125,7 @@ export default function Onboarding() {
 
   // Consent screen (shown once, right after the welcome screen)
   const consentScreen = (
-    <div className="min-h-screen bg-background flex flex-col px-6 py-8">
+    <div className="min-h-[100dvh] bg-background flex flex-col px-4 py-6 sm:px-6 sm:py-8">
       <div className="w-full max-w-sm mx-auto flex-1 flex flex-col">
         <h1 className="text-2xl font-bold text-foreground mb-1">{t('consentTitle')}</h1>
         <p className="text-muted-foreground mb-4 text-sm">{t('consentIntro')}</p>
@@ -181,7 +181,7 @@ export default function Onboarding() {
   // Step -1: welcome screen
   if (step === -1) {
     return (
-      <div className="min-h-screen bg-background flex flex-col items-center justify-center px-6 text-center">
+      <div className="min-h-[100dvh] bg-background flex flex-col items-center justify-center px-5 py-6 text-center">
         <div className="w-full max-w-sm">
           <div className="text-6xl mb-6">👋</div>
           <h1 className="text-3xl font-bold text-foreground mb-3">
@@ -202,7 +202,7 @@ export default function Onboarding() {
   if (!consentDone) return consentScreen;
 
   return (
-    <div className="min-h-screen bg-background flex flex-col px-6 py-8">
+    <div className="min-h-[100dvh] bg-background flex flex-col px-4 py-6 sm:px-6 sm:py-8">
       <div className="w-full max-w-sm mx-auto flex-1 flex flex-col">
         <div className="flex gap-2 mb-6">
           {Array.from({ length: totalSteps }).map((_, i) => (

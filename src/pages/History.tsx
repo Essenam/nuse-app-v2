@@ -60,7 +60,7 @@ export default function History() {
 
   if (transactions.length === 0) {
     return (
-      <div className="pb-20 px-4 pt-4 max-w-lg mx-auto">
+      <div className="pb-[calc(6rem+env(safe-area-inset-bottom))] px-4 pt-4 max-w-lg mx-auto">
         <h1 className="text-xl font-bold mb-4">{t('history')}</h1>
         <p className="text-muted-foreground text-center mt-12">{t('noTransactions')}</p>
       </div>
@@ -68,7 +68,7 @@ export default function History() {
   }
 
   return (
-    <div className="pb-20 px-4 pt-4 max-w-lg mx-auto">
+    <div className="pb-[calc(6rem+env(safe-area-inset-bottom))] px-4 pt-4 max-w-lg mx-auto">
       <h1 className="text-xl font-bold mb-4">{t('history')}</h1>
       <div className="space-y-2">
         {transactions.map(tx => (
@@ -92,8 +92,8 @@ export default function History() {
                   </div>
                 </div>
               ) : (
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3 flex-1 min-w-0">
+                <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-1">
+                  <div className="flex items-center gap-3 min-w-0">
                     <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${tx.type === 'income' ? 'bg-success/10' : 'bg-destructive/10'}`}>
                       {tx.type === 'income' ? <TrendingUp className="w-4 h-4 text-success" /> : <TrendingDown className="w-4 h-4 text-destructive" />}
                     </div>
@@ -115,14 +115,14 @@ export default function History() {
                       </p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className={`font-bold text-sm whitespace-nowrap ${tx.type === 'income' ? 'text-success' : 'text-destructive'}`}>
+                   <div className="flex flex-wrap items-center justify-end gap-0 self-center max-w-[148px] min-[390px]:max-w-none">
+                     <span className={`w-full min-[390px]:w-auto font-bold text-sm text-right whitespace-nowrap ${tx.type === 'income' ? 'text-success' : 'text-destructive'}`}>
                       {tx.type === 'income' ? '+' : '-'}{Number(tx.amount).toLocaleString()} CFA
                     </span>
                     {!isPending(tx.id) && (
-                      <button onClick={() => startEdit(tx)} className="p-2 text-muted-foreground hover:text-foreground min-h-[44px]"><Pencil className="w-4 h-4" /></button>
+                     <button aria-label={t('edit')} onClick={() => startEdit(tx)} className="w-11 h-11 inline-flex items-center justify-center text-muted-foreground hover:text-foreground"><Pencil className="w-4 h-4" /></button>
                     )}
-                    <button onClick={() => setDeleteId(tx.id)} className="p-2 text-muted-foreground hover:text-destructive min-h-[44px]"><Trash2 className="w-4 h-4" /></button>
+                     <button aria-label={t('delete')} onClick={() => setDeleteId(tx.id)} className="w-11 h-11 inline-flex items-center justify-center text-muted-foreground hover:text-destructive"><Trash2 className="w-4 h-4" /></button>
                   </div>
                 </div>
               )}

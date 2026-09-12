@@ -41,10 +41,10 @@ export default function Loans() {
   const eligible = score.loanReady;
 
   return (
-    <div className="pb-24 px-4 pt-4 max-w-lg mx-auto space-y-4">
-      <div className="flex items-center justify-between">
+    <div className="pb-[calc(6rem+env(safe-area-inset-bottom))] px-4 pt-4 max-w-lg mx-auto space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-bold">{t('loans')}</h1>
-        <Button variant="ghost" size="sm" onClick={() => navigate('/loans/calculator')} className="gap-1 text-xs">
+        <Button variant="outline" size="sm" onClick={() => navigate('/loans/calculator')} className="min-h-11 gap-1 text-xs">
           <Calculator className="w-4 h-4" /> {t('loanCalculator')}
         </Button>
       </div>
@@ -89,9 +89,9 @@ function ApplicationRow({ app }: { app: LoanApplication & { lenders?: { name: st
     <Card className="cursor-pointer hover:border-primary/40 transition-colors" onClick={() => navigate(`/loans/applications/${app.id}`)}>
       <CardContent className="py-3 px-4 flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <p className="font-medium text-sm truncate">{lenderName}</p>
-            <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${statusColor(app.status)}`}>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <p className="font-medium text-sm truncate max-w-full">{lenderName}</p>
+            <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium whitespace-nowrap ${statusColor(app.status)}`}>
               {t(`loanStatus_${app.status}`)}
             </span>
           </div>
