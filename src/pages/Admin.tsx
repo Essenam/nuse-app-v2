@@ -47,7 +47,7 @@ export default function Admin() {
   };
 
   return (
-    <div className="pb-8 px-4 pt-4 max-w-4xl mx-auto">
+    <div className="pb-[calc(6rem+env(safe-area-inset-bottom))] px-4 pt-4 max-w-4xl mx-auto">
       <div className="flex items-center justify-between mb-4">
         <h1 className="text-xl font-bold flex items-center gap-2">
           🛡️ {t('admin')}
