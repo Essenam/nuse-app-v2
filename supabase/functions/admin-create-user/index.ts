@@ -163,14 +163,13 @@ Deno.serve(async (req) => {
       }
 
       const pin = generatePin();
-      const password = pinToPassword(pin);
 
-      const { error: updErr } = await admin.auth.admin.updateUserById(
-        targetUserId,
-        { password },
+      const { error: updErr } = await admin.from("pin_credentials").upsert(
+        { user_id: targetUserId, pin_hash: await hashPin(pin), failed_attempts: 0, locked_until: null },
+        { onConflict: "user_id" },
       );
       if (updErr) {
-        console.error("admin updateUser error:", updErr);
+        console.error("admin pin reset error:", updErr);
         return new Response(JSON.stringify({ error: "reset_failed" }), {
           status: 400,
           headers: { ...getCorsHeaders(req), "Content-Type": "application/json" },
