@@ -1,18 +1,10 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { getCorsHeaders } from '../_shared/cors.ts';
-
-
-function generatePin(): string {
-  return String(Math.floor(1000 + Math.random() * 9000));
-}
+import { generatePin, hashPin, randomAuthPassword } from '../_shared/pin.ts';
 
 function phoneToEmail(phone: string): string {
   const cleaned = phone.replace(/\D/g, "");
   return `${cleaned}@nuse.local`;
-}
-
-function pinToPassword(pin: string): string {
-  return `nuse_${pin}`;
 }
 
 Deno.serve(async (req) => {
@@ -90,12 +82,11 @@ Deno.serve(async (req) => {
 
       const pin = generatePin();
       const email = phoneToEmail(cleaned);
-      const password = pinToPassword(pin);
 
       const { data: created, error: createErr } =
         await admin.auth.admin.createUser({
           email,
-          password,
+          password: randomAuthPassword(),
           email_confirm: true,
           user_metadata: {
             name,
@@ -112,6 +103,21 @@ Deno.serve(async (req) => {
           status: 400,
           headers: { ...getCorsHeaders(req), "Content-Type": "application/json" },
         });
+      }
+
+      // Store the PIN as a slow salted hash (server-side only)
+      if (created.user?.id) {
+        const { error: credErr } = await admin.from("pin_credentials").upsert(
+          { user_id: created.user.id, pin_hash: await hashPin(pin), failed_attempts: 0, locked_until: null },
+          { onConflict: "user_id" },
+        );
+        if (credErr) {
+          console.error("admin pin_credentials error:", credErr);
+          return new Response(JSON.stringify({ error: "create_failed" }), {
+            status: 400,
+            headers: { ...getCorsHeaders(req), "Content-Type": "application/json" },
+          });
+        }
       }
 
       // Fire-and-forget admin notification email
@@ -157,14 +163,13 @@ Deno.serve(async (req) => {
       }
 
       const pin = generatePin();
-      const password = pinToPassword(pin);
 
-      const { error: updErr } = await admin.auth.admin.updateUserById(
-        targetUserId,
-        { password },
+      const { error: updErr } = await admin.from("pin_credentials").upsert(
+        { user_id: targetUserId, pin_hash: await hashPin(pin), failed_attempts: 0, locked_until: null },
+        { onConflict: "user_id" },
       );
       if (updErr) {
-        console.error("admin updateUser error:", updErr);
+        console.error("admin pin reset error:", updErr);
         return new Response(JSON.stringify({ error: "reset_failed" }), {
           status: 400,
           headers: { ...getCorsHeaders(req), "Content-Type": "application/json" },
@@ -217,6 +222,41 @@ Deno.serve(async (req) => {
       }
 
       return new Response(JSON.stringify({ ok: true }), {
+        headers: { ...getCorsHeaders(req), "Content-Type": "application/json" },
+      });
+    }
+
+    if (action === "rotate_legacy_passwords") {
+      // One-off, idempotent: any profile predating pin_credentials still has the
+      // guessable nuse_<pin> Auth password. Replace it with a random value.
+      // Only the Auth password field is touched; no app data is read or changed.
+      const { data: profiles, error: profErr } = await admin.from("profiles").select("id");
+      if (profErr) {
+        console.error("rotate: profiles read error", profErr);
+        return new Response(JSON.stringify({ error: "rotate_failed" }), {
+          status: 400,
+          headers: { ...getCorsHeaders(req), "Content-Type": "application/json" },
+        });
+      }
+      const { data: creds } = await admin.from("pin_credentials").select("user_id");
+      const haveCreds = new Set((creds ?? []).map((c: { user_id: string }) => c.user_id));
+
+      let rotated = 0;
+      let failed = 0;
+      for (const p of profiles ?? []) {
+        if (haveCreds.has(p.id)) continue;
+        const { error } = await admin.auth.admin.updateUserById(p.id, {
+          password: randomAuthPassword(),
+        });
+        if (error) {
+          console.error("rotate: updateUserById failed", p.id, error);
+          failed++;
+        } else {
+          rotated++;
+        }
+      }
+
+      return new Response(JSON.stringify({ ok: true, rotated, failed }), {
         headers: { ...getCorsHeaders(req), "Content-Type": "application/json" },
       });
     }

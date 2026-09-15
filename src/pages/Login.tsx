@@ -19,13 +19,23 @@ import {
 } from '@/lib/pilotAuth';
 import type { Country } from 'react-phone-number-input';
 
-// Login uses derived email from phone for Supabase auth (mirrors what signup-verified-user does on the server).
-function phoneToEmail(phone: string): string {
-  const cleaned = phone.replace(/\D/g, '');
-  return `${cleaned}@nuse.local`;
+// The PIN is verified server-side by the login-with-pin edge function, which
+// returns a one-time token we exchange for a session. The PIN is never used as
+// an auth password and never leaves this request.
+async function errorCodeFrom(err: unknown, data: any): Promise<string | undefined> {
+  if (data?.error) return data.error as string;
+  const ctx = (err as any)?.context;
+  if (ctx && typeof ctx.json === 'function') {
+    try {
+      const body = await ctx.json();
+      if (body?.error) return body.error as string;
+    } catch { /* not JSON */ }
+  }
+  return undefined;
 }
-function pinToPassword(pin: string): string {
-  return `nuse_${pin}`;
+
+async function signInWithTokenHash(tokenHash: string) {
+  return supabase.auth.verifyOtp({ token_hash: tokenHash, type: 'magiclink' });
 }
 
 type SignupStep = 'phone' | 'verify' | 'profile';
@@ -127,10 +137,25 @@ export default function Login() {
         return;
       }
 
-      const { error: signInErr } = await supabase.auth.signInWithPassword({
-        email: phoneToEmail(loginPhone),
-        password: pinToPassword(pin),
+      // PIN is checked server-side (hashed + rate limited), then exchanged for a session.
+      const { data: loginData, error: loginErr } = await supabase.functions.invoke('login-with-pin', {
+        body: { phone: loginPhone, pin },
       });
+      const code = await errorCodeFrom(loginErr, loginData);
+      let signInErr: unknown = loginErr || (code ? new Error(code) : null);
+
+      if (!code && loginData?.token_hash) {
+        const { error: otpErr } = await signInWithTokenHash(loginData.token_hash);
+        signInErr = otpErr;
+      }
+
+      if (code === 'too_many_attempts') {
+        const secs = Number(loginData?.seconds_left) || 15 * 60;
+        setPin('');
+        setLockSeconds(secs);
+        setError(t('accountLocked', { minutes: Math.max(1, Math.ceil(secs / 60)) }));
+        return;
+      }
 
       if (signInErr) {
         const after = await recordLoginFailure(loginPhone);
@@ -246,12 +271,13 @@ export default function Login() {
         else setError(t('incorrectLogin'));
         return;
       }
-      // Auto-login
-      const { error: signInErr } = await supabase.auth.signInWithPassword({
-        email: phoneToEmail(signupPhone),
-        password: pinToPassword(signupPin),
-      });
-      if (signInErr) setError(signInErr.message);
+      // Auto-login with the one-time token the server minted for this new account.
+      if (data?.token_hash) {
+        const { error: otpErr } = await signInWithTokenHash(data.token_hash);
+        if (otpErr) setError(t('incorrectLogin'));
+      } else {
+        setError(t('incorrectLogin'));
+      }
     } catch (err: any) {
       setError(err?.message || t('incorrectLogin'));
     } finally {

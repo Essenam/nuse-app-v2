@@ -20,8 +20,12 @@ export default function ChangePinDialog({ open, onOpenChange }: { open: boolean;
     if (!user) return;
     setSaving(true);
     try {
-      const { error } = await supabase.auth.updateUser({ password: `nuse_${pin}` });
+      // The PIN is hashed and stored server-side; it is never an auth password.
+      const { data, error } = await supabase.functions.invoke('change-pin', {
+        body: { newPin: pin },
+      });
       if (error) throw error;
+      if (data?.error) throw new Error(t('incorrectLogin'));
       const { error: pErr } = await supabase
         .from('profiles')
         .update({ must_change_pin: false })
