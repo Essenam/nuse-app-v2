@@ -646,10 +646,10 @@ function UsersTab({ queryClient, toast, isSuperAdmin }: { queryClient: any; toas
               <ShieldCheck className="w-4 h-4" /> Rotate legacy passwords
             </h3>
             <p className="text-xs text-muted-foreground mb-3">
-              One-off cleanup for accounts created before server-side PIN checking: replaces their
-              old, guessable internal password with a random one. Safe to run more than once — it
-              only touches accounts that don't have a PIN record yet, and never touches app data.
-              Those accounts still need a "reset PIN" from you before she can log in again.
+              One-off cleanup for women's accounts created before server-side PIN checking: replaces
+              their old, guessable internal password with a random one. Safe to run more than once.
+              Partner, staff and admin logins are never touched, and no app data changes. Each
+              affected woman still needs a "reset PIN" from you before she can log in again.
             </p>
             <Button
               size="sm"
