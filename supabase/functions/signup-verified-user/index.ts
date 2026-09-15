@@ -103,11 +103,12 @@ Deno.serve(async (req) => {
     );
 
     const email = phoneToEmail(normalized);
-    const password = pinToPassword(pin);
 
-    const { error: createErr } = await admin.auth.admin.createUser({
+    // The Auth password is a long random value nobody ever sees or reuses; the
+    // PIN lives only as a slow salted hash in pin_credentials.
+    const { data: created, error: createErr } = await admin.auth.admin.createUser({
       email,
-      password,
+      password: randomAuthPassword(),
       email_confirm: true,
       user_metadata: {
         name: name.trim(),
