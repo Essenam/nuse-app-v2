@@ -264,3 +264,16 @@ export async function adminDeleteUser(userId: string): Promise<void> {
   if (data?.error) throw new Error(data.error);
 }
 
+// Admin: one-off cleanup — rotates the internal Supabase Auth password on any
+// account that predates the pin_credentials table, so the old guessable
+// nuse_<pin> password stops working. Idempotent; only touches the Auth
+// password field, never app data.
+export async function adminRotateLegacyPasswords(): Promise<{ rotated: number; failed: number }> {
+  const { data, error } = await supabase.functions.invoke('admin-create-user', {
+    body: { action: 'rotate_legacy_passwords' },
+  });
+  if (error) throw error;
+  if (data?.error) throw new Error(data.error);
+  return { rotated: data.rotated ?? 0, failed: data.failed ?? 0 };
+}
+

@@ -4,11 +4,12 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { UserPlus, Trash2, Plus, KeyRound, LogOut, MessageCircle, Download, AlertTriangle, CheckCircle2, Clock, TrendingUp, TrendingDown, Activity, Users, FileSpreadsheet } from 'lucide-react';
+import { UserPlus, Trash2, Plus, KeyRound, LogOut, MessageCircle, Download, AlertTriangle, CheckCircle2, Clock, TrendingUp, TrendingDown, Activity, Users, FileSpreadsheet, ShieldCheck } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import {
   getAllProfiles, getAllTransactions, getCustomCategories, addCustomCategory,
   deleteCustomCategory, getAllLessonProgress, adminCreateUser, adminResetPin, adminDeleteUser,
+  adminRotateLegacyPasswords,
 } from '@/lib/api';
 
 import { listPinResetRequests, markPinResetHandled } from '@/lib/pilotAuth';
@@ -83,7 +84,7 @@ export default function Admin() {
 
         <TabsContent value="pilot"><PilotTab toast={toast} /></TabsContent>
         <TabsContent value="partner-view"><PartnerViewTab /></TabsContent>
-        <TabsContent value="users"><UsersTab queryClient={queryClient} toast={toast} /></TabsContent>
+        <TabsContent value="users"><UsersTab queryClient={queryClient} toast={toast} isSuperAdmin={isSuperAdmin} /></TabsContent>
         <TabsContent value="categories"><CategoriesTab queryClient={queryClient} toast={toast} isSuperAdmin={isSuperAdmin} /></TabsContent>
         <TabsContent value="stats"><StatsTab /></TabsContent>
         <TabsContent value="content"><ContentTab /></TabsContent>
@@ -558,7 +559,7 @@ function PinResetRequestsCard({
   );
 }
 
-function UsersTab({ queryClient, toast }: { queryClient: any; toast: any }) {
+function UsersTab({ queryClient, toast, isSuperAdmin }: { queryClient: any; toast: any; isSuperAdmin: boolean }) {
   const [newName, setNewName] = useState('');
   const [newPhone, setNewPhone] = useState('');
   const [adding, setAdding] = useState(false);
@@ -566,6 +567,8 @@ function UsersTab({ queryClient, toast }: { queryClient: any; toast: any }) {
   const [confirmReset, setConfirmReset] = useState<{ userId: string; phone: string | null } | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<{ userId: string; name: string | null; phone: string | null } | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [confirmRotate, setConfirmRotate] = useState(false);
+  const [rotating, setRotating] = useState(false);
 
 
   const { data: profiles = [] } = useQuery({ queryKey: ['admin-profiles'], queryFn: getAllProfiles });
@@ -599,6 +602,22 @@ function UsersTab({ queryClient, toast }: { queryClient: any; toast: any }) {
     }
   };
 
+  const doRotateLegacyPasswords = async () => {
+    setConfirmRotate(false);
+    setRotating(true);
+    try {
+      const { rotated, failed } = await adminRotateLegacyPasswords();
+      toast({
+        title: `Rotated ${rotated} legacy password${rotated === 1 ? '' : 's'}${failed ? ` — ${failed} failed` : ''}`,
+        duration: 4000,
+      });
+    } catch (err: any) {
+      toast({ title: err.message || 'Rotation failed', variant: 'destructive' });
+    } finally {
+      setRotating(false);
+    }
+  };
+
 
   return (
     <div className="space-y-4">
@@ -619,6 +638,31 @@ function UsersTab({ queryClient, toast }: { queryClient: any; toast: any }) {
           <p className="text-xs text-muted-foreground mt-2">A 4-digit PIN will be generated. You can send it via WhatsApp.</p>
         </CardContent>
       </Card>
+
+      {isSuperAdmin && (
+        <Card className="border-amber-200 dark:border-amber-900">
+          <CardContent className="pt-4">
+            <h3 className="text-sm font-semibold mb-1 flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4" /> Rotate legacy passwords
+            </h3>
+            <p className="text-xs text-muted-foreground mb-3">
+              One-off cleanup for accounts created before server-side PIN checking: replaces their
+              old, guessable internal password with a random one. Safe to run more than once — it
+              only touches accounts that don't have a PIN record yet, and never touches app data.
+              Those accounts still need a "reset PIN" from you before she can log in again.
+            </p>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setConfirmRotate(true)}
+              disabled={rotating}
+              className="gap-1 border-amber-300 text-amber-900 hover:bg-amber-50 dark:text-amber-200 dark:hover:bg-amber-950"
+            >
+              <ShieldCheck className="w-3.5 h-3.5" /> {rotating ? 'Rotating...' : 'Rotate legacy passwords'}
+            </Button>
+          </CardContent>
+        </Card>
+      )}
 
       <Card>
         <CardContent className="pt-4 p-0 sm:p-4">
@@ -680,6 +724,26 @@ function UsersTab({ queryClient, toast }: { queryClient: any; toast: any }) {
         phone={pinDialog?.phone ?? null}
         title={pinDialog?.title ?? ''}
       />
+
+      <AlertDialog open={confirmRotate} onOpenChange={(o) => !o && !rotating && setConfirmRotate(false)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Rotate legacy passwords?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This scrambles the old internal password on every account that predates PIN
+              hashing, so it can no longer be used to sign in. Those accounts will need a "reset
+              PIN" afterward — same flow as always. This does not touch any profile or transaction
+              data, and is safe to run more than once.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={rotating}>{t('cancel')}</AlertDialogCancel>
+            <AlertDialogAction disabled={rotating} onClick={doRotateLegacyPasswords}>
+              {rotating ? 'Rotating...' : 'Rotate'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog open={!!confirmReset} onOpenChange={(o) => !o && setConfirmReset(null)}>
         <AlertDialogContent>
