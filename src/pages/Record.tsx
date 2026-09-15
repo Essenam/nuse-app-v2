@@ -378,16 +378,26 @@ function EntrySheet({
 
     const finalDesc = description.trim();
 
-    await saveTransaction({
-      user_id: user.id,
-      type: activity.txType,
-      amount: amt,
-      description: finalDesc,
-      category: category || activity.prefillCategory || 'other',
-      date,
-    });
+    let queued = false;
+    try {
+      const res = await saveTransaction({
+        user_id: user.id,
+        type: activity.txType,
+        amount: amt,
+        description: finalDesc,
+        category: category || activity.prefillCategory || 'other',
+        date,
+      });
+      queued = res.queued;
+    } catch (e) {
+      toast({ title: t('saveFailed'), variant: 'destructive' });
+      return;
+    }
     queryClient.invalidateQueries({ queryKey: ['transactions'] });
-    toast({ title: `✓ ${amt.toLocaleString()} CFA`, duration: 2000 });
+    toast({
+      title: queued ? `${t('savedOffline')} · ${amt.toLocaleString()} CFA` : `✓ ${amt.toLocaleString()} CFA`,
+      duration: 2500,
+    });
     reset();
     onClose();
   };
