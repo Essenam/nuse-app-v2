@@ -3,11 +3,7 @@
 // with trusted logic, and writes it via the service role. This prevents
 // users from manipulating their creditworthiness score from the browser.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.0';
-
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-};
+import { getCorsHeaders } from '../_shared/cors.ts';
 
 type Tx = { type: string; amount: number | string; date: string };
 type Tier = 'learning' | 'building' | 'reliable' | 'strong' | 'excellent';
@@ -97,12 +93,12 @@ function compute(transactions: Tx[]) {
 }
 
 Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response(null, { headers: corsHeaders });
+  if (req.method === 'OPTIONS') return new Response(null, { headers: getCorsHeaders(req) });
 
   try {
     const authHeader = req.headers.get('Authorization');
     if (!authHeader) {
-      return new Response(JSON.stringify({ error: 'Missing authorization' }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+      return new Response(JSON.stringify({ error: 'Missing authorization' }), { status: 401, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } });
     }
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
@@ -114,7 +110,7 @@ Deno.serve(async (req) => {
     });
     const { data: userData, error: userErr } = await userClient.auth.getUser();
     if (userErr || !userData.user) {
-      return new Response(JSON.stringify({ error: 'Invalid token' }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+      return new Response(JSON.stringify({ error: 'Invalid token' }), { status: 401, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } });
     }
     const userId = userData.user.id;
 
@@ -124,7 +120,7 @@ Deno.serve(async (req) => {
       .select('type, amount, date')
       .eq('user_id', userId);
     if (txErr) {
-      return new Response(JSON.stringify({ error: 'Failed to load transactions' }), { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+      return new Response(JSON.stringify({ error: 'Failed to load transactions' }), { status: 500, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } });
     }
 
     const result = compute((txs ?? []) as Tx[]);
@@ -145,13 +141,13 @@ Deno.serve(async (req) => {
         computed_at: new Date().toISOString(),
       }, { onConflict: 'user_id' });
     if (upErr) {
-      return new Response(JSON.stringify({ error: 'Failed to persist score' }), { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+      return new Response(JSON.stringify({ error: 'Failed to persist score' }), { status: 500, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } });
     }
 
     return new Response(JSON.stringify({ ok: true, ...result, loanReady: result.daysTracked >= 90 }), {
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
     });
   } catch (e) {
-    return new Response(JSON.stringify({ error: 'Server error' }), { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    return new Response(JSON.stringify({ error: 'Server error' }), { status: 500, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } });
   }
 });

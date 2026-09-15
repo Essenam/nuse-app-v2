@@ -2,14 +2,7 @@
 // Accepts multipart form: file (audio blob), language ("en"|"fr"|"ewe"), keywords (optional comma-separated)
 // Requires a valid Supabase user JWT — unauthenticated callers are rejected.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.0';
-
-const ALLOWED_ORIGIN = Deno.env.get('ALLOWED_ORIGIN') ?? '*';
-
-const corsHeaders = {
-  'Access-Control-Allow-Origin': ALLOWED_ORIGIN,
-  'Access-Control-Allow-Headers':
-    'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
-};
+import { getCorsHeaders } from '../_shared/cors.ts';
 
 // Map app language codes to ElevenLabs ISO 639-3 codes.
 const LANG_MAP: Record<string, string> = {
@@ -21,7 +14,7 @@ const LANG_MAP: Record<string, string> = {
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders });
+    return new Response('ok', { headers: getCorsHeaders(req) });
   }
 
   // ── Auth: require a valid Supabase user JWT ──────────────────────────────
@@ -29,7 +22,7 @@ Deno.serve(async (req) => {
   if (!authHeader?.startsWith('Bearer ')) {
     return new Response(JSON.stringify({ error: 'unauthorized' }), {
       status: 401,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
     });
   }
 
@@ -43,7 +36,7 @@ Deno.serve(async (req) => {
   if (userErr || !userData?.user?.id) {
     return new Response(JSON.stringify({ error: 'unauthorized' }), {
       status: 401,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
     });
   }
   // ────────────────────────────────────────────────────────────────────────
@@ -53,7 +46,7 @@ Deno.serve(async (req) => {
     if (!apiKey) {
       return new Response(JSON.stringify({ error: 'ELEVENLABS_API_KEY not configured' }), {
         status: 500,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
       });
     }
 
@@ -65,7 +58,7 @@ Deno.serve(async (req) => {
     if (!(file instanceof File) && !(file instanceof Blob)) {
       return new Response(JSON.stringify({ error: 'Missing audio file' }), {
         status: 400,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
       });
     }
 
@@ -98,20 +91,20 @@ Deno.serve(async (req) => {
       console.error('ElevenLabs STT error', res.status, errText);
       return new Response(
         JSON.stringify({ error: 'transcription_failed', status: res.status, detail: errText }),
-        { status: res.status === 429 ? 429 : 502, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+        { status: res.status === 429 ? 429 : 502, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } },
       );
     }
 
     const data = await res.json();
     return new Response(
       JSON.stringify({ text: data?.text ?? '', language_code: data?.language_code ?? lang }),
-      { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+      { status: 200, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } },
     );
   } catch (e) {
     console.error('transcribe-voice fatal', e);
     return new Response(JSON.stringify({ error: e instanceof Error ? e.message : 'unknown' }), {
       status: 500,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
     });
   }
 });

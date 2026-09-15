@@ -8,7 +8,7 @@
 // the WhatsApp ownership check.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.95.0';
-import { corsHeaders } from 'https://esm.sh/@supabase/supabase-js@2.95.0/cors';
+import { getCorsHeaders } from '../_shared/cors.ts';
 
 const ADMIN_WHATSAPP_KEY = 'admin_whatsapp';
 const CODE_TTL_MINUTES = 10;
@@ -36,14 +36,14 @@ function normalizePhone(phone: string): string {
 }
 
 Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: getCorsHeaders(req) });
 
   try {
     const { phone } = await req.json();
     if (typeof phone !== 'string' || phone.length < 6) {
       return new Response(JSON.stringify({ error: 'Invalid phone' }), {
         status: 400,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
       });
     }
 
@@ -63,7 +63,7 @@ Deno.serve(async (req) => {
     if (existing) {
       return new Response(JSON.stringify({ error: 'phone_already_registered' }), {
         status: 409,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
       });
     }
 
@@ -77,7 +77,7 @@ Deno.serve(async (req) => {
     if (!adminWhatsapp) {
       return new Response(JSON.stringify({ error: 'admin_whatsapp_not_configured' }), {
         status: 503,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
       });
     }
 
@@ -109,13 +109,13 @@ Deno.serve(async (req) => {
 
     return new Response(
       JSON.stringify({ waLink, expiresInMinutes: CODE_TTL_MINUTES }),
-      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+      { headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } },
     );
   } catch (err) {
     console.error('request-phone-code error', err);
     return new Response(JSON.stringify({ error: 'internal_error' }), {
       status: 500,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
     });
   }
 });

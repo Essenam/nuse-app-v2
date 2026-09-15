@@ -1,5 +1,5 @@
-import { corsHeaders } from '../_shared/cors.ts';
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { getCorsHeaders } from '../_shared/cors.ts';
 // Authenticated TTS proxy for ElevenLabs. Returns raw MP3 bytes.
 
 const DEFAULT_VOICE = "XB0fDUnXU5powFXDhCwa"; // Charlotte
@@ -7,7 +7,7 @@ const MODEL = "eleven_multilingual_v2";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
+    return new Response(null, { headers: getCorsHeaders(req) });
   }
 
   try {
@@ -16,7 +16,7 @@ Deno.serve(async (req) => {
     if (!authHeader?.startsWith("Bearer ")) {
       return new Response(
         JSON.stringify({ error: "unauthorized" }),
-        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { status: 401, headers: { ...getCorsHeaders(req), "Content-Type": "application/json" } }
       );
     }
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
@@ -29,7 +29,7 @@ Deno.serve(async (req) => {
     if (claimsError || !claimsData?.claims?.sub) {
       return new Response(
         JSON.stringify({ error: "unauthorized" }),
-        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { status: 401, headers: { ...getCorsHeaders(req), "Content-Type": "application/json" } }
       );
     }
 
@@ -37,7 +37,7 @@ Deno.serve(async (req) => {
     if (!apiKey) {
       return new Response(
         JSON.stringify({ error: "ELEVENLABS_API_KEY not configured" }),
-        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { status: 500, headers: { ...getCorsHeaders(req), "Content-Type": "application/json" } }
       );
     }
 
@@ -47,13 +47,13 @@ Deno.serve(async (req) => {
     if (!body || typeof body.text !== "string" || body.text.trim().length === 0) {
       return new Response(
         JSON.stringify({ error: "Missing or invalid 'text' field" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { status: 400, headers: { ...getCorsHeaders(req), "Content-Type": "application/json" } }
       );
     }
     if (body.text.length > 5000) {
       return new Response(
         JSON.stringify({ error: "Text too long (max 5000 chars)" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { status: 400, headers: { ...getCorsHeaders(req), "Content-Type": "application/json" } }
       );
     }
 
@@ -64,7 +64,7 @@ Deno.serve(async (req) => {
       if (!VOICE_ID_RE.test(body.voiceId)) {
         return new Response(
           JSON.stringify({ error: "invalid_voice_id" }),
-          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          { status: 400, headers: { ...getCorsHeaders(req), "Content-Type": "application/json" } }
         );
       }
       voiceId = body.voiceId;
@@ -114,7 +114,7 @@ Deno.serve(async (req) => {
       const errorCode = status === 429 ? "rate_limited" : status === 402 ? "credits_exhausted" : "tts_failed";
       return new Response(
         JSON.stringify({ error: errorCode }),
-        { status, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        { status, headers: { ...getCorsHeaders(req), "Content-Type": "application/json" } }
       );
     }
 
@@ -122,7 +122,7 @@ Deno.serve(async (req) => {
     return new Response(audio, {
       status: 200,
       headers: {
-        ...corsHeaders,
+        ...getCorsHeaders(req),
         "Content-Type": "audio/mpeg",
         "Cache-Control": "no-store",
       },
@@ -131,7 +131,7 @@ Deno.serve(async (req) => {
     console.error("tts-elevenlabs unhandled", err);
     return new Response(
       JSON.stringify({ error: "internal_error" }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      { status: 500, headers: { ...getCorsHeaders(req), "Content-Type": "application/json" } }
     );
   }
 });
