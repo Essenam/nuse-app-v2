@@ -54,6 +54,7 @@ export async function getTransactions(userId: string) {
 }
 
 export type NewTx = {
+  id?: string;
   user_id: string;
   type: string;
   amount: number;
@@ -62,17 +63,37 @@ export type NewTx = {
   date: string;
 };
 
-export async function saveTransaction(tx: NewTx) {
+// A connectivity problem (worth retrying) vs. a real rejection by the server
+// (must be surfaced, retrying will never help).
+export function isNetworkError(e: any): boolean {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return true;
+  if (e instanceof TypeError) return true;
+  const msg = `${e?.message ?? ''} ${e?.details ?? ''}`.toLowerCase();
+  if (!msg.trim()) return false;
+  return /failed to fetch|networkerror|network error|load failed|timeout|timed out|fetch failed|aborted/.test(msg);
+}
+
+// Result tells the caller whether the row actually reached the server.
+export async function saveTransaction(tx: NewTx): Promise<{ queued: boolean }> {
+  // Client-generated id makes the insert idempotent: a retry after a lost
+  // response writes the same row instead of a duplicate.
+  const row = { ...tx, id: tx.id ?? crypto.randomUUID() };
+
   if (isOffline()) {
-    await enqueue({ id: makePendingId(), kind: 'insert', payload: tx, createdAt: Date.now() });
-    return;
+    await enqueue({ id: makePendingId(), kind: 'insert', payload: row, createdAt: Date.now() });
+    return { queued: true };
   }
   try {
-    const { error } = await supabase.from('transactions').insert(tx);
+    const { error } = await supabase.from('transactions').insert(row);
     if (error) throw error;
+    return { queued: false };
   } catch (e) {
-    // Network failure → queue for retry
-    await enqueue({ id: makePendingId(), kind: 'insert', payload: tx, createdAt: Date.now() });
+    if (isNetworkError(e)) {
+      await enqueue({ id: makePendingId(), kind: 'insert', payload: row, createdAt: Date.now() });
+      return { queued: true };
+    }
+    // Real rejection — never pretend it was saved
+    throw e;
   }
 }
 

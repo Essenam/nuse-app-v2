@@ -2,22 +2,29 @@ import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { getQueue, removeFromQueue, subscribeQueue, queueLength } from '@/lib/offlineQueue';
+import { isNetworkError } from '@/lib/api';
 
 // Drains the offline queue when the browser is online.
 // Safe to call multiple times — only one flush runs at a time.
 let flushing = false;
+
+// Ops the server permanently rejects are dropped instead of blocking the queue.
+const parked = new Set<string>();
 
 async function flush(onProgress: (count: number) => void): Promise<void> {
   if (flushing) return;
   flushing = true;
   try {
     let queue = await getQueue();
-    while (queue.length > 0 && navigator.onLine) {
-      const op = queue[0];
+    let index = 0;
+    while (index < queue.length && navigator.onLine) {
+      const op = queue[index];
+      if (parked.has(op.id)) { index++; continue; }
       try {
         if (op.kind === 'insert') {
           const { error } = await supabase.from('transactions').insert(op.payload);
-          if (error) throw error;
+          // Duplicate primary key = this row already landed on an earlier attempt
+          if (error && error.code !== '23505') throw error;
         } else if (op.kind === 'update') {
           const { error } = await supabase.from('transactions').update(op.payload).eq('id', op.rowId);
           if (error) throw error;
@@ -27,8 +34,15 @@ async function flush(onProgress: (count: number) => void): Promise<void> {
         }
         await removeFromQueue(op.id);
       } catch (e) {
-        // Stop on first failure — try again later
-        break;
+        if (isNetworkError(e)) {
+          // Connectivity problem — stop and try the whole queue again later
+          break;
+        }
+        // Permanent rejection: park it so the rest of the queue keeps flowing
+        console.error('Sync op rejected, skipping', op, e);
+        parked.add(op.id);
+        index++;
+        continue;
       }
       queue = await getQueue();
       onProgress(queue.length);

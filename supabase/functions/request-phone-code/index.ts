@@ -12,6 +12,8 @@ import { getCorsHeaders } from '../_shared/cors.ts';
 
 const ADMIN_WHATSAPP_KEY = 'admin_whatsapp';
 const CODE_TTL_MINUTES = 10;
+const RATE_WINDOW_MINUTES = 15;
+const MAX_REQUESTS_PER_WINDOW = 3;
 
 function generate6DigitCode(): string {
   const buf = new Uint32Array(1);
@@ -54,19 +56,6 @@ Deno.serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
     );
 
-    // Make sure no existing user has this phone (sign-up only)
-    const { data: existing } = await admin
-      .from('profiles')
-      .select('id')
-      .eq('phone', normalized)
-      .maybeSingle();
-    if (existing) {
-      return new Response(JSON.stringify({ error: 'phone_already_registered' }), {
-        status: 409,
-        headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
-      });
-    }
-
     // Look up admin WhatsApp number from app_settings
     const { data: settingRow } = await admin
       .from('app_settings')
@@ -80,6 +69,36 @@ Deno.serve(async (req) => {
         headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
       });
     }
+
+    const adminDigits = adminWhatsapp.replace(/\D/g, '');
+    // Generic message — does NOT contain the code. The admin will look up the code in the admin
+    // panel and reply with it on WhatsApp.
+    const message = `Hi NUSE, please send my verification code for ${normalized}.`;
+    const waLink = `https://wa.me/${adminDigits}?text=${encodeURIComponent(message)}`;
+    const genericResponse = new Response(
+      JSON.stringify({ waLink, expiresInMinutes: CODE_TTL_MINUTES }),
+      { headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } },
+    );
+
+    // Sign-up only: if this phone already belongs to an account we silently skip code
+    // creation but return the SAME response, so the endpoint cannot be used to test
+    // whether a phone number is registered with NUSE.
+    const { data: existing } = await admin
+      .from('profiles')
+      .select('id')
+      .eq('phone', normalized)
+      .maybeSingle();
+    if (existing) return genericResponse;
+
+    // Rate limit: at most MAX_REQUESTS_PER_WINDOW code requests per phone per window.
+    // Over the limit we also return the generic response (no new code created).
+    const windowStart = new Date(Date.now() - RATE_WINDOW_MINUTES * 60_000).toISOString();
+    const { count: recentCount } = await admin
+      .from('phone_verifications')
+      .select('id', { count: 'exact', head: true })
+      .eq('phone', normalized)
+      .gte('created_at', windowStart);
+    if ((recentCount ?? 0) >= MAX_REQUESTS_PER_WINDOW) return genericResponse;
 
     // Generate code, hash, store
     const code = generate6DigitCode();
@@ -100,12 +119,6 @@ Deno.serve(async (req) => {
       expires_at: expiresAt,
     });
     if (insertErr) throw insertErr;
-
-    const adminDigits = adminWhatsapp.replace(/\D/g, '');
-    // Generic message — does NOT contain the code. The admin will look up the code in the admin
-    // panel and reply with it on WhatsApp.
-    const message = `Hi NUSE, please send my verification code for ${normalized}.`;
-    const waLink = `https://wa.me/${adminDigits}?text=${encodeURIComponent(message)}`;
 
     return new Response(
       JSON.stringify({ waLink, expiresInMinutes: CODE_TTL_MINUTES }),
