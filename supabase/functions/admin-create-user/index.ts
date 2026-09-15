@@ -105,6 +105,21 @@ Deno.serve(async (req) => {
         });
       }
 
+      // Store the PIN as a slow salted hash (server-side only)
+      if (created.user?.id) {
+        const { error: credErr } = await admin.from("pin_credentials").upsert(
+          { user_id: created.user.id, pin_hash: await hashPin(pin), failed_attempts: 0, locked_until: null },
+          { onConflict: "user_id" },
+        );
+        if (credErr) {
+          console.error("admin pin_credentials error:", credErr);
+          return new Response(JSON.stringify({ error: "create_failed" }), {
+            status: 400,
+            headers: { ...getCorsHeaders(req), "Content-Type": "application/json" },
+          });
+        }
+      }
+
       // Fire-and-forget admin notification email
       try {
         const { data: setting } = await admin
