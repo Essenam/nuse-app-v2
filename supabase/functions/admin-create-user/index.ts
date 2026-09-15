@@ -288,7 +288,7 @@ Deno.serve(async (req) => {
         }
       }
 
-      return new Response(JSON.stringify({ ok: true, rotated, failed }), {
+      return new Response(JSON.stringify({ ok: true, rotated, failed, skipped }), {
         headers: { ...getCorsHeaders(req), "Content-Type": "application/json" },
       });
     }
