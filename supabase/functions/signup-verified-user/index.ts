@@ -52,7 +52,7 @@ Deno.serve(async (req) => {
 
     // Feature flag: when 'false', allow signup without a verified phone token.
     // Default is to REQUIRE verification unless explicitly disabled.
-    const verificationRequired = (Deno.env.get('PHONE_VERIFICATION_REQUIRED') ?? 'false').toLowerCase() !== 'false';
+    const verificationRequired = (Deno.env.get('PHONE_VERIFICATION_REQUIRED') ?? 'true').toLowerCase() !== 'false';
     const normalized = normalizePhone(phone);
 
     if (verificationRequired) {
