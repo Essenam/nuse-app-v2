@@ -1,18 +1,10 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { getCorsHeaders } from '../_shared/cors.ts';
-
-
-function generatePin(): string {
-  return String(Math.floor(1000 + Math.random() * 9000));
-}
+import { generatePin, hashPin, randomAuthPassword } from '../_shared/pin.ts';
 
 function phoneToEmail(phone: string): string {
   const cleaned = phone.replace(/\D/g, "");
   return `${cleaned}@nuse.local`;
-}
-
-function pinToPassword(pin: string): string {
-  return `nuse_${pin}`;
 }
 
 Deno.serve(async (req) => {
