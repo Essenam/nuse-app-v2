@@ -3,7 +3,7 @@
 // creating an account for number B.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.95.0';
-import { corsHeaders } from 'https://esm.sh/@supabase/supabase-js@2.95.0/cors';
+import { getCorsHeaders } from '../_shared/cors.ts';
 
 function b64urlDecode(s: string): string {
   const pad = '='.repeat((4 - (s.length % 4)) % 4);
@@ -38,7 +38,7 @@ function pinToPassword(pin: string): string {
 }
 
 Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: getCorsHeaders(req) });
 
   try {
     const { token, phone, name, pin, language, currency } = await req.json();
@@ -48,7 +48,7 @@ Deno.serve(async (req) => {
       typeof pin !== 'string' || !/^\d{4}$/.test(pin)
     ) {
       return new Response(JSON.stringify({ error: 'invalid_input' }), {
-        status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 400, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
       });
     }
 
@@ -60,7 +60,7 @@ Deno.serve(async (req) => {
     if (verificationRequired) {
       if (typeof token !== 'string') {
         return new Response(JSON.stringify({ error: 'invalid_input' }), {
-          status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          status: 400, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
         });
       }
       const secret = Deno.env.get('OTP_SIGNING_SECRET');
@@ -69,26 +69,26 @@ Deno.serve(async (req) => {
       const [payloadB64, sig] = token.split('.');
       if (!payloadB64 || !sig) {
         return new Response(JSON.stringify({ error: 'invalid_token' }), {
-          status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          status: 401, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
         });
       }
       const expectedSig = await hmacSign(payloadB64, secret);
       if (expectedSig !== sig) {
         return new Response(JSON.stringify({ error: 'invalid_token' }), {
-          status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          status: 401, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
         });
       }
 
       const payload = JSON.parse(b64urlDecode(payloadB64)) as { phone: string; exp: number };
       if (payload.exp * 1000 < Date.now()) {
         return new Response(JSON.stringify({ error: 'token_expired' }), {
-          status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          status: 401, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
         });
       }
 
       if (payload.phone !== normalized) {
         return new Response(JSON.stringify({ error: 'phone_mismatch' }), {
-          status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          status: 401, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
         });
       }
     }
@@ -123,7 +123,7 @@ Deno.serve(async (req) => {
       const msg = (createErr.message || '').toLowerCase();
       if (msg.includes('already') || msg.includes('exists') || msg.includes('registered')) {
         return new Response(JSON.stringify({ error: 'phone_already_registered' }), {
-          status: 409, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          status: 409, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
         });
       }
       throw createErr;
@@ -157,12 +157,12 @@ Deno.serve(async (req) => {
     }
 
     return new Response(JSON.stringify({ ok: true, email }), {
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
     });
   } catch (err) {
     console.error('signup-verified-user error', err);
     return new Response(JSON.stringify({ error: 'internal_error' }), {
-      status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      status: 500, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
     });
   }
 });

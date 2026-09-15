@@ -4,16 +4,16 @@
 // while still being publicly resolvable through this single, narrow endpoint.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.95.0';
-import { corsHeaders } from 'https://esm.sh/@supabase/supabase-js@2.95.0/cors';
+import { getCorsHeaders } from '../_shared/cors.ts';
 
 Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: getCorsHeaders(req) });
 
   try {
     const { code, acceptNda } = await req.json();
     if (typeof code !== 'string' || code.length < 4 || code.length > 64) {
       return new Response(JSON.stringify({ error: 'invalid_code' }), {
-        status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 400, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
       });
     }
 
@@ -32,17 +32,17 @@ Deno.serve(async (req) => {
     // supabase-js client doesn't throw FunctionsHttpError (which hides our error code from the UI).
     if (!row) {
       return new Response(JSON.stringify({ error: 'not_found' }), {
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
       });
     }
     if (row.revoked_at) {
       return new Response(JSON.stringify({ error: 'revoked' }), {
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
       });
     }
     if (new Date(row.expires_at).getTime() < Date.now()) {
       return new Response(JSON.stringify({ error: 'expired' }), {
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
       });
     }
 
@@ -63,12 +63,12 @@ Deno.serve(async (req) => {
         expires_at: row.expires_at,
         nda_accepted: !!row.accepted_nda_at || !!acceptNda,
       }),
-      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+      { headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } },
     );
   } catch (err) {
     console.error('validate-demo-code error', err);
     return new Response(JSON.stringify({ error: 'internal_error' }), {
-      status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      status: 500, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
     });
   }
 });

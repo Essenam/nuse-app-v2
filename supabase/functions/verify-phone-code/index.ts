@@ -3,7 +3,7 @@
 // the verified phone to a 10-minute expiry so it can't be reused indefinitely.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.95.0';
-import { corsHeaders } from 'https://esm.sh/@supabase/supabase-js@2.95.0/cors';
+import { getCorsHeaders } from '../_shared/cors.ts';
 
 const MAX_ATTEMPTS = 5;
 const TOKEN_TTL_MINUTES = 10;
@@ -44,14 +44,14 @@ function normalizePhone(phone: string): string {
 }
 
 Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: getCorsHeaders(req) });
 
   try {
     const { phone, code } = await req.json();
     if (typeof phone !== 'string' || typeof code !== 'string' || !/^\d{6}$/.test(code)) {
       return new Response(JSON.stringify({ error: 'Invalid input' }), {
         status: 400,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
       });
     }
     const normalized = normalizePhone(phone);
@@ -72,19 +72,19 @@ Deno.serve(async (req) => {
 
     if (!row) {
       return new Response(JSON.stringify({ error: 'no_active_code' }), {
-        status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 404, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
       });
     }
 
     if (new Date(row.expires_at).getTime() < Date.now()) {
       return new Response(JSON.stringify({ error: 'code_expired' }), {
-        status: 410, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 410, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
       });
     }
 
     if (row.attempts >= MAX_ATTEMPTS) {
       return new Response(JSON.stringify({ error: 'too_many_attempts' }), {
-        status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 429, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
       });
     }
 
@@ -95,7 +95,7 @@ Deno.serve(async (req) => {
         .update({ attempts: row.attempts + 1 })
         .eq('id', row.id);
       return new Response(JSON.stringify({ error: 'invalid_code' }), {
-        status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        status: 401, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
       });
     }
 
@@ -114,12 +114,12 @@ Deno.serve(async (req) => {
     const token = `${payloadB64}.${sig}`;
 
     return new Response(JSON.stringify({ token }), {
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
     });
   } catch (err) {
     console.error('verify-phone-code error', err);
     return new Response(JSON.stringify({ error: 'internal_error' }), {
-      status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      status: 500, headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
     });
   }
 });
