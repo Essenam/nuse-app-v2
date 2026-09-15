@@ -227,6 +227,12 @@ Deno.serve(async (req) => {
     }
 
     if (action === "rotate_legacy_passwords") {
+      if (!isSuper) {
+        return new Response(JSON.stringify({ error: "Forbidden — super admin only" }), {
+          status: 403,
+          headers: { ...getCorsHeaders(req), "Content-Type": "application/json" },
+        });
+      }
       // One-off, idempotent: any profile predating pin_credentials still has the
       // guessable nuse_<pin> Auth password. Replace it with a random value.
       // Only the Auth password field is touched; no app data is read or changed.
