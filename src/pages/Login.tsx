@@ -137,10 +137,25 @@ export default function Login() {
         return;
       }
 
-      const { error: signInErr } = await supabase.auth.signInWithPassword({
-        email: phoneToEmail(loginPhone),
-        password: pinToPassword(pin),
+      // PIN is checked server-side (hashed + rate limited), then exchanged for a session.
+      const { data: loginData, error: loginErr } = await supabase.functions.invoke('login-with-pin', {
+        body: { phone: loginPhone, pin },
       });
+      const code = await errorCodeFrom(loginErr, loginData);
+      let signInErr: unknown = loginErr || (code ? new Error(code) : null);
+
+      if (!code && loginData?.token_hash) {
+        const { error: otpErr } = await signInWithTokenHash(loginData.token_hash);
+        signInErr = otpErr;
+      }
+
+      if (code === 'too_many_attempts') {
+        const secs = Number(loginData?.seconds_left) || 15 * 60;
+        setPin('');
+        setLockSeconds(secs);
+        setError(t('accountLocked', { minutes: Math.max(1, Math.ceil(secs / 60)) }));
+        return;
+      }
 
       if (signInErr) {
         const after = await recordLoginFailure(loginPhone);
