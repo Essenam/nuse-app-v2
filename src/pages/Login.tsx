@@ -271,12 +271,13 @@ export default function Login() {
         else setError(t('incorrectLogin'));
         return;
       }
-      // Auto-login
-      const { error: signInErr } = await supabase.auth.signInWithPassword({
-        email: phoneToEmail(signupPhone),
-        password: pinToPassword(signupPin),
-      });
-      if (signInErr) setError(signInErr.message);
+      // Auto-login with the one-time token the server minted for this new account.
+      if (data?.token_hash) {
+        const { error: otpErr } = await signInWithTokenHash(data.token_hash);
+        if (otpErr) setError(t('incorrectLogin'));
+      } else {
+        setError(t('incorrectLogin'));
+      }
     } catch (err: any) {
       setError(err?.message || t('incorrectLogin'));
     } finally {
