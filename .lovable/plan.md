@@ -8,11 +8,11 @@ Nothing about the partner/staff login (email + password) changes. No existing da
 
 - Same phone + 4-digit PIN screens for login and signup.
 - Same PIN change dialog, same Forgot PIN flow, same admin "create account" and "reset PIN" actions that hand you a PIN to send on WhatsApp.
-- Same error messages (generic wrong-PIN text, lockout countdown, attempts left).
+- Same generic wrong-PIN error message, lockout countdown, attempts left.
 
 ## The fix
 
-1. **New table `pin_credentials`** — one row per account holding the PIN hash plus failed-attempt counter and lock-until time. Deny-all access rules: no app user, signed in or not, can read or write it; only backend functions can.
+1. **New table `pin_credentials`** — one row per account holding the PIN hash plus failed-attempt counter and lock-until time. Access rules on with explicit deny-all policies (the same pattern already used for phone verifications here): no app user, signed in or not, can read or write it; only backend functions can.
 
 2. **New public function `login-with-pin`** — takes phone + PIN. It checks the lock, verifies the PIN against the stored hash, and on success mints a real session and returns it so the app signs in. On a wrong PIN it counts the failure; after 5 failures in a row the number is locked for 15 minutes. For an unknown phone number it does the same amount of work and returns the same generic answer, so nobody can discover which numbers have accounts.
 
@@ -20,7 +20,7 @@ Nothing about the partner/staff login (email + password) changes. No existing da
 
 4. **Signup** — the account is created with a long random password nobody ever sees or reuses; the PIN goes only into `pin_credentials` as a hash, and signup returns a session so she lands straight in the app.
 
-5. **Admin create / reset PIN** — unchanged for you: you still get a 4-digit PIN to send. Behind the scenes it is written as a hash and the account password is set to a random value. Plus a one-off admin action that rotates any leftover old-scheme password and creates missing PIN rows, so the old `nuse_<pin>` route stops working everywhere.
+5. **Admin create / reset PIN** — unchanged for you: you still get a 4-digit PIN to send. Behind the scenes it is written as a hash and the account password is set to a random value. Plus a one-off admin action that rotates any leftover old-scheme password and creates missing PIN rows, so the old `nuse_<pin>` route stops working everywhere. That action only touches the internal password field; it deletes and modifies no user data.
 
 6. **Frontend** — `Login.tsx` and `ChangePinDialog.tsx` call the new functions instead of signing in with a password. No layout, copy, or flow changes.
 
@@ -36,8 +36,8 @@ Nothing about the partner/staff login (email + password) changes. No existing da
 
 ## Technical detail
 
-- `public.pin_credentials(user_id uuid pk references auth.users, pin_hash text, failed_attempts int, locked_until timestamptz, created_at, updated_at)`; RLS on, `GRANT` only to `service_role`, no policies for `anon`/`authenticated`.
-- Hash: PBKDF2-SHA256 via WebCrypto, per-row random 16-byte salt, 150k iterations, stored as `pbkdf2$sha256$<iters>$<salt_b64>$<hash_b64>`; constant-time compare; dummy hash on unknown phone.
+- `public.pin_credentials(user_id uuid pk references auth.users, pin_hash text, failed_attempts int default 0, locked_until timestamptz, created_at timestamptz default now(), updated_at timestamptz default now())`; RLS on with deny-all policies for `anon` and `authenticated` on select/insert/update/delete. No `GRANT`s needed — `service_role` bypasses RLS and nothing else may touch the table.
+- Hash: PBKDF2-SHA256 via WebCrypto, per-row random 16-byte salt, 210,000 iterations (current OWASP minimum), stored as `pbkdf2$sha256$<iters>$<salt_b64>$<hash_b64>`; constant-time compare; dummy hash comparison on an unknown phone so timing does not leak registration.
 - Session minting: `admin.auth.admin.generateLink({ type: 'magiclink', email })` → return `hashed_token`; client calls `supabase.auth.verifyOtp({ token_hash, type: 'magiclink' })`.
 - New functions `login-with-pin` (`verify_jwt = false`) and `change-pin` (JWT validated in code) added to `supabase/config.toml`.
 - `signup-verified-user` and `admin-create-user` keep their current auth/validation and CORS helper; only the password/PIN storage changes. The existing `login_attempts` RPCs stay in place for the phone-level lockout the UI already reads; the per-account counter in `pin_credentials` is the server-side enforcement.
