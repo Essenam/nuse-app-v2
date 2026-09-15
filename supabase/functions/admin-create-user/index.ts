@@ -82,12 +82,11 @@ Deno.serve(async (req) => {
 
       const pin = generatePin();
       const email = phoneToEmail(cleaned);
-      const password = pinToPassword(pin);
 
       const { data: created, error: createErr } =
         await admin.auth.admin.createUser({
           email,
-          password,
+          password: randomAuthPassword(),
           email_confirm: true,
           user_metadata: {
             name,
