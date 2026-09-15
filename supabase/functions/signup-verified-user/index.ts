@@ -4,6 +4,7 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.95.0';
 import { getCorsHeaders } from '../_shared/cors.ts';
+import { hashPin, randomAuthPassword } from '../_shared/pin.ts';
 
 function b64urlDecode(s: string): string {
   const pad = '='.repeat((4 - (s.length % 4)) % 4);
@@ -33,9 +34,6 @@ function phoneToEmail(phone: string): string {
   return `${cleaned}@nuse.local`;
 }
 
-function pinToPassword(pin: string): string {
-  return `nuse_${pin}`;
-}
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: getCorsHeaders(req) });
