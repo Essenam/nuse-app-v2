@@ -128,6 +128,19 @@ Deno.serve(async (req) => {
       throw createErr;
     }
 
+    // Store the PIN as a slow salted hash (server-side only).
+    if (created?.user?.id) {
+      const { error: credErr } = await admin.from('pin_credentials').upsert(
+        { user_id: created.user.id, pin_hash: await hashPin(pin), failed_attempts: 0, locked_until: null },
+        { onConflict: 'user_id' },
+      );
+      if (credErr) {
+        console.error('signup-verified-user: pin_credentials write failed', credErr);
+        throw credErr;
+      }
+    }
+
+
     // Fire-and-forget admin notification email
     try {
       const { data: setting } = await admin
@@ -155,7 +168,16 @@ Deno.serve(async (req) => {
       console.error('admin notify email failed', notifyErr);
     }
 
-    return new Response(JSON.stringify({ ok: true, email }), {
+    // Mint a one-time token so the client can sign in without a password.
+    let tokenHash: string | undefined;
+    try {
+      const { data: linkData } = await admin.auth.admin.generateLink({ type: 'magiclink', email });
+      tokenHash = (linkData as any)?.properties?.hashed_token;
+    } catch (linkErr) {
+      console.error('signup-verified-user: generateLink failed', linkErr);
+    }
+
+    return new Response(JSON.stringify({ ok: true, token_hash: tokenHash }), {
       headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
     });
   } catch (err) {
