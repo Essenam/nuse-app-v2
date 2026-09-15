@@ -226,6 +226,41 @@ Deno.serve(async (req) => {
       });
     }
 
+    if (action === "rotate_legacy_passwords") {
+      // One-off, idempotent: any profile predating pin_credentials still has the
+      // guessable nuse_<pin> Auth password. Replace it with a random value.
+      // Only the Auth password field is touched; no app data is read or changed.
+      const { data: profiles, error: profErr } = await admin.from("profiles").select("id");
+      if (profErr) {
+        console.error("rotate: profiles read error", profErr);
+        return new Response(JSON.stringify({ error: "rotate_failed" }), {
+          status: 400,
+          headers: { ...getCorsHeaders(req), "Content-Type": "application/json" },
+        });
+      }
+      const { data: creds } = await admin.from("pin_credentials").select("user_id");
+      const haveCreds = new Set((creds ?? []).map((c: { user_id: string }) => c.user_id));
+
+      let rotated = 0;
+      let failed = 0;
+      for (const p of profiles ?? []) {
+        if (haveCreds.has(p.id)) continue;
+        const { error } = await admin.auth.admin.updateUserById(p.id, {
+          password: randomAuthPassword(),
+        });
+        if (error) {
+          console.error("rotate: updateUserById failed", p.id, error);
+          failed++;
+        } else {
+          rotated++;
+        }
+      }
+
+      return new Response(JSON.stringify({ ok: true, rotated, failed }), {
+        headers: { ...getCorsHeaders(req), "Content-Type": "application/json" },
+      });
+    }
+
     return new Response(JSON.stringify({ error: "Unknown action" }), {
       status: 400,
       headers: { ...getCorsHeaders(req), "Content-Type": "application/json" },
