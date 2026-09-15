@@ -233,9 +233,15 @@ Deno.serve(async (req) => {
           headers: { ...getCorsHeaders(req), "Content-Type": "application/json" },
         });
       }
-      // One-off, idempotent: any profile predating pin_credentials still has the
-      // guessable nuse_<pin> Auth password. Replace it with a random value.
+      // One-off, idempotent: any borrower profile predating pin_credentials still
+      // has the guessable nuse_<pin> Auth password. Replace it with a random value.
       // Only the Auth password field is touched; no app data is read or changed.
+      //
+      // IMPORTANT: partner/MFI staff, admins and super admins sign in with a real
+      // email + password (PartnerLogin) and never get a pin_credentials row, so they
+      // must be excluded — rotating their password would lock them out permanently.
+      // Two independent guards: skip anyone holding a role, and only rotate accounts
+      // whose email is a PIN-login address (<digits>@nuse.local).
       const { data: profiles, error: profErr } = await admin.from("profiles").select("id");
       if (profErr) {
         console.error("rotate: profiles read error", profErr);
@@ -247,10 +253,30 @@ Deno.serve(async (req) => {
       const { data: creds } = await admin.from("pin_credentials").select("user_id");
       const haveCreds = new Set((creds ?? []).map((c: { user_id: string }) => c.user_id));
 
+      const { data: roleRows, error: roleErr } = await admin.from("user_roles").select("user_id");
+      if (roleErr) {
+        console.error("rotate: user_roles read error", roleErr);
+        return new Response(JSON.stringify({ error: "rotate_failed" }), {
+          status: 400,
+          headers: { ...getCorsHeaders(req), "Content-Type": "application/json" },
+        });
+      }
+      const hasRole = new Set((roleRows ?? []).map((r: { user_id: string }) => r.user_id));
+
       let rotated = 0;
       let failed = 0;
+      let skipped = 0;
       for (const p of profiles ?? []) {
-        if (haveCreds.has(p.id)) continue;
+        if (haveCreds.has(p.id) || hasRole.has(p.id)) {
+          skipped++;
+          continue;
+        }
+        const { data: userRes, error: getErr } = await admin.auth.admin.getUserById(p.id);
+        const email = userRes?.user?.email ?? "";
+        if (getErr || !/^\d+@nuse\.local$/.test(email)) {
+          skipped++;
+          continue;
+        }
         const { error } = await admin.auth.admin.updateUserById(p.id, {
           password: randomAuthPassword(),
         });
@@ -262,7 +288,7 @@ Deno.serve(async (req) => {
         }
       }
 
-      return new Response(JSON.stringify({ ok: true, rotated, failed }), {
+      return new Response(JSON.stringify({ ok: true, rotated, failed, skipped }), {
         headers: { ...getCorsHeaders(req), "Content-Type": "application/json" },
       });
     }
