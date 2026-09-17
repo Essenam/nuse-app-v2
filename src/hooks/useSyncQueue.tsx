@@ -71,7 +71,7 @@ export function useSyncQueue() {
         n => mounted && setPending(n),
         count => {
           if (!mounted) return;
-          toast({ title: t('syncRejected'), description: String(count), variant: 'destructive' });
+          toast({ title: t('syncRejected', { count: String(count) }), variant: 'destructive' });
         },
       );
       // Refresh data so the UI reflects synced rows with their real ids
