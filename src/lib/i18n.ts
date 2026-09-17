@@ -67,6 +67,7 @@ export const translations: Record<string, Record<string, string>> = {
     pendingSync: 'pending',
     saveFailed: 'Not saved. Please try again.',
     savedOffline: 'Saved on your phone, will sync',
+    syncRejected: '{count} entry could not be synced and was removed. Please enter it again.',
     history: 'History',
     recentTransactions: 'Recent transactions',
     seeAll: 'See all',
