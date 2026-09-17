@@ -57,7 +57,6 @@ async function flush(
 export function useSyncQueue() {
   const qc = useQueryClient();
   const { toast } = useToast();
-  const { t } = useLanguage();
   const [pending, setPending] = useState(0);
 
   useEffect(() => {
