@@ -54,6 +54,8 @@ async function flush(
 
 export function useSyncQueue() {
   const qc = useQueryClient();
+  const { toast } = useToast();
+  const { t } = useLanguage();
   const [pending, setPending] = useState(0);
 
   useEffect(() => {
@@ -64,7 +66,13 @@ export function useSyncQueue() {
 
     const tryFlush = async () => {
       if (!navigator.onLine) return;
-      await flush(n => mounted && setPending(n));
+      await flush(
+        n => mounted && setPending(n),
+        count => {
+          if (!mounted) return;
+          toast({ title: t('syncRejected'), description: String(count), variant: 'destructive' });
+        },
+      );
       // Refresh data so the UI reflects synced rows with their real ids
       qc.invalidateQueries({ queryKey: ['transactions'] });
     };
