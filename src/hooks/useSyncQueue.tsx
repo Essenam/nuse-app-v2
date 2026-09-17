@@ -3,6 +3,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { getQueue, removeFromQueue, subscribeQueue, queueLength } from '@/lib/offlineQueue';
 import { isNetworkError } from '@/lib/api';
+import { useToast } from '@/hooks/use-toast';
+import { t } from '@/lib/i18n';
 
 // Drains the offline queue when the browser is online.
 // Safe to call multiple times — only one flush runs at a time.
