@@ -739,6 +739,7 @@ export const translations: Record<string, Record<string, string>> = {
     pendingSync: 'en attente',
     saveFailed: 'Non enregistré. Veuillez réessayer.',
     savedOffline: 'Enregistré sur votre téléphone, sera synchronisé',
+    syncRejected: "{count} entrée n'a pas pu être synchronisée et a été supprimée. Veuillez la saisir à nouveau.",
     history: 'Historique',
     recentTransactions: 'Transactions récentes',
     seeAll: 'Tout voir',
