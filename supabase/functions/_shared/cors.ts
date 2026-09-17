@@ -16,12 +16,17 @@ const allowedOrigins = (
   .map((o) => o.trim())
   .filter(Boolean);
 
+/** Lovable-hosted preview/published origins are always allowed. */
+function isLovableOrigin(origin: string): boolean {
+  return /^https:\/\/[a-z0-9-]+\.(lovable\.app|lovableproject\.com)$/.test(origin);
+}
+
 /** Origin-reflecting CORS headers for a specific request. */
 export function getCorsHeaders(req?: Request): Record<string, string> {
   const requestOrigin = req?.headers.get('Origin') ?? '';
   const allow = allowedOrigins.includes('*')
     ? '*'
-    : allowedOrigins.includes(requestOrigin)
+    : allowedOrigins.includes(requestOrigin) || isLovableOrigin(requestOrigin)
       ? requestOrigin
       : (allowedOrigins[0] ?? '*');
   return {
