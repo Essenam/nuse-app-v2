@@ -4,9 +4,9 @@
 import { get, set, del } from 'idb-keyval';
 
 export type PendingOp =
-  | { id: string; kind: 'insert'; payload: any; createdAt: number }
-  | { id: string; kind: 'update'; rowId: string; payload: any; createdAt: number }
-  | { id: string; kind: 'delete'; rowId: string; createdAt: number };
+  | { id: string; kind: 'insert'; payload: any; createdAt: number; attempts?: number }
+  | { id: string; kind: 'update'; rowId: string; payload: any; createdAt: number; attempts?: number }
+  | { id: string; kind: 'delete'; rowId: string; createdAt: number; attempts?: number };
 
 const KEY = 'nuse_pending_ops';
 
@@ -30,6 +30,17 @@ export async function removeFromQueue(opId: string) {
   const q = (await getQueue()).filter(o => o.id !== opId);
   await saveQueue(q);
   emitChange(q.length);
+}
+
+// Records a failed attempt on an op so transient server errors are retried a
+// bounded number of times instead of being dropped immediately.
+export async function bumpAttempts(opId: string): Promise<number> {
+  const q = await getQueue();
+  const op = q.find(o => o.id === opId);
+  if (!op) return 0;
+  op.attempts = (op.attempts ?? 0) + 1;
+  await saveQueue(q);
+  return op.attempts;
 }
 
 export async function queueLength(): Promise<number> {

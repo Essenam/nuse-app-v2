@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { getQueue, removeFromQueue, subscribeQueue, queueLength } from '@/lib/offlineQueue';
+import { getQueue, removeFromQueue, subscribeQueue, queueLength, bumpAttempts } from '@/lib/offlineQueue';
 import { isNetworkError } from '@/lib/api';
 import { useToast } from '@/hooks/use-toast';
 import { t } from '@/lib/i18n';
@@ -9,6 +9,21 @@ import { t } from '@/lib/i18n';
 // Drains the offline queue when the browser is online.
 // Safe to call multiple times — only one flush runs at a time.
 let flushing = false;
+
+// How many times a transient server failure may be retried before we give up.
+const MAX_ATTEMPTS = 20;
+
+// A permanent rejection is one that retrying can never fix: PostgREST data
+// errors (constraint violations, bad types, invalid input). Anything else
+// (5xx, expired session, RLS while the token is being refreshed, unknown)
+// is treated as transient and kept in the queue for a later attempt.
+function isPermanentRejection(e: any): boolean {
+  const code = String(e?.code ?? '');
+  if (/^(22|23|42)/.test(code)) return true; // data exception, integrity, syntax/access
+  const status = Number(e?.status ?? 0);
+  if (status === 400 || status === 404 || status === 409 || status === 422) return true;
+  return false;
+}
 
 async function flush(
   onProgress: (count: number) => void,
@@ -40,10 +55,26 @@ async function flush(
           // Connectivity problem — stop and try the whole queue again later
           break;
         }
-        // Permanent rejection: drop it so it stops blocking (and stops showing as pending)
-        console.error('Sync op rejected, dropping', op, e);
-        await removeFromQueue(op.id);
-        rejected++;
+        if (isPermanentRejection(e)) {
+          // Retrying can never succeed: drop it so it stops blocking the queue
+          console.error('Sync op permanently rejected, dropping', op, e);
+          await removeFromQueue(op.id);
+          rejected++;
+        } else {
+          // Transient server-side failure (5xx, expired session, ...): keep the
+          // entry on the phone and try again later, up to a bounded number of times.
+          const attempts = await bumpAttempts(op.id);
+          console.warn('Sync op failed, will retry', op, attempts, e);
+          if (attempts >= MAX_ATTEMPTS) {
+            await removeFromQueue(op.id);
+            rejected++;
+          } else {
+            // Skip it for now so later entries still sync this pass
+            index++;
+            onProgress((await getQueue()).length);
+            continue;
+          }
+        }
       }
       queue = await getQueue();
       onProgress(queue.length);
