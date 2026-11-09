@@ -149,6 +149,18 @@ export default function Index() {
         <span className="text-xl text-muted-foreground">›</span>
       </button>
 
+      <button
+        onClick={() => navigate('/loans')}
+        className="w-full -mt-3 mb-6 rounded-2xl border-2 border-primary/25 bg-primary/5 p-4 flex items-center gap-3 text-left active:scale-[0.99] transition"
+      >
+        <span className="text-3xl">📒</span>
+        <span className="flex-1 min-w-0">
+          <span className="block font-bold text-base">{t('loansTitle')}</span>
+          <span className="block text-xs text-muted-foreground">{t('loansHaveOne')} · {t('loansLooking')}</span>
+        </span>
+        <span className="text-xl text-muted-foreground">›</span>
+      </button>
+
       {/* ── Empty state ── */}
       {!hasAnyActivity && (
         <Card className="mb-6 border border-dashed border-primary/25 bg-primary/[0.03]">
