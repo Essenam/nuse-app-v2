@@ -5,8 +5,17 @@ import '@/lib/healthI18n';
 import { translations } from '@/lib/i18n';
 
 const en: Record<string, string> = {
+  // Navigation
+  navRecord: 'Record',
+  navSavings: 'Savings',
+  navLoans: 'Loans',
+  navProfile: 'Profile',
+  navModulesTitle: 'What shows in the bottom bar',
+  navModulesSub: 'Turn off what you do not use to keep the app simple.',
+  navShowSavings: 'Show Savings',
+  navShowLoans: 'Show Loans',
   // Home card
-  healthHomeCard: 'Health & Savings',
+  healthHomeCard: 'Savings & Health',
   healthHomeCardSub: 'Your savings goals and insurance dates',
   remindersTitle: 'Coming up',
   reminderLoanDue: '{lender}: repayment of {amount} CFA due {when}',
@@ -69,7 +78,7 @@ const en: Record<string, string> = {
   lookLessons: 'Go to lessons',
 
   // Health & savings
-  hsTitle: 'Health & Savings',
+  hsTitle: 'Savings & Health',
   hsIntro: 'Put money aside for what matters: health, business, school…',
   hsDisclaimer: 'Nuse only keeps what you write. Nuse does not hold your money and does not check your accounts.',
   goalsTitle: 'My savings goals',
@@ -126,7 +135,7 @@ const en: Record<string, string> = {
   lesson9Title: 'Saving together for health',
   lesson9Desc: 'In a health tontine or mutual, everyone pays a little so no one goes without care.',
   q9_2: 'Where can you follow your health savings in Nuse?',
-  q9_2a: 'Nowhere', q9_2b: 'In Health & Savings, as a goal', q9_2c: 'In Sales', q9_2d: 'In Gift',
+  q9_2a: 'Nowhere', q9_2b: 'In Savings & Health, as a goal', q9_2c: 'In Sales', q9_2d: 'In Gift',
 
   // Admin
   adminLoanPartner: 'Lending partner',
@@ -137,6 +146,14 @@ const en: Record<string, string> = {
 };
 
 const fr: Record<string, string> = {
+  navRecord: 'Noter',
+  navSavings: 'Épargne',
+  navLoans: 'Prêts',
+  navProfile: 'Profil',
+  navModulesTitle: 'Ce qui s’affiche en bas de l’écran',
+  navModulesSub: 'Retirez ce que vous n’utilisez pas, l’application reste plus simple.',
+  navShowSavings: 'Afficher Épargne',
+  navShowLoans: 'Afficher Prêts',
   healthHomeCard: 'Santé & Épargne',
   healthHomeCardSub: 'Vos cagnottes et vos dates d’assurance',
   remindersTitle: 'À ne pas oublier',

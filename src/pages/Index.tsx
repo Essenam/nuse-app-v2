@@ -8,6 +8,7 @@ import {
   ArrowUpCircle,
   ArrowDownCircle,
   Scale,
+  Target,
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { getTransactions, getLessonProgress, isPendingTx } from '@/lib/api';
@@ -141,7 +142,7 @@ export default function Index() {
         onClick={() => navigate('/health')}
         className="w-full mb-6 rounded-2xl border-2 border-secondary/30 bg-secondary/5 p-4 flex items-center gap-3 text-left active:scale-[0.99] transition"
       >
-        <span className="text-3xl">🐷</span>
+        <span className="w-10 h-10 rounded-full bg-secondary/15 text-secondary flex items-center justify-center"><Target className="w-6 h-6" /></span>
         <span className="flex-1 min-w-0">
           <span className="block font-bold text-base">{t('healthHomeCard')}</span>
           <span className="block text-xs text-muted-foreground">{t('healthHomeCardSub')}</span>

@@ -2,7 +2,7 @@
 // (The old clinic/pharmacy directory was removed on purpose.)
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, Trash2, ShieldCheck, Info, PiggyBank } from 'lucide-react';
+import { Plus, Trash2, Shield, Info, Target } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -79,7 +79,7 @@ function Goals() {
   return (
     <section className="space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-lg font-bold flex items-center gap-2"><PiggyBank className="w-5 h-5 text-primary" /> {t('goalsTitle')}</h2>
+        <h2 className="text-lg font-bold flex items-center gap-2"><Target className="w-5 h-5 text-primary" /> {t('goalsTitle')}</h2>
         {!form && <Button className="min-h-12 gap-1" onClick={() => setForm({ goal_type: 'health', name: '', target: '', rhythm: 'weekly', each: '', reminder: true })}><Plus className="w-4 h-4" /> {t('goalAdd')}</Button>}
       </div>
 
@@ -163,7 +163,7 @@ function InsuranceSection() {
   return (
     <section className="space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-lg font-bold flex items-center gap-2"><ShieldCheck className="w-5 h-5 text-primary" /> {t('insTitle')}</h2>
+        <h2 className="text-lg font-bold flex items-center gap-2"><Shield className="w-5 h-5 text-primary" /> {t('insTitle')}</h2>
         {!form && <Button variant="outline" className="min-h-12 gap-1" onClick={() => setForm({ insurer: '', policy: '', renewal: '', payment: '', amount: '', reminder: true })}><Plus className="w-4 h-4" /> {t('insAdd')}</Button>}
       </div>
       <p className="text-xs text-muted-foreground">{t('insSub')}</p>

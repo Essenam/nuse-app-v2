@@ -262,7 +262,7 @@ export default function Learn() {
         {(['money', 'saving', 'health'] as const).map(c => (
           <button key={c} type="button" onClick={() => setCat(c)}
             className={cn('shrink-0 min-h-11 px-4 rounded-full border-2 text-sm font-semibold', cat === c ? 'border-primary bg-primary/10 text-primary' : 'border-border')}>
-            {c === 'money' ? '💰' : c === 'saving' ? '🐷' : '❤️'} {t(`learnCat_${c}`)}
+            {c === 'money' ? '💰' : c === 'saving' ? '🎯' : '❤️'} {t(`learnCat_${c}`)}
           </button>
         ))}
       </div>
