@@ -1,290 +1,405 @@
-import { useCallback, useEffect, useState } from 'react';
+// Apprendre / Learn: one scrollable path
+// Program → Chapters → Lessons → Milestones → Final test → Certificate.
+// Content comes from the database (managed in Admin → Apprendre).
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import confetti from 'canvas-confetti';
+import {
+  ArrowLeft, Award, CheckCircle2, Circle, Clock, Download, Flag, Headphones, Lock, PlayCircle, Search, Trophy, Video, Volume2,
+} from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
-import { PlayCircle, CheckCircle2, ArrowLeft, Volume2 } from 'lucide-react';
-import confetti from 'canvas-confetti';
 import { cn } from '@/lib/utils';
 import { getLessonProgress, saveLessonProgress } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 import { t } from '@/lib/i18n';
 import { useLanguage } from '@/lib/useLanguage';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { playQuizAudio, stopQuizAudio } from '@/lib/quizAudio';
 import { getAudioGuideEnabled, getAudioGuideLanguage } from '@/lib/voiceSettings';
+import {
+  loadProgramTree, pick, pickArr, lessonState, nextLesson, chapterComplete, requiredRemaining, finalQuestions,
+  flatLessons, minCorrectToPass, markLessonStarted, submitFinal, getMyCertificate,
+  type Lesson, type Question, type Lang, type FinalResult, type LessonState,
+} from '@/lib/learningApi';
+import { downloadCertificate } from '@/lib/certificatePdf';
 
-interface Lesson {
-  id: string;
-  titleKey: string;
-  descKey: string;
-  duration: string;
-  category: 'money' | 'saving' | 'health';
-  videoUrl?: string;
-  quiz: { questionKey: string; optionKeys: string[]; correct: number }[];
+type FullLesson = Lesson & { questions: Question[] };
+type View = { kind: 'path' } | { kind: 'lesson'; lesson: FullLesson } | { kind: 'quiz'; lesson: FullLesson } | { kind: 'final' };
+
+const PAGE = 'pb-[calc(6rem+env(safe-area-inset-bottom))] px-4 pt-4 max-w-lg mx-auto';
+const celebrate = () => confetti({ particleCount: 120, spread: 80, origin: { y: 0.6 }, colors: ['#d4a017', '#c45a3a', '#fef3c7'] });
+
+function Listen({ lang, audioKey, text, className }: { lang: Lang; audioKey: string; text: string; className?: string }) {
+  return (
+    <button type="button" onClick={(e) => { e.stopPropagation(); playQuizAudio(lang, audioKey, text); }} aria-label={t('ariaListen')}
+      className={cn('shrink-0 w-11 h-11 rounded-full bg-primary/10 text-primary flex items-center justify-center hover:bg-primary/20', className)}>
+      <Volume2 className="w-5 h-5" />
+    </button>
+  );
 }
 
-const lessons: Lesson[] = [
-  { id: '1', category: 'money', titleKey: 'lesson1Title', descKey: 'lesson1Desc', duration: '16 s', videoUrl: '/videos/lesson-1.mp4', quiz: [
-    { questionKey: 'q1_1', optionKeys: ['q1_1a','q1_1b','q1_1c','q1_1d'], correct: 1 },
-    { questionKey: 'q1_2', optionKeys: ['q1_2a','q1_2b','q1_2c','q1_2d'], correct: 1 },
-    { questionKey: 'q1_3', optionKeys: ['q1_3a','q1_3b','q1_3c','q1_3d'], correct: 2 },
-  ]},
-  { id: '2', category: 'money', titleKey: 'lesson2Title', descKey: 'lesson2Desc', duration: '16 s', videoUrl: '/videos/lesson-2.mp4', quiz: [
-    { questionKey: 'q2_1', optionKeys: ['q2_1a','q2_1b','q2_1c','q2_1d'], correct: 1 },
-    { questionKey: 'q2_2', optionKeys: ['q2_2a','q2_2b','q2_2c','q2_2d'], correct: 0 },
-    { questionKey: 'q2_3', optionKeys: ['q2_3a','q2_3b','q2_3c','q2_3d'], correct: 1 },
-  ]},
-  { id: '3', category: 'money', titleKey: 'lesson3Title', descKey: 'lesson3Desc', duration: '16 s', videoUrl: '/videos/lesson-3.mp4', quiz: [
-    { questionKey: 'q3_1', optionKeys: ['q3_1a','q3_1b','q3_1c','q3_1d'], correct: 2 },
-    { questionKey: 'q3_2', optionKeys: ['q3_2a','q3_2b','q3_2c','q3_2d'], correct: 0 },
-    { questionKey: 'q3_3', optionKeys: ['q3_3a','q3_3b','q3_3c','q3_3d'], correct: 1 },
-  ]},
-  { id: '4', category: 'saving', titleKey: 'lesson4Title', descKey: 'lesson4Desc', duration: '16 s', videoUrl: '/videos/lesson-4.mp4', quiz: [
-    { questionKey: 'q4_1', optionKeys: ['q4_1a','q4_1b','q4_1c','q4_1d'], correct: 1 },
-    { questionKey: 'q4_2', optionKeys: ['q4_2a','q4_2b','q4_2c','q4_2d'], correct: 1 },
-    { questionKey: 'q4_3', optionKeys: ['q4_3a','q4_3b','q4_3c','q4_3d'], correct: 0 },
-  ]},
-  { id: '5', category: 'saving', titleKey: 'lesson5Title', descKey: 'lesson5Desc', duration: '16 s', videoUrl: '/videos/lesson-5.mp4', quiz: [
-    { questionKey: 'q5_1', optionKeys: ['q5_1a','q5_1b','q5_1c','q5_1d'], correct: 1 },
-    { questionKey: 'q5_2', optionKeys: ['q5_2a','q5_2b','q5_2c','q5_2d'], correct: 1 },
-    { questionKey: 'q5_3', optionKeys: ['q5_3a','q5_3b','q5_3c','q5_3d'], correct: 2 },
-  ]},
-  { id: '6', category: 'saving', titleKey: 'lesson6Title', descKey: 'lesson6Desc', duration: '16 s', videoUrl: '/videos/lesson-6.mp4', quiz: [
-    { questionKey: 'q6_1', optionKeys: ['q6_1a','q6_1b','q6_1c','q6_1d'], correct: 1 },
-    { questionKey: 'q6_2', optionKeys: ['q6_2a','q6_2b','q6_2c','q6_2d'], correct: 1 },
-    { questionKey: 'q6_3', optionKeys: ['q6_3a','q6_3b','q6_3c','q6_3d'], correct: 1 },
-  ]},
-  // Health resilience lessons (no video yet — shows "coming soon")
-  { id: '7', category: 'health', titleKey: 'lesson7Title', descKey: 'lesson7Desc', duration: '🩺', quiz: [
-    { questionKey: 'q7_1', optionKeys: ['q7_1a','q7_1b','q7_1c','q7_1d'], correct: 1 },
-    { questionKey: 'q7_2', optionKeys: ['q7_2a','q7_2b','q7_2c','q7_2d'], correct: 0 },
-  ]},
-  { id: '8', category: 'health', titleKey: 'lesson8Title', descKey: 'lesson8Desc', duration: '🩺', quiz: [
-    { questionKey: 'q8_1', optionKeys: ['q8_1a','q8_1b','q8_1c','q8_1d'], correct: 2 },
-    { questionKey: 'q8_2', optionKeys: ['q8_2a','q8_2b','q8_2c','q8_2d'], correct: 0 },
-  ]},
-  { id: '9', category: 'health', titleKey: 'lesson9Title', descKey: 'lesson9Desc', duration: '🩺', quiz: [
-    { questionKey: 'q9_1', optionKeys: ['q9_1a','q9_1b','q9_1c','q9_1d'], correct: 1 },
-    { questionKey: 'q9_2', optionKeys: ['q9_2a','q9_2b','q9_2c','q9_2d'], correct: 1 },
-  ]},
-];
+function StateBadge({ state }: { state: LessonState }) {
+  const style = state === 'done' ? 'bg-success/10 text-success' : state === 'started' ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground';
+  return <span className={cn('text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap', style)}>{t(`lpState_${state}`)}</span>;
+}
 
 export default function Learn() {
   const { language } = useLanguage();
-  const audioLang: 'fr' | 'en' = language as 'fr' | 'en';
-  const { user } = useAuth();
-  const queryClient = useQueryClient();
-  const [activeLesson, setActiveLesson] = useState<Lesson | null>(null);
-  const [cat, setCat] = useState<Lesson['category']>('money');
+  const lang = language as Lang;
+  const { user, profile } = useAuth();
+  const qc = useQueryClient();
+  const [view, setView] = useState<View>({ kind: 'path' });
+  const [search, setSearch] = useState('');
 
-  // Video language: Ewe if user has Ewe audio guide enabled, otherwise display language.
-  const resolveVideoLang = useCallback((): 'fr' | 'ew' | 'en' => {
-    if (getAudioGuideEnabled(user?.id) && getAudioGuideLanguage(user?.id) === 'ewe') return 'ew';
-    return audioLang;
-  }, [audioLang, user?.id]);
-
-  const [videoLang, setVideoLang] = useState<'fr' | 'ew' | 'en'>(resolveVideoLang);
-  const [quizMode, setQuizMode] = useState(false);
-  const [quizIndex, setQuizIndex] = useState(0);
-  const [quizScore, setQuizScore] = useState(0);
-  const [selectedAnswer, setSelectedAnswer] = useState<number | null>(null);
-  const [quizDone, setQuizDone] = useState(false);
-
-  // Keep video language in sync with display language and audio guide setting.
-  useEffect(() => { setVideoLang(resolveVideoLang()); }, [resolveVideoLang]);
-
-  const { data: progress = [] } = useQuery({
-    queryKey: ['lessonProgress', user?.id],
-    queryFn: () => getLessonProgress(user!.id),
-    enabled: !!user,
+  const { data: tree, isLoading } = useQuery({ queryKey: ['learningTree'], queryFn: () => loadProgramTree(), enabled: !!user });
+  const { data: progress = [] } = useQuery({ queryKey: ['lessonProgress', user?.id], queryFn: () => getLessonProgress(user!.id), enabled: !!user });
+  const { data: cert } = useQuery({
+    queryKey: ['certificate', user?.id, tree?.program.id],
+    queryFn: () => getMyCertificate(user!.id, tree!.program.id), enabled: !!user && !!tree,
   });
+  const refreshProgress = () => qc.invalidateQueries({ queryKey: ['lessonProgress'] });
 
-  const completedCount = progress.filter(p => p.completed).length;
+  const openLesson = (lesson: FullLesson) => {
+    setView({ kind: 'lesson', lesson });
+    if (user) markLessonStarted(user.id, lesson.lesson_key, progress).then(refreshProgress).catch(() => {});
+    window.scrollTo(0, 0);
+  };
+  const back = () => { stopQuizAudio(); setView({ kind: 'path' }); window.scrollTo(0, 0); };
 
-  const handleAnswer = (idx: number) => {
-    if (selectedAnswer !== null || !activeLesson || !user) return;
-    setSelectedAnswer(idx);
-    const correct = activeLesson.quiz[quizIndex].correct;
-    if (idx === correct) setQuizScore(s => s + 1);
+  if (isLoading) return <div className={PAGE}><p className="text-muted-foreground flex items-center gap-2"><Clock className="w-4 h-4" /> …</p></div>;
+  if (!tree) return <div className={PAGE}><h1 className="text-xl font-bold mb-2">{t('lpTitle')}</h1><p className="text-muted-foreground">{t('lpEmpty')}</p></div>;
 
-    setTimeout(() => {
-      if (quizIndex < activeLesson.quiz.length - 1) {
-        setQuizIndex(quizIndex + 1);
-        setSelectedAnswer(null);
-      } else {
-        setQuizDone(true);
-        const finalScore = quizScore + (idx === correct ? 1 : 0);
-        saveLessonProgress(user.id, activeLesson.id, true, finalScore).then(() =>
-          queryClient.invalidateQueries({ queryKey: ['lessonProgress'] })
+  if (view.kind === 'lesson') return <LessonScreen lesson={view.lesson} lang={lang} userId={user?.id} onBack={back} onQuiz={() => setView({ kind: 'quiz', lesson: view.lesson })} />;
+
+  if (view.kind === 'quiz') {
+    const lesson = view.lesson;
+    return (
+      <QuizRunner key={lesson.id} questions={lesson.questions} lang={lang} onBack={back}
+        onFinish={async (_answers, score) => {
+          if (user) { await saveLessonProgress(user.id, lesson.lesson_key, true, score); refreshProgress(); }
+        }}
+        result={(score, total) => (
+          <ResultCard emoji={score === total ? '🎉' : '👏'} title={score === total ? t('perfectScore') : t('wellDone')}
+            sub={`${score}/${total} ${t('correct')}`} onBack={back} celebrateOnShow={score === total} />
+        )}
+      />
+    );
+  }
+
+  if (view.kind === 'final') {
+    return (
+      <FinalTest programId={tree.program.id} questions={finalQuestions(tree)} passPercent={tree.program.pass_percent} lang={lang} onBack={back}
+        lessonsById={Object.fromEntries(flatLessons(tree).map(l => [l.id, l]))} onOpenLesson={openLesson}
+        onDownload={(c) => downloadCertificate(tree.program, c.recipient_name || profile?.name || '', c.issued_at, lang)}
+        onDone={() => qc.invalidateQueries({ queryKey: ['certificate'] })}
+      />
+    );
+  }
+
+  // ---------- Path ----------
+  const all = flatLessons(tree);
+  const doneCount = all.filter(l => lessonState(l.lesson_key, progress) === 'done').length;
+  const next = nextLesson(tree, progress);
+  const remaining = requiredRemaining(tree, progress);
+  const finals = finalQuestions(tree);
+  const q = search.trim().toLowerCase();
+  const matches = (l: FullLesson) => !q || pick(l, 'title', lang).toLowerCase().includes(q) || pick(l, 'desc', lang).toLowerCase().includes(q);
+
+  return (
+    <div className={cn(PAGE, 'space-y-5')}>
+      <header className="space-y-2">
+        <p className="text-sm font-semibold text-primary">{t('lpTitle')}</p>
+        <div className="flex items-start gap-2">
+          <h1 className="text-2xl font-bold leading-tight flex-1">{pick(tree.program, 'title', lang)}</h1>
+          <Listen lang={lang} audioKey={`program_${tree.program.slug}`} text={`${pick(tree.program, 'title', lang)}. ${pick(tree.program, 'intro', lang)}`} />
+        </div>
+        {pick(tree.program, 'intro', lang) && <p className="text-muted-foreground">{pick(tree.program, 'intro', lang)}</p>}
+        <p className="text-sm font-medium pt-1">{t('lpProgress', { done: doneCount, total: all.length })}</p>
+        <Progress value={all.length ? (doneCount / all.length) * 100 : 0} className="h-3" />
+      </header>
+
+      {next && (
+        <button onClick={() => openLesson(next)} className="w-full text-left rounded-2xl border-2 border-primary bg-primary/10 p-4 flex items-center gap-3 active:scale-[0.99] transition">
+          <PlayCircle className="w-10 h-10 text-primary shrink-0" />
+          <span className="flex-1 min-w-0">
+            <span className="block text-xs font-semibold text-primary uppercase tracking-wide">{t('lpNext')}</span>
+            <span className="block font-bold text-lg leading-tight">{pick(next, 'title', lang)}</span>
+          </span>
+          <span className="text-sm font-semibold text-primary">{lessonState(next.lesson_key, progress) === 'started' ? t('lpContinue') : t('lpStart')}</span>
+        </button>
+      )}
+
+      <div className="relative">
+        <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+        <Input value={search} onChange={e => setSearch(e.target.value)} placeholder={t('lpSearch')} className="h-12 pl-9" aria-label={t('lpSearch')} />
+      </div>
+
+      {tree.chapters.map((ch, i) => {
+        const lessons = ch.lessons.filter(matches);
+        if (q && lessons.length === 0) return null;
+        const complete = chapterComplete(ch, progress);
+        return (
+          <section key={ch.id} className="space-y-2">
+            <div className="flex items-center gap-2">
+              <span className={cn('w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold shrink-0', complete ? 'bg-success text-success-foreground' : 'bg-secondary/15 text-secondary')}>{i + 1}</span>
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{t('lpChapter', { n: i + 1 })}</p>
+                <h2 className="font-bold text-lg leading-tight">{pick(ch, 'title', lang)}</h2>
+              </div>
+            </div>
+            <div className="space-y-2 border-l-2 border-border ml-4 pl-4">
+              {lessons.map(l => {
+                const st = lessonState(l.lesson_key, progress);
+                const hasVideo = !!l.video_url;
+                return (
+                  <button key={l.id} onClick={() => openLesson(l)}
+                    className={cn('w-full text-left rounded-xl border-2 bg-card p-3 min-h-[72px] flex items-center gap-3 active:scale-[0.99] transition',
+                      next?.id === l.id ? 'border-primary' : 'border-border')}>
+                    <span className={cn('w-10 h-10 rounded-full flex items-center justify-center shrink-0', st === 'done' ? 'bg-success/10 text-success' : 'bg-primary/10 text-primary')}>
+                      {st === 'done' ? <CheckCircle2 className="w-5 h-5" /> : st === 'started' ? <PlayCircle className="w-5 h-5" /> : <Circle className="w-5 h-5" />}
+                    </span>
+                    <span className="flex-1 min-w-0">
+                      <span className="block font-semibold leading-snug">{pick(l, 'title', lang)}</span>
+                      <span className="flex items-center gap-2 mt-1 text-xs text-muted-foreground">
+                        {hasVideo ? <Video className="w-3.5 h-3.5" /> : <Headphones className="w-3.5 h-3.5" />}
+                        {t(hasVideo ? 'lpFormat_video' : 'lpFormat_audio')}
+                        {hasVideo && l.video_langs.includes('ew') && <span>· {t('lpEwe')}</span>}
+                      </span>
+                    </span>
+                    <StateBadge state={st} />
+                  </button>
+                );
+              })}
+              {!q && (
+                <div className={cn('rounded-xl p-3 flex items-center gap-3 text-sm', complete ? 'bg-success/10 border border-success/30' : 'bg-muted/60 text-muted-foreground')}>
+                  {complete ? <Trophy className="w-6 h-6 text-success shrink-0" /> : <Flag className="w-5 h-5 shrink-0" />}
+                  <span className="flex-1 font-medium">{complete ? pick(ch, 'milestone', lang) : t('lpMilestoneLocked')}</span>
+                </div>
+              )}
+            </div>
+          </section>
         );
+      })}
+      {q && tree.chapters.every(ch => ch.lessons.filter(matches).length === 0) && <p className="text-muted-foreground">{t('lpNoMatch')}</p>}
+
+      {!q && (
+        <>
+          <Card className={cn('border-2', remaining.length === 0 ? 'border-primary' : 'border-dashed')}>
+            <CardContent className="pt-4 space-y-3">
+              <div className="flex items-center gap-2">
+                {remaining.length === 0 ? <Award className="w-6 h-6 text-primary" /> : <Lock className="w-5 h-5 text-muted-foreground" />}
+                <h2 className="font-bold text-lg">{t('lpFinalTitle')}</h2>
+              </div>
+              {remaining.length > 0
+                ? <p className="text-sm text-muted-foreground">{t('lpFinalLocked', { n: remaining.length })}</p>
+                : finals.length === 0
+                  ? <p className="text-sm text-muted-foreground">{t('lpNoQuestions')}</p>
+                  : <>
+                      <p className="text-sm">{t('lpFinalReady', { n: finals.length, min: minCorrectToPass(finals.length, tree.program.pass_percent) })}</p>
+                      <Button className="w-full h-12 text-base" onClick={() => { setView({ kind: 'final' }); window.scrollTo(0, 0); }}>{cert ? t('lpFinalRetry') : t('lpFinalStart')}</Button>
+                    </>}
+            </CardContent>
+          </Card>
+
+          <Card className={cn('border-2', cert ? 'border-success bg-success/5' : 'border-dashed')}>
+            <CardContent className="pt-4 space-y-3">
+              <div className="flex items-center gap-2">
+                {cert ? <Trophy className="w-6 h-6 text-success" /> : <Lock className="w-5 h-5 text-muted-foreground" />}
+                <h2 className="font-bold text-lg">{t('lpCertTitle')}</h2>
+              </div>
+              <p className="text-sm text-muted-foreground">{cert ? t('lpCertReady') : t('lpCertLocked')}</p>
+              {cert && (
+                <Button className="w-full h-12 gap-2 text-base" onClick={() => downloadCertificate(tree.program, cert.recipient_name || profile?.name || '', cert.issued_at, lang)}>
+                  <Download className="w-5 h-5" /> {t('lpCertDownload')}
+                </Button>
+              )}
+            </CardContent>
+          </Card>
+        </>
+      )}
+    </div>
+  );
+}
+
+// ---------- Lesson ----------
+
+function LessonScreen({ lesson, lang, userId, onBack, onQuiz }: { lesson: FullLesson; lang: Lang; userId?: string; onBack: () => void; onQuiz: () => void }) {
+  const langs = lesson.video_langs.length ? lesson.video_langs : ['fr'];
+  const preferred = useCallback((): string => {
+    if (getAudioGuideEnabled(userId) && getAudioGuideLanguage(userId) === 'ewe' && langs.includes('ew')) return 'ew';
+    if (langs.includes(lang)) return lang;
+    return langs.includes('fr') ? 'fr' : langs[0];
+  }, [userId, lang, langs]);
+  const [videoLang, setVideoLang] = useState(preferred);
+  useEffect(() => setVideoLang(preferred()), [preferred]);
+  const src = lesson.video_url ? (videoLang === 'fr' ? lesson.video_url : lesson.video_url.replace(/\.mp4$/, `-${videoLang}.mp4`)) : undefined;
+  const title = pick(lesson, 'title', lang), desc = pick(lesson, 'desc', lang);
+  const langLabel = (l: string) => (l === 'ew' ? t('lpEwe') : l.toUpperCase());
+
+  return (
+    <div className={PAGE}>
+      <button onClick={onBack} className="flex items-center gap-1 text-muted-foreground mb-4 min-h-[44px]"><ArrowLeft className="w-5 h-5" /> {t('lpBack')}</button>
+      <div className="flex items-start gap-2 mb-2">
+        <h2 className="text-xl font-bold flex-1">{title}</h2>
+        <Listen lang={lang} audioKey={`lesson${lesson.lesson_key}Desc`} text={`${title}. ${desc}`} />
+      </div>
+      {desc && <p className="text-muted-foreground mb-4">{desc}</p>}
+      {src ? (
+        <>
+          {langs.length > 1 && (
+            <div className="flex gap-2 mb-2">
+              {langs.map(l => (
+                <button key={l} onClick={() => setVideoLang(l)} className={cn('min-h-10 px-3 rounded-full border-2 text-sm font-semibold', videoLang === l ? 'border-primary bg-primary/10 text-primary' : 'border-border')}>{langLabel(l)}</button>
+              ))}
+            </div>
+          )}
+          <div className="bg-muted rounded-lg aspect-video mb-6"><video key={src} src={src} controls className="w-full h-full rounded-lg" /></div>
+        </>
+      ) : (
+        <button onClick={() => playQuizAudio(lang, `lesson${lesson.lesson_key}Desc`, `${title}. ${desc}`)}
+          className="w-full bg-muted rounded-lg py-8 flex flex-col items-center justify-center gap-2 mb-6 text-muted-foreground">
+          <Headphones className="w-12 h-12 text-primary" /><span className="text-sm font-medium">{t('lpNoMedia')}</span>
+        </button>
+      )}
+      {lesson.questions.length > 0 && <Button onClick={onQuiz} className="w-full h-12 text-base font-semibold">{t('lpLessonQuiz')}</Button>}
+    </div>
+  );
+}
+
+// ---------- Quiz (used for lessons and the final test) ----------
+
+function QuizRunner({ questions, lang, onBack, onFinish, result }: {
+  questions: Question[]; lang: Lang; onBack: () => void;
+  onFinish: (answers: Record<string, number>, score: number) => Promise<void> | void;
+  result: (score: number, total: number) => JSX.Element;
+}) {
+  const [i, setI] = useState(0);
+  const [answers, setAnswers] = useState<Record<string, number>>({});
+  const [selected, setSelected] = useState<number | null>(null);
+  const [done, setDone] = useState(false);
+  const q = questions[i];
+  const score = useMemo(() => questions.filter(x => answers[x.id] === x.correct_index).length, [answers, questions]);
+
+  useEffect(() => {
+    if (q && !done) playQuizAudio(lang, q.audio_key ?? q.id, pick(q, 'question', lang));
+    return () => stopQuizAudio();
+  }, [q, done, lang]);
+
+  if (done) return result(score, questions.length);
+  if (!q) return null;
+
+  const choose = (idx: number) => {
+    if (selected !== null) return;
+    setSelected(idx);
+    const nextAnswers = { ...answers, [q.id]: idx };
+    setAnswers(nextAnswers);
+    setTimeout(async () => {
+      if (i < questions.length - 1) { setI(i + 1); setSelected(null); }
+      else {
+        const s = questions.filter(x => nextAnswers[x.id] === x.correct_index).length;
+        await onFinish(nextAnswers, s);
+        setDone(true);
       }
     }, 1000);
   };
-
-  const backToList = () => {
-    setActiveLesson(null); setQuizMode(false); setQuizIndex(0); setQuizScore(0); setSelectedAnswer(null); setQuizDone(false);
-  };
-
-  useEffect(() => {
-    if (activeLesson && quizDone && quizScore === activeLesson.quiz.length) {
-      confetti({ particleCount: 120, spread: 80, origin: { y: 0.6 }, colors: ['#d4a017', '#c45a3a', '#fef3c7'] });
-    }
-  }, [quizDone, activeLesson, quizScore]);
-
-  // Auto-play question audio whenever a new quiz question is shown.
-  useEffect(() => {
-    if (activeLesson && quizMode && !quizDone) {
-      const q = activeLesson.quiz[quizIndex];
-      playQuizAudio(audioLang, q.questionKey, t(q.questionKey));
-    }
-    return () => stopQuizAudio();
-  }, [activeLesson, quizMode, quizIndex, quizDone, audioLang]);
-
-  if (activeLesson && quizDone) {
-    const total = activeLesson.quiz.length;
-    const isPerfect = quizScore === total;
-    return (
-      <div className="pb-[calc(6rem+env(safe-area-inset-bottom))] px-4 pt-4 max-w-lg mx-auto text-center">
-        <div className="mt-12">
-          <p className="text-5xl mb-4">{isPerfect ? '🎉' : '👏'}</p>
-          <h2 className="text-2xl font-bold mb-2">{isPerfect ? t('perfectScore') : t('wellDone')}</h2>
-          <p className="text-lg text-muted-foreground mb-6">{quizScore}/{total} {t('correct')}</p>
-          <Button onClick={backToList} className="h-12 px-8">{t('lessons')}</Button>
-        </div>
-      </div>
-    );
-  }
-
-  if (activeLesson && quizMode) {
-    const q = activeLesson.quiz[quizIndex];
-    return (
-      <div className="pb-[calc(6rem+env(safe-area-inset-bottom))] px-4 pt-4 max-w-lg mx-auto">
-        <button onClick={backToList} className="flex items-center gap-1 text-muted-foreground mb-4 min-h-[44px]"><ArrowLeft className="w-5 h-5" /> {t('lessons')}</button>
-        <p className="text-sm text-muted-foreground mb-2">{t('quiz')} {quizIndex + 1}/{activeLesson.quiz.length}</p>
-        <div className="flex items-start gap-2 mb-4">
-          <h2 className="text-lg font-bold flex-1">{t(q.questionKey)}</h2>
-          <button
-            type="button"
-            onClick={() => playQuizAudio(audioLang, q.questionKey, t(q.questionKey))}
-            aria-label={t('ariaListen')}
-            className="shrink-0 w-11 h-11 rounded-full bg-primary/10 text-primary flex items-center justify-center hover:bg-primary/20 transition-colors"
-          >
-            <Volume2 className="w-5 h-5" />
-          </button>
-        </div>
-        <div className="space-y-4">
-          {q.optionKeys.map((optKey, i) => {
-            let state = '';
-            if (selectedAnswer !== null) {
-              if (i === q.correct) state = 'bg-success/10 border-success';
-              else if (i === selectedAnswer) state = 'bg-destructive/10 border-destructive';
-            }
-            const letter = String.fromCharCode(65 + i); // A, B, C, D
-            return (
-              <div
-                key={i}
-                className={cn(
-                  'rounded-xl border-2 p-3 transition-colors',
-                  state || 'border-border bg-card'
-                )}
-              >
-                <div className="flex items-start gap-3 mb-3">
-                  <div className="shrink-0 w-9 h-9 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold">
-                    {letter}
-                  </div>
-                  <p className="flex-1 text-base leading-snug pt-1">{t(optKey)}</p>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      playQuizAudio(audioLang, optKey, t(optKey));
-                    }}
-                    aria-label={t('listen')}
-                    className="shrink-0 w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center hover:bg-primary/20 transition-colors"
-                  >
-                    <Volume2 className="w-5 h-5" />
-                  </button>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handleAnswer(i)}
-                  disabled={selectedAnswer !== null}
-                  className="w-full flex items-center justify-center h-12 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors font-semibold disabled:opacity-60"
-                >
-                  {t('choose')}
-                </button>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    );
-  }
-
-  if (activeLesson) {
-    const baseUrl = activeLesson.videoUrl;
-    const videoSrc = baseUrl
-      ? videoLang === 'fr'
-        ? baseUrl
-        : baseUrl.replace(/\.mp4$/, `-${videoLang}.mp4`)
-      : undefined;
-    return (
-      <div className="pb-[calc(6rem+env(safe-area-inset-bottom))] px-4 pt-4 max-w-lg mx-auto">
-        <button onClick={backToList} className="flex items-center gap-1 text-muted-foreground mb-4 min-h-[44px]"><ArrowLeft className="w-5 h-5" /> {t('lessons')}</button>
-        <div className="flex items-start gap-2 mb-2">
-          <h2 className="text-xl font-bold flex-1">{t(activeLesson.titleKey)}</h2>
-          <button type="button" onClick={() => playQuizAudio(audioLang, activeLesson.descKey, `${t(activeLesson.titleKey)}. ${t(activeLesson.descKey)}`)}
-            aria-label={t('listen')} className="shrink-0 w-11 h-11 rounded-full bg-primary/10 text-primary flex items-center justify-center">
-            <Volume2 className="w-5 h-5" />
-          </button>
-        </div>
-        <p className="text-muted-foreground mb-4">{t(activeLesson.descKey)}</p>
-
-
-        <div className="bg-muted rounded-lg aspect-video flex items-center justify-center mb-6">
-          {videoSrc ? (
-            <video key={videoSrc} src={videoSrc} controls className="w-full h-full rounded-lg" />
-          ) : (
-            <div className="text-center text-muted-foreground"><PlayCircle className="w-12 h-12 mx-auto mb-2" /><p className="text-sm">{t('videoComingSoon')}</p></div>
-          )}
-        </div>
-        <Button onClick={() => setQuizMode(true)} className="w-full h-12 text-base font-semibold">{t('startQuiz')}</Button>
-      </div>
-    );
-  }
+  const options = pickArr(q, 'options', lang);
+  const optKey = (k: number) => (q.audio_key ? `${q.audio_key}${String.fromCharCode(97 + k)}` : `${q.id}_${k}`);
 
   return (
-    <div className="pb-[calc(6rem+env(safe-area-inset-bottom))] px-4 pt-4 max-w-lg mx-auto">
-      <h1 className="text-xl font-bold mb-1">{t('lessons')}</h1>
-      <p className="text-sm text-muted-foreground mb-2">{completedCount}/{lessons.length} {t('completed')}</p>
-      <Progress value={(completedCount / lessons.length) * 100} className="h-2 mb-4" />
-      <div className="flex gap-2 overflow-x-auto pb-2 mb-2 -mx-1 px-1">
-        {(['money', 'saving', 'health'] as const).map(c => (
-          <button key={c} type="button" onClick={() => setCat(c)}
-            className={cn('shrink-0 min-h-11 px-4 rounded-full border-2 text-sm font-semibold', cat === c ? 'border-primary bg-primary/10 text-primary' : 'border-border')}>
-            {c === 'money' ? '💰' : c === 'saving' ? '🎯' : '❤️'} {t(`learnCat_${c}`)}
-          </button>
-        ))}
+    <div className={PAGE}>
+      <button onClick={onBack} className="flex items-center gap-1 text-muted-foreground mb-4 min-h-[44px]"><ArrowLeft className="w-5 h-5" /> {t('lpBack')}</button>
+      <p className="text-sm text-muted-foreground mb-1">{t('lpQuestion', { i: i + 1, n: questions.length })}</p>
+      <Progress value={(i / questions.length) * 100} className="h-2 mb-3" />
+      <div className="flex items-start gap-2 mb-4">
+        <h2 className="text-lg font-bold flex-1">{pick(q, 'question', lang)}</h2>
+        <Listen lang={lang} audioKey={q.audio_key ?? q.id} text={pick(q, 'question', lang)} />
       </div>
-      <div className="space-y-3">
-        {lessons.filter(l => l.category === cat).map(lesson => {
-          const done = progress.find(p => p.lesson_id === lesson.id)?.completed;
+      <div className="space-y-4">
+        {options.map((opt, k) => {
+          let state = '';
+          if (selected !== null) {
+            if (k === q.correct_index) state = 'bg-success/10 border-success';
+            else if (k === selected) state = 'bg-destructive/10 border-destructive';
+          }
           return (
-            <Card key={lesson.id} className="cursor-pointer hover:shadow-md transition-shadow" onClick={() => setActiveLesson(lesson)}>
-              <CardContent className="py-4 px-3.5 flex items-center gap-3">
-                <div className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 ${done ? 'bg-success/10' : 'bg-primary/10'}`}>
-                  {done ? <CheckCircle2 className="w-5 h-5 text-success" /> : <PlayCircle className="w-5 h-5 text-primary" />}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="font-medium text-sm">{t(lesson.titleKey)}</p>
-                  <p className="text-xs text-muted-foreground leading-snug line-clamp-2">{t(lesson.descKey)}</p>
-                </div>
-                <span className="text-[11px] text-muted-foreground whitespace-nowrap">{lesson.duration}</span>
-              </CardContent>
-            </Card>
+            <div key={k} className={cn('rounded-xl border-2 p-3 transition-colors', state || 'border-border bg-card')}>
+              <div className="flex items-start gap-3 mb-3">
+                <div className="shrink-0 w-9 h-9 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold">{String.fromCharCode(65 + k)}</div>
+                <p className="flex-1 text-base leading-snug pt-1">{opt}</p>
+                <Listen lang={lang} audioKey={optKey(k)} text={opt} className="w-10 h-10" />
+              </div>
+              <button type="button" onClick={() => choose(k)} disabled={selected !== null}
+                className="w-full h-12 rounded-lg bg-primary text-primary-foreground font-semibold disabled:opacity-60">{t('choose')}</button>
+            </div>
           );
         })}
       </div>
     </div>
+  );
+}
+
+function ResultCard({ emoji, title, sub, onBack, celebrateOnShow, children }: { emoji: string; title: string; sub: string; onBack: () => void; celebrateOnShow?: boolean; children?: React.ReactNode }) {
+  useEffect(() => { if (celebrateOnShow) celebrate(); }, [celebrateOnShow]);
+  return (
+    <div className={cn(PAGE, 'text-center')}>
+      <div className="mt-10 space-y-4">
+        <p className="text-5xl">{emoji}</p>
+        <h2 className="text-2xl font-bold">{title}</h2>
+        <p className="text-lg text-muted-foreground">{sub}</p>
+        {children}
+        <Button variant="outline" onClick={onBack} className="h-12 px-8">{t('lpBack')}</Button>
+      </div>
+    </div>
+  );
+}
+
+// ---------- Final test ----------
+
+function FinalTest({ programId, questions, passPercent, lang, onBack, lessonsById, onOpenLesson, onDownload, onDone }: {
+  programId: string; questions: Question[]; passPercent: number; lang: Lang; onBack: () => void;
+  lessonsById: Record<string, FullLesson>; onOpenLesson: (l: FullLesson) => void;
+  onDownload: (c: { recipient_name: string; issued_at: string }) => void; onDone: () => void;
+}) {
+  const [attempt, setAttempt] = useState(0);
+  const [res, setRes] = useState<FinalResult | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const min = minCorrectToPass(questions.length, passPercent);
+
+  return (
+    <QuizRunner key={attempt} questions={questions} lang={lang} onBack={onBack}
+      onFinish={async (answers) => {
+        try { const r = await submitFinal(programId, answers); setRes(r); setErr(null); onDone(); }
+        catch (e: any) { setErr(e?.message ?? t('genericError')); }
+      }}
+      result={() => {
+        if (err || !res) return <ResultCard emoji="⚠️" title={t('genericError')} sub={err ?? ''} onBack={onBack} />;
+        if (res.error === 'lessons_missing') return <ResultCard emoji="📚" title={t('lpFailed')} sub={t('lpLessonsMissing')} onBack={onBack} />;
+        if (res.error === 'no_questions') return <ResultCard emoji="⏳" title={t('lpFailed')} sub={t('lpNoQuestions')} onBack={onBack} />;
+        if (res.passed) {
+          return (
+            <ResultCard emoji="🏆" title={t('lpPassed')} sub={t('lpPassedSub', { score: res.score!, total: res.total! })} onBack={onBack} celebrateOnShow>
+              {res.certificate && (
+                <Button className="h-12 px-6 gap-2 text-base" onClick={() => onDownload(res.certificate!)}><Download className="w-5 h-5" /> {t('lpCertDownload')}</Button>
+              )}
+            </ResultCard>
+          );
+        }
+        const missed = (res.missed_lesson_ids ?? []).map(id => lessonsById[id]).filter(Boolean);
+        return (
+          <ResultCard emoji="💪" title={t('lpFailed')} sub={t('lpFailedSub', { score: res.score!, total: res.total!, min })} onBack={onBack}>
+            <div className="space-y-2 text-left">
+              {missed.map(l => (
+                <button key={l.id} onClick={() => onOpenLesson(l)} className="w-full rounded-xl border-2 border-border bg-card p-3 min-h-14 flex items-center gap-3">
+                  <PlayCircle className="w-6 h-6 text-primary shrink-0" /><span className="font-semibold">{pick(l, 'title', lang)}</span>
+                </button>
+              ))}
+            </div>
+            <Button className="h-12 px-8 text-base" onClick={() => { setRes(null); setAttempt(a => a + 1); }}>{t('lpFinalRetry')}</Button>
+          </ResultCard>
+        );
+      }}
+    />
   );
 }
