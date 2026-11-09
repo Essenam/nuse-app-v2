@@ -18,6 +18,7 @@ import { useLanguage } from '@/lib/useLanguage';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/hooks/use-toast';
 import { AchievementsCard } from '@/components/AchievementsCard';
+import { WhatsAppHelpButton } from '@/components/WhatsAppHelpButton';
 import {
   getAudioGuideEnabled, setAudioGuideEnabled,
   getAudioGuideLanguage, setAudioGuideLanguage,
@@ -145,6 +146,8 @@ export default function You() {
       <h1 className="text-xl font-bold mb-4">{t('settings')}</h1>
 
       <AchievementsCard transactions={transactions} lessonProgress={lessonProgress} />
+
+      <WhatsAppHelpButton className="mb-4" />
 
       {/* Financial Opportunities — entry point now that Loans is off the nav */}
       <Card

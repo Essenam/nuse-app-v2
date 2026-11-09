@@ -194,6 +194,95 @@ export type Database = {
         }
         Relationships: []
       }
+      health_service_reports: {
+        Row: {
+          created_at: string
+          id: string
+          note: string | null
+          reason: string
+          service_id: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          note?: string | null
+          reason: string
+          service_id: string
+          status?: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          note?: string | null
+          reason?: string
+          service_id?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "health_service_reports_service_id_fkey"
+            columns: ["service_id"]
+            isOneToOne: false
+            referencedRelation: "health_services"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      health_services: {
+        Row: {
+          accepts_amu: boolean
+          active: boolean
+          address: string | null
+          category: string
+          cost_note: string | null
+          created_at: string
+          hours: string | null
+          id: string
+          name: string
+          neighborhood: string | null
+          phone: string | null
+          updated_at: string
+          verified: boolean
+          whatsapp: string | null
+        }
+        Insert: {
+          accepts_amu?: boolean
+          active?: boolean
+          address?: string | null
+          category?: string
+          cost_note?: string | null
+          created_at?: string
+          hours?: string | null
+          id?: string
+          name: string
+          neighborhood?: string | null
+          phone?: string | null
+          updated_at?: string
+          verified?: boolean
+          whatsapp?: string | null
+        }
+        Update: {
+          accepts_amu?: boolean
+          active?: boolean
+          address?: string | null
+          category?: string
+          cost_note?: string | null
+          created_at?: string
+          hours?: string | null
+          id?: string
+          name?: string
+          neighborhood?: string | null
+          phone?: string | null
+          updated_at?: string
+          verified?: boolean
+          whatsapp?: string | null
+        }
+        Relationships: []
+      }
       lenders: {
         Row: {
           approval_time_max_days: number
@@ -1131,6 +1220,7 @@ export type Database = {
           whatsapp_number: string
         }[]
       }
+      get_support_whatsapp: { Args: never; Returns: string }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
