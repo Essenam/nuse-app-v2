@@ -237,48 +237,75 @@ export type Database = {
           accepts_amu: boolean
           active: boolean
           address: string | null
+          amu_note: string | null
           category: string
+          checked_at: string | null
           cost_note: string | null
           created_at: string
           hours: string | null
           id: string
           name: string
           neighborhood: string | null
+          next_review_at: string | null
           phone: string | null
+          services_note: string | null
+          source_note: string | null
+          source_url: string | null
+          status: string
           updated_at: string
           verified: boolean
+          verified_at: string | null
+          verified_by: string | null
           whatsapp: string | null
         }
         Insert: {
           accepts_amu?: boolean
           active?: boolean
           address?: string | null
+          amu_note?: string | null
           category?: string
+          checked_at?: string | null
           cost_note?: string | null
           created_at?: string
           hours?: string | null
           id?: string
           name: string
           neighborhood?: string | null
+          next_review_at?: string | null
           phone?: string | null
+          services_note?: string | null
+          source_note?: string | null
+          source_url?: string | null
+          status?: string
           updated_at?: string
           verified?: boolean
+          verified_at?: string | null
+          verified_by?: string | null
           whatsapp?: string | null
         }
         Update: {
           accepts_amu?: boolean
           active?: boolean
           address?: string | null
+          amu_note?: string | null
           category?: string
+          checked_at?: string | null
           cost_note?: string | null
           created_at?: string
           hours?: string | null
           id?: string
           name?: string
           neighborhood?: string | null
+          next_review_at?: string | null
           phone?: string | null
+          services_note?: string | null
+          source_note?: string | null
+          source_url?: string | null
+          status?: string
           updated_at?: string
           verified?: boolean
+          verified_at?: string | null
+          verified_by?: string | null
           whatsapp?: string | null
         }
         Relationships: []
@@ -862,6 +889,74 @@ export type Database = {
           phone?: string | null
           reviewed_at?: string | null
           status?: string
+        }
+        Relationships: []
+      }
+      pharmacy_duty_entries: {
+        Row: {
+          created_at: string
+          id: string
+          neighborhood: string | null
+          pharmacy_name: string
+          phone: string | null
+          roster_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          neighborhood?: string | null
+          pharmacy_name: string
+          phone?: string | null
+          roster_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          neighborhood?: string | null
+          pharmacy_name?: string
+          phone?: string | null
+          roster_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pharmacy_duty_entries_roster_id_fkey"
+            columns: ["roster_id"]
+            isOneToOne: false
+            referencedRelation: "pharmacy_duty_rosters"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pharmacy_duty_rosters: {
+        Row: {
+          checked_at: string
+          created_at: string
+          created_by: string | null
+          id: string
+          note: string | null
+          source_url: string
+          valid_from: string
+          valid_through: string
+        }
+        Insert: {
+          checked_at: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          note?: string | null
+          source_url: string
+          valid_from: string
+          valid_through: string
+        }
+        Update: {
+          checked_at?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          note?: string | null
+          source_url?: string
+          valid_from?: string
+          valid_through?: string
         }
         Relationships: []
       }
