@@ -77,8 +77,8 @@ export function generateUserReportXlsx(
 
   // ── Summary sheet ───────────────────────────────────────────
   const sales    = transactions.filter(t => t.type === 'income').reduce((s, t) => s + Number(t.amount), 0);
-  const expenses = transactions.filter(t => t.type === 'expense').reduce((s, t) => s + Number(t.amount), 0);
-  const savings  = transactions.filter(t => t.type === 'savings').reduce((s, t) => s + Number(t.amount), 0);
+  const expenses = transactions.filter(t => t.type === 'expense' && t.category !== 'savings').reduce((s, t) => s + Number(t.amount), 0);
+  const savings  = transactions.filter(t => t.type === 'savings' || t.category === 'savings').reduce((s, t) => s + Number(t.amount), 0);
   const summaryData = [
     { Indicateur: L.sales,    'CFA': sales },
     { Indicateur: L.expenses, 'CFA': expenses },
