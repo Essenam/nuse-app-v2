@@ -22,7 +22,7 @@
 - Same lessons, audio and quizzes. Add 3 category tabs: **Gérer mon argent**, **Épargner et prévoir**, **Santé et sécurité financière**. Lessons 7–9 are rewritten so they talk about planning and paying for care, not about finding clinics.
 
 ## 4. Assistant Nuse
-- Waiting on your answer below.
+- Not part of this update. It will be added later. Nothing is built for it now.
 
 ## 5. Language
 - All new text is written separately in French (market French, simple and spoken) and English, not translated word for word. Audio buttons are on every new screen. Ewe audio is used where it already exists.
