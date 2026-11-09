@@ -19,6 +19,7 @@ import { StreakChip } from '@/components/StreakChip';
 import { AchievementsCard } from '@/components/AchievementsCard';
 import { WelcomeBackDialog } from '@/components/WelcomeBackDialog';
 import { SpeakButton } from '@/components/SpeakButton';
+import RemindersCard from '@/components/RemindersCard';
 
 const LESSONS = [
   { id: '1', titleKey: 'lesson1Title', descKey: 'lesson1Desc' },
