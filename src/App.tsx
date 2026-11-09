@@ -1,3 +1,5 @@
+import '@/lib/healthI18n';
+import Health from '@/pages/Health';
 import { QueryClient } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persister';
@@ -229,6 +231,7 @@ function AppRoutes() {
         <Route path="/record" element={<Record />} />
         <Route path="/history" element={<History />} />
         <Route path="/learn" element={<Learn />} />
+        <Route path="/health" element={<Health />} />
         <Route path="/you" element={<You />} />
         <Route path="/loans" element={<Loans />} />
         <Route path="/loans/calculator" element={<LoanCalculator />} />

@@ -133,6 +133,19 @@ export default function Index() {
         </div>
       </div>
 
+      {/* ── Health & Care ── */}
+      <button
+        onClick={() => navigate('/health')}
+        className="w-full mb-6 rounded-2xl border-2 border-secondary/30 bg-secondary/5 p-4 flex items-center gap-3 text-left active:scale-[0.99] transition"
+      >
+        <span className="text-3xl">🩺</span>
+        <span className="flex-1 min-w-0">
+          <span className="block font-bold text-base">{t('healthHomeCard')}</span>
+          <span className="block text-xs text-muted-foreground">💊 👶 🏥 · {t('healthHomeCardSub')}</span>
+        </span>
+        <span className="text-xl text-muted-foreground">›</span>
+      </button>
+
       {/* ── Empty state ── */}
       {!hasAnyActivity && (
         <Card className="mb-6 border border-dashed border-primary/25 bg-primary/[0.03]">

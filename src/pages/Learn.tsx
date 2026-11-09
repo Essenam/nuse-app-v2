@@ -53,6 +53,19 @@ const lessons: Lesson[] = [
     { questionKey: 'q6_2', optionKeys: ['q6_2a','q6_2b','q6_2c','q6_2d'], correct: 1 },
     { questionKey: 'q6_3', optionKeys: ['q6_3a','q6_3b','q6_3c','q6_3d'], correct: 1 },
   ]},
+  // Health resilience lessons (no video yet — shows "coming soon")
+  { id: '7', titleKey: 'lesson7Title', descKey: 'lesson7Desc', duration: '🩺', quiz: [
+    { questionKey: 'q7_1', optionKeys: ['q7_1a','q7_1b','q7_1c','q7_1d'], correct: 1 },
+    { questionKey: 'q7_2', optionKeys: ['q7_2a','q7_2b','q7_2c','q7_2d'], correct: 0 },
+  ]},
+  { id: '8', titleKey: 'lesson8Title', descKey: 'lesson8Desc', duration: '🩺', quiz: [
+    { questionKey: 'q8_1', optionKeys: ['q8_1a','q8_1b','q8_1c','q8_1d'], correct: 2 },
+    { questionKey: 'q8_2', optionKeys: ['q8_2a','q8_2b','q8_2c','q8_2d'], correct: 0 },
+  ]},
+  { id: '9', titleKey: 'lesson9Title', descKey: 'lesson9Desc', duration: '🩺', quiz: [
+    { questionKey: 'q9_1', optionKeys: ['q9_1a','q9_1b','q9_1c','q9_1d'], correct: 1 },
+    { questionKey: 'q9_2', optionKeys: ['q9_2a','q9_2b','q9_2c','q9_2d'], correct: 1 },
+  ]},
 ];
 
 export default function Learn() {
@@ -216,7 +229,13 @@ export default function Learn() {
     return (
       <div className="pb-[calc(6rem+env(safe-area-inset-bottom))] px-4 pt-4 max-w-lg mx-auto">
         <button onClick={backToList} className="flex items-center gap-1 text-muted-foreground mb-4 min-h-[44px]"><ArrowLeft className="w-5 h-5" /> {t('lessons')}</button>
-        <h2 className="text-xl font-bold mb-2">{t(activeLesson.titleKey)}</h2>
+        <div className="flex items-start gap-2 mb-2">
+          <h2 className="text-xl font-bold flex-1">{t(activeLesson.titleKey)}</h2>
+          <button type="button" onClick={() => playQuizAudio(audioLang, activeLesson.descKey, `${t(activeLesson.titleKey)}. ${t(activeLesson.descKey)}`)}
+            aria-label={t('listen')} className="shrink-0 w-11 h-11 rounded-full bg-primary/10 text-primary flex items-center justify-center">
+            <Volume2 className="w-5 h-5" />
+          </button>
+        </div>
         <p className="text-muted-foreground mb-4">{t(activeLesson.descKey)}</p>
 
 
