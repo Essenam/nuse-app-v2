@@ -28,7 +28,7 @@ const REASONS = ['phone', 'closed', 'price', 'other'] as const;
 type Service = {
   id: string; name: string; category: string; neighborhood: string | null; address: string | null;
   phone: string | null; whatsapp: string | null; hours: string | null; accepts_amu: boolean;
-  cost_note: string | null; verified: boolean;
+  cost_note: string | null; verified: boolean; checked_at: string | null; services_note: string | null;
 };
 
 export default function Health() {
@@ -44,11 +44,22 @@ export default function Health() {
   const { data: services = [], isLoading } = useQuery({
     queryKey: ['health_services'],
     queryFn: async () => {
-      const { data, error } = await supabase.from('health_services').select('*').eq('active', true).order('verified', { ascending: false }).order('name');
+      const { data, error } = await supabase.from('health_services').select('*').eq('status', 'published').order('name');
       if (error) throw error;
       return data as Service[];
     },
   });
+
+  const { data: roster } = useQuery({
+    queryKey: ['duty_roster'],
+    queryFn: async () => {
+      const today = new Date().toISOString().slice(0, 10);
+      const { data } = await supabase.from('pharmacy_duty_rosters').select('*, pharmacy_duty_entries(*)')
+        .lte('valid_from', today).gte('valid_through', today).order('valid_from', { ascending: false }).limit(1);
+      return data?.[0] ?? null;
+    },
+  });
+  const fmt = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString(language === 'fr' ? 'fr-FR' : 'en-GB');
 
   const filtered = useMemo(() => {
     const s = q.trim().toLowerCase();
@@ -114,6 +125,25 @@ export default function Health() {
         )}
       </div>
 
+      {(cat === 'all' || cat === 'pharmacy') && (
+        <Card className="mb-4 border-primary/40"><CardContent className="p-4 space-y-2">
+          <p className="font-semibold">💊 {language === 'fr' ? 'Pharmacies de garde' : 'Pharmacies on duty'}</p>
+          {!roster ? (
+            <p className="text-sm text-muted-foreground">{language === 'fr' ? 'Pas de liste à jour pour le moment.' : 'No current list yet.'}</p>
+          ) : (
+            <>
+              <p className="text-xs text-muted-foreground">{fmt(roster.valid_from)} → {fmt(roster.valid_through)} · {language === 'fr' ? 'Dernière vérification' : 'Last checked'} : {fmt(roster.checked_at)}</p>
+              {roster.pharmacy_duty_entries.map((p: any) => (
+                <div key={p.id} className="flex items-center gap-2 border-t border-border pt-2">
+                  <div className="flex-1 text-sm"><p className="font-medium">{p.pharmacy_name}</p>{p.neighborhood && <p className="text-xs text-muted-foreground">{p.neighborhood}</p>}</div>
+                  {p.phone && <a href={`tel:${p.phone.replace(/[^\d+]/g, '')}`} aria-label={t('healthCall')} className="w-11 h-11 rounded-lg bg-success text-success-foreground flex items-center justify-center"><Phone className="w-5 h-5" /></a>}
+                </div>
+              ))}
+            </>
+          )}
+        </CardContent></Card>
+      )}
+
       <div className="space-y-3 mb-6">
         {isLoading && <p className="text-center text-muted-foreground py-6">⏳</p>}
         {!isLoading && filtered.length === 0 && <p className="text-center text-muted-foreground py-6">{t('healthEmpty')}</p>}
@@ -133,6 +163,8 @@ export default function Health() {
               {(s.neighborhood || s.address) && <p className="text-sm flex items-center gap-1.5"><MapPin className="w-4 h-4 text-muted-foreground" />{[s.neighborhood, s.address].filter(Boolean).join(' · ')}</p>}
               {s.hours && <p className="text-sm flex items-center gap-1.5"><Clock className="w-4 h-4 text-muted-foreground" />{s.hours}</p>}
               {s.cost_note && <p className="text-sm text-muted-foreground">{s.cost_note}</p>}
+              {s.services_note && <p className="text-sm text-muted-foreground">{s.services_note}</p>}
+              {s.checked_at && <p className="text-xs text-muted-foreground">{language === 'fr' ? 'Dernière vérification' : 'Last checked'} : {fmt(s.checked_at)}</p>}
               <div className="flex flex-wrap gap-1.5">
                 {s.accepts_amu && <span className="text-xs px-2 py-0.5 rounded-full bg-success/10 text-success font-medium">{t('healthAmu')}</span>}
                 {s.verified && <span className="text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary font-medium inline-flex items-center gap-1"><BadgeCheck className="w-3 h-3" />{t('healthVerified')}</span>}
