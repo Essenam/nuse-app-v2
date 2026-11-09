@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
+import { useNavModules, setModuleEnabled } from '@/lib/navPrefs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { LogOut, Download, User, Globe, Wallet, Plus, Trash2, TrendingUp, ChevronRight, Volume2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -32,6 +33,7 @@ import {
 
 export default function You() {
   const { language, changeLanguage } = useLanguage();
+  const navMods = useNavModules();
   const { user, profile, refreshProfile } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -148,6 +150,15 @@ export default function You() {
       <AchievementsCard transactions={transactions} lessonProgress={lessonProgress} />
 
       <WhatsAppHelpButton className="mb-4" />
+
+      <Card className="mb-4"><CardContent className="pt-4 space-y-2">
+        <p className="font-semibold">{t('navModulesTitle')}</p>
+        <p className="text-xs text-muted-foreground">{t('navModulesSub')}</p>
+        <label className="flex items-center justify-between min-h-12"><span className="text-sm font-medium">{t('navShowSavings')}</span>
+          <Switch checked={navMods.savings} onCheckedChange={v => setModuleEnabled('savings', v)} /></label>
+        <label className="flex items-center justify-between min-h-12"><span className="text-sm font-medium">{t('navShowLoans')}</span>
+          <Switch checked={navMods.loans} onCheckedChange={v => setModuleEnabled('loans', v)} /></label>
+      </CardContent></Card>
 
       {/* Financial Opportunities — entry point now that Loans is off the nav */}
       <Card
