@@ -540,8 +540,14 @@ export type Database = {
       learning_programs: {
         Row: {
           active: boolean
+          certificate_awarded_en: string
+          certificate_awarded_fr: string
           certificate_body_en: string
           certificate_body_fr: string
+          certificate_closing_en: string
+          certificate_closing_fr: string
+          certificate_kicker_en: string
+          certificate_kicker_fr: string
           certificate_note_en: string
           certificate_note_fr: string
           certificate_title_en: string
@@ -550,6 +556,9 @@ export type Database = {
           id: string
           intro_en: string | null
           intro_fr: string | null
+          level_name_en: string
+          level_name_fr: string
+          level_number: number
           pass_percent: number
           slug: string
           sort_order: number
@@ -559,8 +568,14 @@ export type Database = {
         }
         Insert: {
           active?: boolean
+          certificate_awarded_en?: string
+          certificate_awarded_fr?: string
           certificate_body_en: string
           certificate_body_fr: string
+          certificate_closing_en?: string
+          certificate_closing_fr?: string
+          certificate_kicker_en?: string
+          certificate_kicker_fr?: string
           certificate_note_en: string
           certificate_note_fr: string
           certificate_title_en: string
@@ -569,6 +584,9 @@ export type Database = {
           id?: string
           intro_en?: string | null
           intro_fr?: string | null
+          level_name_en?: string
+          level_name_fr?: string
+          level_number?: number
           pass_percent?: number
           slug: string
           sort_order?: number
@@ -578,8 +596,14 @@ export type Database = {
         }
         Update: {
           active?: boolean
+          certificate_awarded_en?: string
+          certificate_awarded_fr?: string
           certificate_body_en?: string
           certificate_body_fr?: string
+          certificate_closing_en?: string
+          certificate_closing_fr?: string
+          certificate_kicker_en?: string
+          certificate_kicker_fr?: string
           certificate_note_en?: string
           certificate_note_fr?: string
           certificate_title_en?: string
@@ -588,6 +612,9 @@ export type Database = {
           id?: string
           intro_en?: string | null
           intro_fr?: string | null
+          level_name_en?: string
+          level_name_fr?: string
+          level_number?: number
           pass_percent?: number
           slug?: string
           sort_order?: number
