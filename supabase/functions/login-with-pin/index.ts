@@ -22,11 +22,11 @@ Deno.serve(async (req) => {
   try {
     const { phone, pin } = await req.json();
     if (typeof phone !== 'string' || typeof pin !== 'string' || !/^\d{4}$/.test(pin)) {
-      return json(req, { error: 'invalid_credentials' }, 401);
+      return json(req, { error: 'invalid_credentials' });
     }
 
     const digits = phone.replace(/\D/g, '');
-    if (digits.length < 8) return json(req, { error: 'invalid_credentials' }, 401);
+    if (digits.length < 8) return json(req, { error: 'invalid_credentials' });
 
     const admin = createClient(
       Deno.env.get('SUPABASE_URL')!,
@@ -43,7 +43,7 @@ Deno.serve(async (req) => {
 
     if (!profile) {
       await verifyPin(pin, DUMMY_PIN_HASH); // equalize timing
-      return json(req, { error: 'invalid_credentials' }, 401);
+      return json(req, { error: 'invalid_credentials' });
     }
 
     const { data: cred } = await admin
@@ -54,14 +54,14 @@ Deno.serve(async (req) => {
 
     if (!cred) {
       await verifyPin(pin, DUMMY_PIN_HASH);
-      return json(req, { error: 'invalid_credentials' }, 401);
+      return json(req, { error: 'invalid_credentials' });
     }
 
     if (cred.locked_until && new Date(cred.locked_until).getTime() > Date.now()) {
       const secondsLeft = Math.ceil(
         (new Date(cred.locked_until).getTime() - Date.now()) / 1000,
       );
-      return json(req, { error: 'too_many_attempts', seconds_left: secondsLeft }, 429);
+      return json(req, { error: 'too_many_attempts', seconds_left: secondsLeft });
     }
 
     const ok = await verifyPin(pin, cred.pin_hash);
@@ -74,13 +74,13 @@ Deno.serve(async (req) => {
           .from('pin_credentials')
           .update({ failed_attempts: 0, locked_until: lockedUntil })
           .eq('user_id', profile.id);
-        return json(req, { error: 'too_many_attempts', seconds_left: LOCK_MINUTES * 60 }, 429);
+        return json(req, { error: 'too_many_attempts', seconds_left: LOCK_MINUTES * 60 });
       }
       await admin
         .from('pin_credentials')
         .update({ failed_attempts: fails })
         .eq('user_id', profile.id);
-      return json(req, { error: 'invalid_credentials' }, 401);
+      return json(req, { error: 'invalid_credentials' });
     }
 
     await admin
