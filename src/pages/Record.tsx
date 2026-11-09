@@ -40,6 +40,7 @@ import { useLanguage } from '@/lib/useLanguage';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { getHelpImproveEwe } from '@/lib/voiceSettings';
+import { parseSpokenAmount } from '@/lib/spokenAmount';
 
 type InputMethod = 'voice' | 'manual' | 'photo';
 type TxType = 'income' | 'expense';
