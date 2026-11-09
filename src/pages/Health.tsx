@@ -1,198 +1,198 @@
-import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Phone, MessageCircle, Volume2, Mic, Search, Flag, BadgeCheck, MapPin, Clock } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
+// Santé & Épargne: savings goals and user-entered insurance dates.
+// (The old clinic/pharmacy directory was removed on purpose.)
+import { useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Plus, Trash2, ShieldCheck, Info, PiggyBank } from 'lucide-react';
+import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Progress } from '@/components/ui/progress';
+import { Switch } from '@/components/ui/switch';
+import { SpeakButton } from '@/components/SpeakButton';
+import { useAuth } from '@/hooks/useAuth';
+import { useToast } from '@/hooks/use-toast';
 import { t } from '@/lib/i18n';
 import { useLanguage } from '@/lib/useLanguage';
-import { playQuizAudio } from '@/lib/quizAudio';
-import { buildWhatsAppLink } from '@/lib/whatsapp';
-import { SpeakButton } from '@/components/SpeakButton';
-import { WhatsAppHelpButton } from '@/components/WhatsAppHelpButton';
-import { useToast } from '@/hooks/use-toast';
-import { useAuth } from '@/hooks/useAuth';
-import { Input } from '@/components/ui/input';
-import { Card, CardContent } from '@/components/ui/card';
-import { cn } from '@/lib/utils';
+import { Field, Pills, fmtDate } from '@/pages/Loans';
+import {
+  listGoals, saveGoal, archiveGoal, listContributions, addContribution,
+  listInsurance, saveInsurance, deleteInsurance, todayISO, advance, type SavingsGoal,
+} from '@/lib/planningApi';
 
-export const HEALTH_CATEGORIES = [
-  { id: 'pharmacy', icon: '💊' },
-  { id: 'maternity', icon: '👶' },
-  { id: 'clinic', icon: '🏥' },
-  { id: 'emergency', icon: '🚨' },
-  { id: 'general', icon: '🩺' },
-] as const;
-
-const REASONS = ['phone', 'closed', 'price', 'other'] as const;
-
-type Service = {
-  id: string; name: string; category: string; neighborhood: string | null; address: string | null;
-  phone: string | null; whatsapp: string | null; hours: string | null; accepts_amu: boolean;
-  cost_note: string | null; verified: boolean; checked_at: string | null; services_note: string | null;
-};
+const GOAL_TYPES = [
+  { id: 'tontine', icon: '🤝' }, { id: 'bank', icon: '🏦' }, { id: 'health', icon: '❤️' },
+  { id: 'business', icon: '🧺' }, { id: 'school', icon: '🎒' }, { id: 'other', icon: '⭐' },
+];
+const iconFor = (id: string) => GOAL_TYPES.find(g => g.id === id)?.icon ?? '⭐';
 
 export default function Health() {
-  const navigate = useNavigate();
-  const { language } = useLanguage();
+  useLanguage();
+  return (
+    <div className="pb-[calc(6rem+env(safe-area-inset-bottom))] px-4 pt-4 max-w-lg mx-auto space-y-4">
+      <div className="flex items-center justify-between gap-2">
+        <h1 className="text-2xl font-bold">{t('hsTitle')}</h1>
+        <SpeakButton textKey="hsIntro" />
+      </div>
+      <p className="text-muted-foreground">{t('hsIntro')}</p>
+      <div className="rounded-xl bg-secondary/10 border border-secondary/30 p-3 text-sm flex gap-2">
+        <Info className="w-4 h-4 shrink-0 mt-0.5" /><span className="flex-1">{t('hsDisclaimer')}</span><SpeakButton textKey="hsDisclaimer" />
+      </div>
+      <Goals />
+      <InsuranceSection />
+    </div>
+  );
+}
+
+function Goals() {
   const { user } = useAuth();
   const { toast } = useToast();
-  const [cat, setCat] = useState<string>('all');
-  const [q, setQ] = useState('');
-  const [reportFor, setReportFor] = useState<string | null>(null);
-  const [listening, setListening] = useState(false);
+  const qc = useQueryClient();
+  const [form, setForm] = useState<{ goal_type: string; name: string; target: string; rhythm: string; each: string; reminder: boolean } | null>(null);
+  const [adding, setAdding] = useState<{ goal: SavingsGoal; amount: string; record: boolean } | null>(null);
+  const { data: goals = [] } = useQuery({ queryKey: ['goals', user?.id], queryFn: () => listGoals(user!.id), enabled: !!user });
+  const { data: contribs = [] } = useQuery({ queryKey: ['contribs', user?.id], queryFn: () => listContributions(user!.id), enabled: !!user });
+  const refresh = () => { qc.invalidateQueries({ queryKey: ['goals'] }); qc.invalidateQueries({ queryKey: ['contribs'] }); qc.invalidateQueries({ queryKey: ['transactions'] }); };
+  const err = (e: any) => toast({ title: e?.message ?? t('genericError'), variant: 'destructive' });
 
-  const { data: services = [], isLoading } = useQuery({
-    queryKey: ['health_services'],
-    queryFn: async () => {
-      const { data, error } = await supabase.from('health_services').select('*').eq('status', 'published').order('name');
-      if (error) throw error;
-      return data as Service[];
-    },
-  });
-
-  const { data: roster } = useQuery({
-    queryKey: ['duty_roster'],
-    queryFn: async () => {
-      const today = new Date().toISOString().slice(0, 10);
-      const { data } = await supabase.from('pharmacy_duty_rosters').select('*, pharmacy_duty_entries(*)')
-        .lte('valid_from', today).gte('valid_through', today).order('valid_from', { ascending: false }).limit(1);
-      return data?.[0] ?? null;
-    },
-  });
-  const fmt = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString(language === 'fr' ? 'fr-FR' : 'en-GB');
-
-  const filtered = useMemo(() => {
-    const s = q.trim().toLowerCase();
-    return services.filter(x =>
-      (cat === 'all' || x.category === cat) &&
-      (!s || [x.name, x.neighborhood, x.address].some(v => v?.toLowerCase().includes(s)))
-    );
-  }, [services, cat, q]);
-
-  const SR: any = typeof window !== 'undefined' && ((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition);
-  const startVoice = () => {
-    if (!SR) return;
-    const rec = new SR();
-    rec.lang = language === 'fr' ? 'fr-FR' : 'en-US';
-    rec.onresult = (e: any) => setQ(e.results[0][0].transcript);
-    rec.onend = () => setListening(false);
-    setListening(true);
-    rec.start();
+  const submit = async () => {
+    if (!user || !form) return;
+    if (!(Number(form.target) > 0)) { toast({ title: t('goalNeedTarget'), variant: 'destructive' }); return; }
+    try {
+      await saveGoal({
+        user_id: user.id, goal_type: form.goal_type, name: form.name.trim() || t(`goalType_${form.goal_type}`),
+        target_amount: Number(form.target), rhythm: form.rhythm as SavingsGoal['rhythm'],
+        rhythm_amount: form.each ? Number(form.each) : null, reminder_enabled: form.reminder,
+        next_reminder_date: form.reminder ? advance(todayISO(), form.rhythm as SavingsGoal['rhythm']) : null,
+      });
+      toast({ title: t('goalSaved') }); setForm(null); refresh();
+    } catch (e) { err(e); }
   };
 
-  const speak = (s: Service) => {
-    const parts = [s.name, t(`healthCat_${s.category}`), s.neighborhood, s.hours, s.accepts_amu ? t('healthAmu') : '', s.cost_note].filter(Boolean);
-    playQuizAudio(language as 'fr' | 'en', `health_${s.id}_${language}`, parts.join('. '));
-  };
-
-  const report = async (serviceId: string, reason: string) => {
-    setReportFor(null);
-    const { error } = await supabase.from('health_service_reports').insert({ service_id: serviceId, reason, user_id: user!.id });
-    toast({ title: error ? t('error') : t('healthReportThanks'), variant: error ? 'destructive' : undefined });
+  const contribute = async () => {
+    if (!user || !adding || !(Number(adding.amount) > 0)) return;
+    try {
+      await addContribution(user.id, adding.goal, Number(adding.amount), adding.record, adding.goal.name);
+      toast({ title: t('goalContribSaved') }); setAdding(null); refresh();
+    } catch (e) { err(e); }
   };
 
   return (
-    <div className="pb-[calc(6rem+env(safe-area-inset-bottom))] px-4 pt-4 max-w-lg mx-auto">
-      <button onClick={() => navigate(-1)} className="flex items-center gap-1 text-muted-foreground mb-3 min-h-[44px]">
-        <ArrowLeft className="w-5 h-5" />
-      </button>
-      <div className="flex items-center gap-2 mb-1">
-        <h1 className="text-2xl font-bold flex-1">🩺 {t('healthTitle')}</h1>
-        <SpeakButton textKey="healthIntro" />
-      </div>
-      <p className="text-sm text-muted-foreground mb-4">{t('healthIntro')}</p>
-
-      <div className="grid grid-cols-3 gap-2 mb-4">
-        {[{ id: 'all', icon: '📋' }, ...HEALTH_CATEGORIES].map(c => (
-          <button key={c.id} onClick={() => setCat(c.id)}
-            className={cn('rounded-xl border-2 p-2 min-h-[76px] flex flex-col items-center justify-center gap-1 text-xs font-medium text-center',
-              cat === c.id ? 'border-primary bg-primary/10' : 'border-border bg-card')}>
-            <span className="text-2xl">{c.icon}</span>{t(`healthCat_${c.id}`)}
-          </button>
-        ))}
+    <section className="space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-lg font-bold flex items-center gap-2"><PiggyBank className="w-5 h-5 text-primary" /> {t('goalsTitle')}</h2>
+        {!form && <Button className="min-h-12 gap-1" onClick={() => setForm({ goal_type: 'health', name: '', target: '', rhythm: 'weekly', each: '', reminder: true })}><Plus className="w-4 h-4" /> {t('goalAdd')}</Button>}
       </div>
 
-      <div className="flex gap-2 mb-4">
-        <div className="relative flex-1">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-          <Input value={q} onChange={e => setQ(e.target.value)} placeholder={t('healthSearch')} className="pl-9 h-12" />
-        </div>
-        {SR && (
-          <button onClick={startVoice} aria-label="voice"
-            className={cn('w-12 h-12 rounded-xl flex items-center justify-center', listening ? 'bg-destructive text-destructive-foreground animate-pulse' : 'bg-primary text-primary-foreground')}>
-            <Mic className="w-5 h-5" />
-          </button>
-        )}
-      </div>
-
-      {(cat === 'all' || cat === 'pharmacy') && (
-        <Card className="mb-4 border-primary/40"><CardContent className="p-4 space-y-2">
-          <p className="font-semibold">💊 {language === 'fr' ? 'Pharmacies de garde' : 'Pharmacies on duty'}</p>
-          {!roster ? (
-            <p className="text-sm text-muted-foreground">{language === 'fr' ? 'Pas de liste à jour pour le moment.' : 'No current list yet.'}</p>
-          ) : (
-            <>
-              <p className="text-xs text-muted-foreground">{fmt(roster.valid_from)} → {fmt(roster.valid_through)} · {language === 'fr' ? 'Dernière vérification' : 'Last checked'} : {fmt(roster.checked_at)}</p>
-              {roster.pharmacy_duty_entries.map((p: any) => (
-                <div key={p.id} className="flex items-center gap-2 border-t border-border pt-2">
-                  <div className="flex-1 text-sm"><p className="font-medium">{p.pharmacy_name}</p>{p.neighborhood && <p className="text-xs text-muted-foreground">{p.neighborhood}</p>}</div>
-                  {p.phone && <a href={`tel:${p.phone.replace(/[^\d+]/g, '')}`} aria-label={t('healthCall')} className="w-11 h-11 rounded-lg bg-success text-success-foreground flex items-center justify-center"><Phone className="w-5 h-5" /></a>}
-                </div>
+      {form && (
+        <Card><CardContent className="pt-4 space-y-3">
+          <Field label={t('goalType')}>
+            <div className="grid grid-cols-3 gap-2">
+              {GOAL_TYPES.map(g => (
+                <button key={g.id} type="button" onClick={() => setForm({ ...form, goal_type: g.id })}
+                  className={`rounded-xl border-2 p-2 min-h-[72px] flex flex-col items-center justify-center text-xs font-medium ${form.goal_type === g.id ? 'border-primary bg-primary/10' : 'border-border'}`}>
+                  <span className="text-2xl">{g.icon}</span>{t(`goalType_${g.id}`)}
+                </button>
               ))}
-            </>
-          )}
+            </div>
+          </Field>
+          <Field label={t('goalName')}><Input className="h-12" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} /></Field>
+          <Field label={t('goalTarget')}><Input className="h-12" type="number" inputMode="numeric" value={form.target} onChange={e => setForm({ ...form, target: e.target.value })} /></Field>
+          <Field label={t('goalRhythm')}><Pills value={form.rhythm} options={['daily', 'weekly', 'monthly']} label={o => t(`freq_${o}`)} onChange={v => setForm({ ...form, rhythm: v })} /></Field>
+          <Field label={t('goalRhythmAmount')}><Input className="h-12" type="number" inputMode="numeric" value={form.each} onChange={e => setForm({ ...form, each: e.target.value })} /></Field>
+          <label className="flex items-center justify-between min-h-11"><span className="text-sm font-medium">{t('goalReminder')}</span><Switch checked={form.reminder} onCheckedChange={v => setForm({ ...form, reminder: v })} /></label>
+          <div className="flex gap-2"><Button onClick={submit} className="flex-1 h-12 text-base">{t('save')}</Button><Button variant="ghost" className="h-12" onClick={() => setForm(null)}>{t('cancelLoan')}</Button></div>
         </CardContent></Card>
       )}
 
-      <div className="space-y-3 mb-6">
-        {isLoading && <p className="text-center text-muted-foreground py-6">⏳</p>}
-        {!isLoading && filtered.length === 0 && <p className="text-center text-muted-foreground py-6">{t('healthEmpty')}</p>}
-        {filtered.map(s => (
-          <Card key={s.id}>
-            <CardContent className="p-4 space-y-2">
-              <div className="flex items-start gap-2">
-                <span className="text-2xl">{HEALTH_CATEGORIES.find(c => c.id === s.category)?.icon ?? '🩺'}</span>
-                <div className="flex-1 min-w-0">
-                  <p className="font-semibold leading-tight">{s.name}</p>
-                  <p className="text-xs text-muted-foreground">{t(`healthCat_${s.category}`)}</p>
-                </div>
-                <button onClick={() => speak(s)} aria-label={t('listen')} className="w-11 h-11 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                  <Volume2 className="w-5 h-5" />
-                </button>
-              </div>
-              {(s.neighborhood || s.address) && <p className="text-sm flex items-center gap-1.5"><MapPin className="w-4 h-4 text-muted-foreground" />{[s.neighborhood, s.address].filter(Boolean).join(' · ')}</p>}
-              {s.hours && <p className="text-sm flex items-center gap-1.5"><Clock className="w-4 h-4 text-muted-foreground" />{s.hours}</p>}
-              {s.cost_note && <p className="text-sm text-muted-foreground">{s.cost_note}</p>}
-              {s.services_note && <p className="text-sm text-muted-foreground">{s.services_note}</p>}
-              {s.checked_at && <p className="text-xs text-muted-foreground">{language === 'fr' ? 'Dernière vérification' : 'Last checked'} : {fmt(s.checked_at)}</p>}
-              <div className="flex flex-wrap gap-1.5">
-                {s.accepts_amu && <span className="text-xs px-2 py-0.5 rounded-full bg-success/10 text-success font-medium">{t('healthAmu')}</span>}
-                {s.verified && <span className="text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary font-medium inline-flex items-center gap-1"><BadgeCheck className="w-3 h-3" />{t('healthVerified')}</span>}
-              </div>
-              <div className="flex gap-2 pt-1">
-                {s.phone && <a href={`tel:${s.phone.replace(/[^\d+]/g, '')}`} className="flex-1 h-12 rounded-lg bg-success text-success-foreground font-semibold flex items-center justify-center gap-2"><Phone className="w-5 h-5" />{t('healthCall')}</a>}
-                {s.whatsapp && <a href={buildWhatsAppLink(s.whatsapp, '')} target="_blank" rel="noopener noreferrer" className="w-12 h-12 rounded-lg border-2 border-success text-success flex items-center justify-center"><MessageCircle className="w-5 h-5" /></a>}
-              </div>
-              {reportFor === s.id ? (
-                <div className="pt-1">
-                  <p className="text-sm font-medium mb-2">{t('healthReportTitle')}</p>
-                  <div className="grid grid-cols-2 gap-2">
-                    {REASONS.map(r => <button key={r} onClick={() => report(s.id, r)} className="h-11 rounded-lg border border-border bg-muted text-sm">{t(`healthReason_${r}`)}</button>)}
-                  </div>
-                </div>
-              ) : (
-                <button onClick={() => setReportFor(s.id)} className="text-xs text-muted-foreground flex items-center gap-1 min-h-[36px]"><Flag className="w-3.5 h-3.5" />{t('healthReport')}</button>
-              )}
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+      {goals.length === 0 && !form && <p className="text-muted-foreground">{t('goalsEmpty')}</p>}
 
-      <WhatsAppHelpButton className="mb-4" />
-      <div className="flex items-start gap-2 rounded-xl bg-destructive/5 border border-destructive/20 p-3">
-        <p className="text-xs text-muted-foreground flex-1">{t('healthNotEmergency')}</p>
-        <SpeakButton textKey="healthNotEmergency" />
+      {goals.map(g => {
+        const saved = contribs.filter(c => c.goal_id === g.id).reduce((s, c) => s + Number(c.amount), 0);
+        const pct = g.target_amount > 0 ? Math.min(100, (saved / g.target_amount) * 100) : 0;
+        const isAdding = adding?.goal.id === g.id;
+        return (
+          <Card key={g.id}><CardContent className="py-4 px-4 space-y-2">
+            <div className="flex items-start gap-3">
+              <span className="text-3xl">{iconFor(g.goal_type)}</span>
+              <div className="flex-1 min-w-0">
+                <p className="font-semibold">{g.name}</p>
+                <p className="text-sm text-muted-foreground">{t('goalProgress', { saved: Math.round(saved).toLocaleString(), target: Math.round(g.target_amount).toLocaleString() })}</p>
+              </div>
+              <Button size="icon" variant="ghost" className="h-10 w-10 text-destructive" aria-label={t('goalDelete')} onClick={() => archiveGoal(g.id).then(refresh, err)}><Trash2 className="w-4 h-4" /></Button>
+            </div>
+            <Progress value={pct} className="h-3" />
+            {pct >= 100 && <p className="text-sm font-semibold text-success">🎉 {t('goalReached')}</p>}
+            {isAdding ? (
+              <div className="space-y-2 pt-1">
+                <Field label={t('goalAddMoneyTitle')}><Input autoFocus className="h-12" type="number" inputMode="numeric" value={adding.amount} placeholder={g.rhythm_amount ? String(g.rhythm_amount) : ''} onChange={e => setAdding({ ...adding, amount: e.target.value })} /></Field>
+                <label className="flex items-center justify-between min-h-11"><span className="text-sm">{t('goalAlsoRecord')}</span><Switch checked={adding.record} onCheckedChange={v => setAdding({ ...adding, record: v })} /></label>
+                <div className="flex gap-2"><Button className="flex-1 h-12" onClick={contribute}>{t('save')}</Button><Button variant="ghost" className="h-12" onClick={() => setAdding(null)}>{t('cancelLoan')}</Button></div>
+              </div>
+            ) : (
+              <Button className="w-full min-h-12 gap-1" variant="outline" onClick={() => setAdding({ goal: g, amount: g.rhythm_amount ? String(g.rhythm_amount) : '', record: true })}><Plus className="w-4 h-4" /> {t('goalAddMoney')}</Button>
+            )}
+          </CardContent></Card>
+        );
+      })}
+    </section>
+  );
+}
+
+function InsuranceSection() {
+  const { language } = useLanguage();
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const qc = useQueryClient();
+  const [form, setForm] = useState<{ insurer: string; policy: string; renewal: string; payment: string; amount: string; reminder: boolean } | null>(null);
+  const { data: items = [] } = useQuery({ queryKey: ['insurance', user?.id], queryFn: () => listInsurance(user!.id), enabled: !!user });
+  const refresh = () => qc.invalidateQueries({ queryKey: ['insurance'] });
+
+  const submit = async () => {
+    if (!user || !form) return;
+    if (!form.insurer.trim()) { toast({ title: t('insNeedInsurer'), variant: 'destructive' }); return; }
+    try {
+      await saveInsurance({
+        user_id: user.id, insurer: form.insurer.trim().slice(0, 120), policy_number: form.policy.trim() || null,
+        renewal_date: form.renewal || null, next_payment_date: form.payment || null,
+        payment_amount: form.amount ? Number(form.amount) : null, reminder_enabled: form.reminder,
+      });
+      toast({ title: t('insSaved') }); setForm(null); refresh();
+    } catch (e: any) { toast({ title: e?.message ?? t('genericError'), variant: 'destructive' }); }
+  };
+
+  return (
+    <section className="space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-lg font-bold flex items-center gap-2"><ShieldCheck className="w-5 h-5 text-primary" /> {t('insTitle')}</h2>
+        {!form && <Button variant="outline" className="min-h-12 gap-1" onClick={() => setForm({ insurer: '', policy: '', renewal: '', payment: '', amount: '', reminder: true })}><Plus className="w-4 h-4" /> {t('insAdd')}</Button>}
       </div>
-    </div>
+      <p className="text-xs text-muted-foreground">{t('insSub')}</p>
+
+      {form && (
+        <Card><CardContent className="pt-4 space-y-3">
+          <p className="text-sm font-medium text-destructive">{t('insNoMedical')}</p>
+          <Field label={t('insInsurer')}><Input className="h-12" value={form.insurer} onChange={e => setForm({ ...form, insurer: e.target.value })} /></Field>
+          <Field label={t('insPolicy')}><Input className="h-12" value={form.policy} onChange={e => setForm({ ...form, policy: e.target.value })} /></Field>
+          <Field label={t('insRenewal')}><Input className="h-12" type="date" value={form.renewal} onChange={e => setForm({ ...form, renewal: e.target.value })} /></Field>
+          <Field label={t('insPayment')}><Input className="h-12" type="date" value={form.payment} onChange={e => setForm({ ...form, payment: e.target.value })} /></Field>
+          <Field label={t('insAmount')}><Input className="h-12" type="number" inputMode="numeric" value={form.amount} onChange={e => setForm({ ...form, amount: e.target.value })} /></Field>
+          <label className="flex items-center justify-between min-h-11"><span className="text-sm font-medium">{t('insReminder')}</span><Switch checked={form.reminder} onCheckedChange={v => setForm({ ...form, reminder: v })} /></label>
+          <div className="flex gap-2"><Button onClick={submit} className="flex-1 h-12 text-base">{t('save')}</Button><Button variant="ghost" className="h-12" onClick={() => setForm(null)}>{t('cancelLoan')}</Button></div>
+        </CardContent></Card>
+      )}
+
+      {items.length === 0 && !form && <p className="text-muted-foreground">{t('insEmpty')}</p>}
+      {items.map(i => (
+        <Card key={i.id}><CardContent className="py-3 px-4 flex items-start justify-between gap-2">
+          <div className="min-w-0 text-sm">
+            <p className="font-semibold text-base">{i.insurer}</p>
+            {i.policy_number && <p className="text-muted-foreground">#{i.policy_number}</p>}
+            {i.renewal_date && <p>{t('insRenewOn', { date: fmtDate(i.renewal_date, language) })}</p>}
+            {i.next_payment_date && <p>{t('insPayOn', { date: fmtDate(i.next_payment_date, language) })}{i.payment_amount ? ` · ${Math.round(i.payment_amount).toLocaleString()} CFA` : ''}</p>}
+          </div>
+          <Button size="icon" variant="ghost" className="h-10 w-10 text-destructive" aria-label={t('remove')} onClick={() => deleteInsurance(i.id).then(refresh)}><Trash2 className="w-4 h-4" /></Button>
+        </CardContent></Card>
+      ))}
+    </section>
   );
 }

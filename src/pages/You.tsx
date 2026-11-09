@@ -171,68 +171,6 @@ export default function You() {
       </Card>
 
       <Card className="mb-4">
-        <CardContent className="pt-4 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-semibold flex items-center gap-2">
-              <Wallet className="w-4 h-4 text-primary" /> {t('myLoans')}
-            </h3>
-            <Button size="sm" variant="outline" onClick={() => setShowAddLoan((v) => !v)} className="min-h-11 gap-1">
-              <Plus className="w-3.5 h-3.5" /> {t('addLoan')}
-            </Button>
-          </div>
-
-          {selfLoans.length === 0 && !showAddLoan && (
-            <p className="text-xs text-muted-foreground">{t('noLoanDesc')}</p>
-          )}
-
-          {selfLoans.map((loan) => (
-            <div key={loan.id} className="border rounded-lg p-3 flex items-start justify-between gap-2">
-              <div className="min-w-0 flex-1">
-                <p className="font-medium text-sm">{loan.lender_name}</p>
-                <p className="text-xs text-muted-foreground">
-                  {Math.round(loan.amount).toLocaleString()} CFA
-                  {loan.term_months ? ` · ${loan.term_months} ${t('monthsAbbr')}` : ''}
-                  {loan.monthly_payment ? ` · ${Math.round(loan.monthly_payment).toLocaleString()}${t('perMonthAbbr')}` : ''}
-                </p>
-              </div>
-              <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={() => handleDeleteLoan(loan.id)}>
-                <Trash2 className="w-3.5 h-3.5" />
-              </Button>
-            </div>
-          ))}
-
-          {showAddLoan && (
-            <div className="border rounded-lg p-3 bg-muted/20 space-y-2">
-              <div>
-                <Label className="text-xs">{t('lenderNameLabel')}</Label>
-                <Input value={lenderName} onChange={(e) => setLenderName(e.target.value)} placeholder={t('lenderNamePlaceholder')} />
-              </div>
-              <div>
-                <Label className="text-xs">{t('loanAmountLabel')}</Label>
-                <Input type="number" inputMode="numeric" value={loanAmount} onChange={(e) => setLoanAmount(e.target.value)} placeholder="100000" />
-              </div>
-              <div className="grid grid-cols-1 min-[380px]:grid-cols-2 gap-2">
-                <div>
-                  <Label className="text-xs">{t('loanTermLabel')}</Label>
-                  <Input type="number" inputMode="numeric" value={loanTerm} onChange={(e) => setLoanTerm(e.target.value)} placeholder="12" />
-                </div>
-                <div>
-                  <Label className="text-xs">{t('monthlyPaymentLabel')}</Label>
-                  <Input type="number" inputMode="numeric" value={loanMonthly} onChange={(e) => setLoanMonthly(e.target.value)} placeholder="10000" />
-                </div>
-              </div>
-              <div className="flex gap-2">
-                <Button size="sm" onClick={handleAddLoan} disabled={loanBusy} className="flex-1">
-                  {loanBusy ? '…' : t('saveLoan')}
-                </Button>
-                <Button size="sm" variant="ghost" onClick={() => setShowAddLoan(false)}>{t('cancelLoan')}</Button>
-              </div>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      <Card className="mb-4">
         <CardContent className="pt-4 space-y-4">
           <div>
             <label className="text-sm font-medium text-muted-foreground flex items-center gap-2"><User className="w-4 h-4" /> {t('name')}</label>

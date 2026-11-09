@@ -15,6 +15,13 @@
       "when": 1794239370543,
       "tag": "0001_health_directory_sources_and_duty_rosters",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1794247820778,
+      "tag": "0002_loans_savings_insurance",
+      "breakpoints": true
     }
   ]
 }
