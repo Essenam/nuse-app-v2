@@ -310,6 +310,48 @@ export type Database = {
         }
         Relationships: []
       }
+      insurance_records: {
+        Row: {
+          created_at: string
+          id: string
+          insurer: string
+          next_payment_date: string | null
+          notes: string | null
+          payment_amount: number | null
+          policy_number: string | null
+          reminder_enabled: boolean
+          renewal_date: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          insurer: string
+          next_payment_date?: string | null
+          notes?: string | null
+          payment_amount?: number | null
+          policy_number?: string | null
+          reminder_enabled?: boolean
+          renewal_date?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          insurer?: string
+          next_payment_date?: string | null
+          notes?: string | null
+          payment_amount?: number | null
+          policy_number?: string | null
+          reminder_enabled?: boolean
+          renewal_date?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       lenders: {
         Row: {
           approval_time_max_days: number
@@ -1109,15 +1151,102 @@ export type Database = {
           },
         ]
       }
+      savings_contributions: {
+        Row: {
+          amount: number
+          created_at: string
+          date: string
+          goal_id: string
+          id: string
+          transaction_id: string | null
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          date?: string
+          goal_id: string
+          id?: string
+          transaction_id?: string | null
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          date?: string
+          goal_id?: string
+          id?: string
+          transaction_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "savings_contributions_goal_id_fkey"
+            columns: ["goal_id"]
+            isOneToOne: false
+            referencedRelation: "savings_goals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      savings_goals: {
+        Row: {
+          archived: boolean
+          created_at: string
+          goal_type: string
+          id: string
+          name: string
+          next_reminder_date: string | null
+          reminder_enabled: boolean
+          rhythm: string
+          rhythm_amount: number | null
+          target_amount: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          archived?: boolean
+          created_at?: string
+          goal_type?: string
+          id?: string
+          name: string
+          next_reminder_date?: string | null
+          reminder_enabled?: boolean
+          rhythm?: string
+          rhythm_amount?: number | null
+          target_amount?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          archived?: boolean
+          created_at?: string
+          goal_type?: string
+          id?: string
+          name?: string
+          next_reminder_date?: string | null
+          reminder_enabled?: boolean
+          rhythm?: string
+          rhythm_amount?: number | null
+          target_amount?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       self_declared_loans: {
         Row: {
           amount: number
           created_at: string
+          frequency: string
           id: string
           lender_name: string
           monthly_payment: number | null
+          next_due_date: string | null
           notes: string | null
+          reminder_offset_days: number | null
           started_on: string | null
+          status: string
           term_months: number | null
           updated_at: string
           user_id: string
@@ -1125,11 +1254,15 @@ export type Database = {
         Insert: {
           amount?: number
           created_at?: string
+          frequency?: string
           id?: string
           lender_name: string
           monthly_payment?: number | null
+          next_due_date?: string | null
           notes?: string | null
+          reminder_offset_days?: number | null
           started_on?: string | null
+          status?: string
           term_months?: number | null
           updated_at?: string
           user_id: string
@@ -1137,11 +1270,15 @@ export type Database = {
         Update: {
           amount?: number
           created_at?: string
+          frequency?: string
           id?: string
           lender_name?: string
           monthly_payment?: number | null
+          next_due_date?: string | null
           notes?: string | null
+          reminder_offset_days?: number | null
           started_on?: string | null
+          status?: string
           term_months?: number | null
           updated_at?: string
           user_id?: string
@@ -1333,6 +1470,7 @@ export type Database = {
         Args: { _org_id: string; _phone: string }
         Returns: string
       }
+      loan_request_status: { Args: { _user_id: string }; Returns: Json }
       login_attempt_status: { Args: { _phone: string }; Returns: Json }
       move_to_dlq: {
         Args: {
