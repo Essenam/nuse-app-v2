@@ -476,7 +476,7 @@ function EntrySheet({
     const corrected = transcript.trim();
     setDescription((prev) => (prev ? `${prev} ${corrected}` : corrected));
     const spoken = parseSpokenAmount(corrected);
-    if (spoken) setAmount(String(spoken));
+    if (spoken && !amount) setAmount(String(spoken));
     else if (!amount) toast({ title: t('voiceNoAmount'), duration: 3500 });
 
     const blob = recordedBlobRef.current;

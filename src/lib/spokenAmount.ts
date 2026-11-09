@@ -31,9 +31,19 @@ export function parseSpokenAmount(text: string): number | null {
   s = s.replace(/quatre[\s-]+vingts?/g, ' 80 ');
   const tokens = s.split(/[^a-z0-9]+/).filter(Boolean);
 
+  // Collect every number phrase and keep the largest, so articles like
+  // "un sac de riz à cinq mille" don't win over the real price.
+  let best: number | null = null;
   let total = 0;
   let current = 0;
   let started = false;
+  const flush = () => {
+    if (started) {
+      const v = total + current;
+      if (v > 0 && (best === null || v > best)) best = v;
+    }
+    total = 0; current = 0; started = false;
+  };
 
   for (const tok of tokens) {
     let small: number | undefined;
@@ -57,11 +67,9 @@ export function parseSpokenAmount(text: string): number | null {
     } else if (FILLER.has(tok) && started) {
       continue;
     } else if (started) {
-      break; // first number phrase only
+      flush();
     }
   }
-
-  if (!started) return null;
-  const value = total + current;
-  return value > 0 ? value : null;
+  flush();
+  return best;
 }
