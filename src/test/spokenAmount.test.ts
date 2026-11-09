@@ -22,6 +22,12 @@ describe('parseSpokenAmount', () => {
     expect(parseSpokenAmount('two hundred and fifty')).toBe(250);
   });
 
+  it('ignores articles un/une/one before the real price', () => {
+    expect(parseSpokenAmount("J'ai vendu un sac de riz à cinq mille francs")).toBe(5000);
+    expect(parseSpokenAmount('une cliente a payé 2 500 CFA')).toBe(2500);
+    expect(parseSpokenAmount('sold one bag for ten thousand')).toBe(10000);
+  });
+
   it('returns null when there is no amount', () => {
     expect(parseSpokenAmount('poisson au marché')).toBeNull();
     expect(parseSpokenAmount('')).toBeNull();
