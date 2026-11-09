@@ -158,7 +158,7 @@ export function generateUserReportPdf(
       .sort((a, b) => b.date.localeCompare(a.date))
       .map(tx => [
         tx.date,
-        typeLabel(tx.type),
+        typeLabel(tx.category === 'savings' ? 'savings' : tx.type),
         catLabel(tx.category || '', customCategoryLabels) || '—',
         fmtNumber(Number(tx.amount)),
         tx.description || '',
