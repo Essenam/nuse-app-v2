@@ -26,6 +26,7 @@ import {
 import { getSetting, setSetting, SETTING_ADMIN_WHATSAPP, SETTING_ADMIN_NOTIFY_EMAIL } from '@/lib/appSettings';
 import { supabase } from '@/integrations/supabase/client';
 import VoiceCorrectionsTab from '@/components/admin/VoiceCorrectionsTab';
+import LearnAdminTab from '@/components/admin/LearnAdminTab';
 import LoansTab from '@/components/admin/LoansTab';
 import DemoCodesTab from '@/components/admin/DemoCodesTab';
 import MfiOrgsTab from '@/components/admin/MfiOrgsTab';
@@ -67,6 +68,7 @@ export default function Admin() {
           <TabsList className="inline-flex h-auto gap-0.5 min-w-full">
             <TabsTrigger value="pilot">🎯 Pilot</TabsTrigger>
             <TabsTrigger value="loanpartner">🤝 {t('adminLoanPartner')}</TabsTrigger>
+            <TabsTrigger value="learn">🎓 {t('laTab')}</TabsTrigger>
             <TabsTrigger value="partner-view">🏦 Org</TabsTrigger>
             <TabsTrigger value="users">{t('users')}</TabsTrigger>
             <TabsTrigger value="categories">{t('categories')}</TabsTrigger>
@@ -86,6 +88,7 @@ export default function Admin() {
 
         <TabsContent value="pilot"><PilotTab toast={toast} /></TabsContent>
         <TabsContent value="loanpartner"><LoanPartnerTab toast={toast} /></TabsContent>
+        <TabsContent value="learn"><LearnAdminTab toast={toast} /></TabsContent>
         <TabsContent value="partner-view"><PartnerViewTab /></TabsContent>
         <TabsContent value="users"><UsersTab queryClient={queryClient} toast={toast} isSuperAdmin={isSuperAdmin} /></TabsContent>
         <TabsContent value="categories"><CategoriesTab queryClient={queryClient} toast={toast} isSuperAdmin={isSuperAdmin} /></TabsContent>
