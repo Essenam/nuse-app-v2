@@ -29,6 +29,13 @@
       "when": 1794255246078,
       "tag": "0003_learning_programs",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1794257969877,
+      "tag": "0004_certificate_layout_fields",
+      "breakpoints": true
     }
   ]
 }
