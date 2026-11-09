@@ -10,6 +10,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { LanguageProvider } from '@/lib/LanguageContext';
 import { AuthProvider, useAuth } from '@/hooks/useAuth';
 import BottomNav from '@/components/BottomNav';
+import AppHeader from '@/components/AppHeader';
 import Brand from '@/components/Brand';
 import OfflineBanner from '@/components/OfflineBanner';
 import PinChangeBanner from '@/components/PinChangeBanner';
@@ -226,6 +227,7 @@ function AppRoutes() {
     <BrowserRouter>
       <OfflineBanner />
       <PinChangeBanner />
+      <AppHeader />
       <Routes>
         <Route path="/" element={<Navigate to="/record" replace />} />
         <Route path="/home" element={<Index />} />
