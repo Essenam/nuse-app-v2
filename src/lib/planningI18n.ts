@@ -265,9 +265,3 @@ for (const [lang, block] of [['en', en], ['fr', fr]] as const) {
   translations[lang] = { ...(translations[lang] ?? {}), ...block };
 }
 
-export function tv(key: string, vars: Record<string, string | number>): string {
-  const lang = (localStorage.getItem('nuse-lang') as 'en' | 'fr') || 'fr';
-  let s = translations[lang]?.[key] ?? translations.fr[key] ?? key;
-  for (const [k, v] of Object.entries(vars)) s = s.replace(`{${k}}`, String(v));
-  return s;
-}

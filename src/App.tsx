@@ -1,4 +1,5 @@
 import '@/lib/healthI18n';
+import '@/lib/planningI18n';
 import Health from '@/pages/Health';
 import { QueryClient } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
