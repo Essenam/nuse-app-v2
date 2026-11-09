@@ -461,8 +461,8 @@ function EntrySheet({
       const text: string = data?.text ?? '';
       setOrigTranscript(text);
       setTranscript(text);
-      const numbers = text.replace(/[\s ]/g, '').match(/\d+/g);
-      if (numbers && !amount) setAmount(numbers[0]);
+      const spoken = parseSpokenAmount(text);
+      if (spoken && !amount) setAmount(String(spoken));
     } catch (e) {
       console.error('transcribe fatal', e);
       toast({ title: t('transcribeFailed'), variant: 'destructive' });
@@ -474,6 +474,9 @@ function EntrySheet({
   const confirmTranscript = async () => {
     const corrected = transcript.trim();
     setDescription((prev) => (prev ? `${prev} ${corrected}` : corrected));
+    const spoken = parseSpokenAmount(corrected);
+    if (spoken) setAmount(String(spoken));
+    else if (!amount) toast({ title: t('voiceNoAmount'), duration: 3500 });
 
     const blob = recordedBlobRef.current;
     if (
@@ -634,6 +637,14 @@ function EntrySheet({
                 onChange={(e) => setAmount(e.target.value)}
                 className="h-12 text-lg font-semibold"
               />
+              {!activity.simpleMode && description && !transcript && (
+                <Input
+                  placeholder={t('optionalNote')}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  className="h-11"
+                />
+              )}
             </div>
           )}
 
