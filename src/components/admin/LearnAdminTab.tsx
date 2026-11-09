@@ -88,15 +88,24 @@ function ProgramForm({ program, onSave }: { program: Program; onSave: (p: Partia
         <F label={t('laIntroEn')}><Textarea value={p.intro_en ?? ''} onChange={set('intro_en')} /></F>
         <F label={`${t('laCertTitle')} (FR)`}><Input value={p.certificate_title_fr} onChange={set('certificate_title_fr')} /></F>
         <F label={`${t('laCertTitle')} (EN)`}><Input value={p.certificate_title_en} onChange={set('certificate_title_en')} /></F>
+        <F label={`${t('laCertKicker')} (FR)`}><Input value={p.certificate_kicker_fr} onChange={set('certificate_kicker_fr')} /></F>
+        <F label={`${t('laCertKicker')} (EN)`}><Input value={p.certificate_kicker_en} onChange={set('certificate_kicker_en')} /></F>
+        <F label={`${t('laCertAwarded')} (FR)`}><Input value={p.certificate_awarded_fr} onChange={set('certificate_awarded_fr')} /></F>
+        <F label={`${t('laCertAwarded')} (EN)`}><Input value={p.certificate_awarded_en} onChange={set('certificate_awarded_en')} /></F>
         <F label={`${t('laCertBody')} (FR)`}><Textarea value={p.certificate_body_fr} onChange={set('certificate_body_fr')} /></F>
         <F label={`${t('laCertBody')} (EN)`}><Textarea value={p.certificate_body_en} onChange={set('certificate_body_en')} /></F>
+        <F label={`${t('laCertClosing')} (FR)`}><Input value={p.certificate_closing_fr} onChange={set('certificate_closing_fr')} /></F>
+        <F label={`${t('laCertClosing')} (EN)`}><Input value={p.certificate_closing_en} onChange={set('certificate_closing_en')} /></F>
+        <F label={`${t('laLevelName')} (FR)`}><Input value={p.level_name_fr} onChange={set('level_name_fr')} /></F>
+        <F label={`${t('laLevelName')} (EN)`}><Input value={p.level_name_en} onChange={set('level_name_en')} /></F>
+        <F label={t('laLevelNumber')}><Input type="number" min={1} max={99} value={p.level_number} onChange={e => setP({ ...p, level_number: Number(e.target.value) })} /></F>
         <F label={`${t('laCertNote')} (FR)`}><Textarea value={p.certificate_note_fr} onChange={set('certificate_note_fr')} /></F>
         <F label={`${t('laCertNote')} (EN)`}><Textarea value={p.certificate_note_en} onChange={set('certificate_note_en')} /></F>
         <F label={t('laPass')}><Input type="number" min={1} max={100} value={p.pass_percent} onChange={e => setP({ ...p, pass_percent: Number(e.target.value) })} /></F>
       </div>
       <Button onClick={() => {
         const { id, created_at, updated_at, ...rest } = p;
-        onSave({ ...rest, pass_percent: Math.min(100, Math.max(1, Math.round(p.pass_percent) || 70)) });
+        onSave({ ...rest, pass_percent: Math.min(100, Math.max(1, Math.round(p.pass_percent) || 70)), level_number: Math.min(99, Math.max(1, Math.round(p.level_number) || 1)) });
       }}>{t('save')}</Button>
     </CardContent></Card>
   );
