@@ -352,6 +352,304 @@ export type Database = {
         }
         Relationships: []
       }
+      learning_assessment_attempts: {
+        Row: {
+          created_at: string
+          id: string
+          missed_lesson_ids: string[]
+          passed: boolean
+          program_id: string
+          score: number
+          total: number
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          missed_lesson_ids?: string[]
+          passed: boolean
+          program_id: string
+          score: number
+          total: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          missed_lesson_ids?: string[]
+          passed?: boolean
+          program_id?: string
+          score?: number
+          total?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "learning_assessment_attempts_program_id_fkey"
+            columns: ["program_id"]
+            isOneToOne: false
+            referencedRelation: "learning_programs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      learning_certificates: {
+        Row: {
+          id: string
+          issued_at: string
+          program_id: string
+          recipient_name: string
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          issued_at?: string
+          program_id: string
+          recipient_name: string
+          user_id: string
+        }
+        Update: {
+          id?: string
+          issued_at?: string
+          program_id?: string
+          recipient_name?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "learning_certificates_program_id_fkey"
+            columns: ["program_id"]
+            isOneToOne: false
+            referencedRelation: "learning_programs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      learning_chapters: {
+        Row: {
+          created_at: string
+          id: string
+          milestone_en: string | null
+          milestone_fr: string | null
+          program_id: string
+          sort_order: number
+          title_en: string
+          title_fr: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          milestone_en?: string | null
+          milestone_fr?: string | null
+          program_id: string
+          sort_order?: number
+          title_en: string
+          title_fr: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          milestone_en?: string | null
+          milestone_fr?: string | null
+          program_id?: string
+          sort_order?: number
+          title_en?: string
+          title_fr?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "learning_chapters_program_id_fkey"
+            columns: ["program_id"]
+            isOneToOne: false
+            referencedRelation: "learning_programs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      learning_lessons: {
+        Row: {
+          chapter_id: string
+          created_at: string
+          desc_en: string | null
+          desc_fr: string | null
+          factual: boolean
+          id: string
+          lesson_key: string
+          required: boolean
+          reviewed_at: string | null
+          sort_order: number
+          source_url: string | null
+          status: string
+          title_en: string
+          title_fr: string
+          updated_at: string
+          video_langs: string[]
+          video_url: string | null
+        }
+        Insert: {
+          chapter_id: string
+          created_at?: string
+          desc_en?: string | null
+          desc_fr?: string | null
+          factual?: boolean
+          id?: string
+          lesson_key?: string
+          required?: boolean
+          reviewed_at?: string | null
+          sort_order?: number
+          source_url?: string | null
+          status?: string
+          title_en: string
+          title_fr: string
+          updated_at?: string
+          video_langs?: string[]
+          video_url?: string | null
+        }
+        Update: {
+          chapter_id?: string
+          created_at?: string
+          desc_en?: string | null
+          desc_fr?: string | null
+          factual?: boolean
+          id?: string
+          lesson_key?: string
+          required?: boolean
+          reviewed_at?: string | null
+          sort_order?: number
+          source_url?: string | null
+          status?: string
+          title_en?: string
+          title_fr?: string
+          updated_at?: string
+          video_langs?: string[]
+          video_url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "learning_lessons_chapter_id_fkey"
+            columns: ["chapter_id"]
+            isOneToOne: false
+            referencedRelation: "learning_chapters"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      learning_programs: {
+        Row: {
+          active: boolean
+          certificate_body_en: string
+          certificate_body_fr: string
+          certificate_note_en: string
+          certificate_note_fr: string
+          certificate_title_en: string
+          certificate_title_fr: string
+          created_at: string
+          id: string
+          intro_en: string | null
+          intro_fr: string | null
+          pass_percent: number
+          slug: string
+          sort_order: number
+          title_en: string
+          title_fr: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          certificate_body_en: string
+          certificate_body_fr: string
+          certificate_note_en: string
+          certificate_note_fr: string
+          certificate_title_en: string
+          certificate_title_fr: string
+          created_at?: string
+          id?: string
+          intro_en?: string | null
+          intro_fr?: string | null
+          pass_percent?: number
+          slug: string
+          sort_order?: number
+          title_en: string
+          title_fr: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          certificate_body_en?: string
+          certificate_body_fr?: string
+          certificate_note_en?: string
+          certificate_note_fr?: string
+          certificate_title_en?: string
+          certificate_title_fr?: string
+          created_at?: string
+          id?: string
+          intro_en?: string | null
+          intro_fr?: string | null
+          pass_percent?: number
+          slug?: string
+          sort_order?: number
+          title_en?: string
+          title_fr?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      learning_questions: {
+        Row: {
+          audio_key: string | null
+          correct_index: number
+          created_at: string
+          id: string
+          in_final: boolean
+          lesson_id: string
+          options_en: string[]
+          options_fr: string[]
+          question_en: string
+          question_fr: string
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          audio_key?: string | null
+          correct_index?: number
+          created_at?: string
+          id?: string
+          in_final?: boolean
+          lesson_id: string
+          options_en: string[]
+          options_fr: string[]
+          question_en: string
+          question_fr: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          audio_key?: string | null
+          correct_index?: number
+          created_at?: string
+          id?: string
+          in_final?: boolean
+          lesson_id?: string
+          options_en?: string[]
+          options_fr?: string[]
+          question_en?: string
+          question_fr?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "learning_questions_lesson_id_fkey"
+            columns: ["lesson_id"]
+            isOneToOne: false
+            referencedRelation: "learning_lessons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       lenders: {
         Row: {
           approval_time_max_days: number
@@ -1460,6 +1758,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_learning_admin: { Args: never; Returns: boolean }
       is_mfi_owner_of_org: { Args: { _org_id: string }; Returns: boolean }
       is_mfi_staff_for_client: {
         Args: { _client_id: string }
@@ -1490,6 +1789,10 @@ export type Database = {
         }[]
       }
       record_login_failure: { Args: { _phone: string }; Returns: Json }
+      submit_final_assessment: {
+        Args: { _answers: Json; _program_id: string }
+        Returns: Json
+      }
       unlink_client_from_org: {
         Args: { _client_id: string }
         Returns: undefined
