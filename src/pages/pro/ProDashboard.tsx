@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
-import { TrendingUp, TrendingDown, Wallet, PiggyBank, CalendarDays, ArrowUpCircle } from 'lucide-react';
+import { TrendingUp, TrendingDown, Wallet, Target, CalendarDays, ArrowUpCircle } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { getTransactions } from '@/lib/api';
 
@@ -106,7 +106,7 @@ export default function ProDashboard() {
         <MetricCard label="Ventes aujourd'hui" value={`${fmtMoney(todaySales)} ${currency}`} icon={ArrowUpCircle} color="bg-green-500" />
         <MetricCard label="Ventes cette semaine" value={`${fmtMoney(weekSales)} ${currency}`} icon={TrendingUp} color="bg-blue-500" />
         <MetricCard label="Bénéfice ce mois" value={`${fmtMoney(monthProfit)} ${currency}`} icon={Wallet} color={monthProfit >= 0 ? 'bg-primary' : 'bg-destructive'} />
-        <MetricCard label="Épargne ce mois" value={`${fmtMoney(monthSavings)} ${currency}`} icon={PiggyBank} color="bg-amber-500" />
+        <MetricCard label="Épargne ce mois" value={`${fmtMoney(monthSavings)} ${currency}`} icon={Target} color="bg-amber-500" />
       </div>
 
       {/* Weekly chart */}
