@@ -22,6 +22,13 @@
       "when": 1794247820778,
       "tag": "0002_loans_savings_insurance",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1794255246078,
+      "tag": "0003_learning_programs",
+      "breakpoints": true
     }
   ]
 }
