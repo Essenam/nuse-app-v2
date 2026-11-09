@@ -34,7 +34,7 @@ import PartnerDemoLinksTab from '@/components/admin/PartnerDemoLinksTab';
 import ProContentTab from '@/components/admin/ProContentTab';
 import PartnerRequestsTab from '@/components/admin/PartnerRequestsTab';
 import * as XLSX from 'xlsx';
-import HealthTab from '@/components/admin/HealthTab';
+import LoanPartnerTab from '@/components/admin/LoanPartnerTab';
 
 export default function Admin() {
   useLanguage();
@@ -66,7 +66,7 @@ export default function Admin() {
         <div className="overflow-x-auto mb-4">
           <TabsList className="inline-flex h-auto gap-0.5 min-w-full">
             <TabsTrigger value="pilot">🎯 Pilot</TabsTrigger>
-            <TabsTrigger value="health">🩺 Santé</TabsTrigger>
+            <TabsTrigger value="loanpartner">🤝 {t('adminLoanPartner')}</TabsTrigger>
             <TabsTrigger value="partner-view">🏦 Org</TabsTrigger>
             <TabsTrigger value="users">{t('users')}</TabsTrigger>
             <TabsTrigger value="categories">{t('categories')}</TabsTrigger>
@@ -85,7 +85,7 @@ export default function Admin() {
         </div>
 
         <TabsContent value="pilot"><PilotTab toast={toast} /></TabsContent>
-        <TabsContent value="health"><HealthTab toast={toast} /></TabsContent>
+        <TabsContent value="loanpartner"><LoanPartnerTab toast={toast} /></TabsContent>
         <TabsContent value="partner-view"><PartnerViewTab /></TabsContent>
         <TabsContent value="users"><UsersTab queryClient={queryClient} toast={toast} isSuperAdmin={isSuperAdmin} /></TabsContent>
         <TabsContent value="categories"><CategoriesTab queryClient={queryClient} toast={toast} isSuperAdmin={isSuperAdmin} /></TabsContent>
