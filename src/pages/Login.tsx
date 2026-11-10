@@ -78,6 +78,7 @@ export default function Login() {
   const [waOpened, setWaOpened] = useState(false);
   const [otpCode, setOtpCode] = useState('');
   const [verifyToken, setVerifyToken] = useState<string | null>(null);
+  const [codeRequestId, setCodeRequestId] = useState<string | null>(null);
   const [signupName, setSignupName] = useState('');
   const [signupPin, setSignupPin] = useState('');
 
@@ -197,6 +198,7 @@ export default function Login() {
       if (data?.error === 'admin_whatsapp_not_configured') { setError(t('adminWhatsappNotConfigured')); return; }
       if (!data?.waLink) { setError(t('adminWhatsappNotConfigured')); return; }
       setWaLink(data.waLink);
+      setCodeRequestId(typeof data.request_id === 'string' ? data.request_id : null);
       setStep('verify');
     } catch (err: any) {
       setError(err?.message || t('adminWhatsappNotConfigured'));
@@ -218,7 +220,7 @@ export default function Login() {
     setLoading(true);
     try {
       const { data, error: fnErr } = await supabase.functions.invoke('verify-phone-code', {
-        body: { phone: signupPhone, code: otpCode },
+        body: { phone: signupPhone, code: otpCode, request_id: codeRequestId },
       });
       if (fnErr || !data?.token) {
         const errCode = data?.error;

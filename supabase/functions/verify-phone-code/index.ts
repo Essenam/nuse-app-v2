@@ -47,8 +47,11 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: getCorsHeaders(req) });
 
   try {
-    const { phone, code } = await req.json();
-    if (typeof phone !== 'string' || typeof code !== 'string' || !/^\d{6}$/.test(code)) {
+    const { phone, code, request_id } = await req.json();
+    if (
+      typeof phone !== 'string' || typeof code !== 'string' || !/^\d{6}$/.test(code) ||
+      typeof request_id !== 'string' || !/^[a-f0-9]{48}$/.test(request_id)
+    ) {
       return new Response(JSON.stringify({ error: 'Invalid input' }), {
         status: 400,
         headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
@@ -65,6 +68,7 @@ Deno.serve(async (req) => {
       .from('phone_verifications')
       .select('*')
       .eq('phone', normalized)
+      .eq('request_token_hash', await sha256Hex(request_id))
       .is('verified_at', null)
       .order('created_at', { ascending: false })
       .limit(1)
