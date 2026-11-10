@@ -14,7 +14,9 @@ interface RequestBody {
   language?: string;
 }
 
-const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+const VISION_API_KEY = Deno.env.get("VISION_API_KEY");
+const VISION_API_BASE_URL = (Deno.env.get("VISION_API_BASE_URL") || "https://openrouter.ai/api/v1").replace(/\/+$/, "");
+const VISION_MODEL = Deno.env.get("VISION_MODEL") || "google/gemini-2.5-flash";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
 
@@ -47,9 +49,9 @@ Deno.serve(async (req) => {
       });
     }
 
-    if (!LOVABLE_API_KEY) {
-      console.error("LOVABLE_API_KEY missing");
-      return new Response(JSON.stringify({ error: "internal_error" }), {
+    if (!VISION_API_KEY) {
+      console.error("VISION_API_KEY missing");
+      return new Response(JSON.stringify({ error: "vision_not_configured" }), {
         status: 500,
         headers: { ...getCorsHeaders(req), "Content-Type": "application/json" },
       });
@@ -107,15 +109,17 @@ Deno.serve(async (req) => {
       "suggested_category_id (one of the ids above or null), and confidence.";
 
     const aiRes = await fetch(
-      "https://ai.gateway.lovable.dev/v1/chat/completions",
+      `${VISION_API_BASE_URL}/chat/completions`,
       {
         method: "POST",
         headers: {
-          Authorization: `Bearer ${LOVABLE_API_KEY}`,
+          Authorization: `Bearer ${VISION_API_KEY}`,
           "Content-Type": "application/json",
+          "HTTP-Referer": "https://nuseapp.com",
+          "X-Title": "Nuse",
         },
         body: JSON.stringify({
-          model: "google/gemini-2.5-flash",
+          model: VISION_MODEL,
           messages: [
             { role: "system", content: systemPrompt },
             {
@@ -192,7 +196,7 @@ Deno.serve(async (req) => {
         );
       }
       const errText = await aiRes.text();
-      console.error("AI gateway error:", aiRes.status, errText);
+      console.error("Vision API error:", aiRes.status, errText);
       return new Response(
         JSON.stringify({ error: "ai_error" }),
         {
