@@ -75,8 +75,12 @@ console.log(`Generating audio for lang="${LANG}" from ${scriptsFile}`);
 console.log(`Output: ${OUT_ROOT}`);
 console.log(`Manifest: ${MANIFEST_PATH}\n`);
 
-const manifest = {};
+// Optional: --only lesson-7,lesson-8 -> only (re)generate those, keep the rest of the manifest
+const onlyIdx = process.argv.indexOf("--only");
+const ONLY = onlyIdx >= 0 ? process.argv[onlyIdx + 1].split(",") : null;
+const manifest = ONLY && fs.existsSync(MANIFEST_PATH) ? JSON.parse(fs.readFileSync(MANIFEST_PATH, "utf8")) : {};
 for (const [lessonId, lesson] of Object.entries(SCRIPTS)) {
+  if (ONLY && !ONLY.includes(lessonId)) continue;
   const dir = path.join(OUT_ROOT, lessonId);
   fs.mkdirSync(dir, { recursive: true });
   const entries = [];
