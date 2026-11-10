@@ -4,3 +4,5 @@
 - `learning_lessons.lesson_key` must match `lesson_progress.lesson_id`. Why: keeps existing users' lesson progress.
 - The final test is graded and the certificate issued only by the `submit_final_assessment` database function. Why: users cannot grant themselves a certificate.
 - Optional bottom-bar sections (Savings, Loans) are toggled per phone via `src/lib/navPrefs.ts`. Why: keeps navigation simple for low-literacy users who don't need them.
+- Sign-in lockout (`login_attempts`, `pin_credentials`) is read and changed only by the `login-with-pin` server function; the lockout functions are not callable from the app. Why: stops strangers from locking out or unlocking someone else's phone.
+- Borrowers can only mark a loan payment as `reported`; only admins set it to `paid` (database trigger). Why: payment records can't be faked from the app.

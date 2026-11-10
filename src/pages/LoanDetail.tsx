@@ -6,7 +6,7 @@ import { Progress } from '@/components/ui/progress';
 import { ArrowLeft, CheckCircle2, Clock, AlertTriangle } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { getPayments, markPaymentPaid, withdrawApplication, requestDeferment, createSchedule } from '@/lib/loansApi';
+import { getPayments, reportPaymentPaid, confirmPaymentPaid, withdrawApplication, requestDeferment, createSchedule } from '@/lib/loansApi';
 import { buildSchedule, statusColor, type LoanStatus } from '@/lib/loans';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/useAuth';
@@ -32,7 +32,7 @@ export default function LoanDetail() {
   useLanguage();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
   const { toast } = useToast();
   const qc = useQueryClient();
 
@@ -74,14 +74,24 @@ export default function LoanDetail() {
   const totalCount = payments.length || app.loan_term_months;
   const totalPaid = payments.filter((p: any) => p.status === 'paid').reduce((s: number, p: any) => s + Number(p.paid_amount || 0), 0);
   const remaining = Number(app.total_repayment) - totalPaid;
-  const nextPayment = payments.find((p: any) => p.status !== 'paid');
+  const nextPayment = payments.find((p: any) => p.status !== 'paid' && p.status !== 'reported');
 
   const handlePay = async () => {
     if (!payDialogId) return;
     try {
-      await markPaymentPaid(payDialogId, payMethod);
+      await reportPaymentPaid(payDialogId, payMethod);
       toast({ title: t('paymentRecorded') });
       setPayDialogId(null);
+      refetchPayments();
+    } catch (e: any) {
+      toast({ title: e.message, variant: 'destructive' });
+    }
+  };
+
+  const handleConfirmPayment = async (paymentId: string) => {
+    try {
+      await confirmPaymentPaid(paymentId);
+      toast({ title: t('paymentConfirmed') });
       refetchPayments();
     } catch (e: any) {
       toast({ title: e.message, variant: 'destructive' });
@@ -219,7 +229,17 @@ export default function LoanDetail() {
                     <span>#{p.payment_number} · {new Date(p.due_date).toLocaleDateString()}</span>
                     <span className="font-medium">{Number(p.amount).toLocaleString()}</span>
                     <span className={p.status === 'paid' ? 'text-success' : 'text-muted-foreground'}>
-                      {p.status === 'paid' ? <CheckCircle2 className="w-3.5 h-3.5 inline" /> : t('pending')}
+                      {p.status === 'paid' ? (
+                        <CheckCircle2 className="w-3.5 h-3.5 inline" />
+                      ) : p.status === 'reported' ? (
+                        isAdmin ? (
+                          <Button size="sm" variant="outline" className="h-6 px-2 text-[11px]" onClick={() => handleConfirmPayment(p.id)}>
+                            {t('paymentConfirmAdmin')}
+                          </Button>
+                        ) : (
+                          t('paymentAwaiting')
+                        )
+                      ) : t('pending')}
                     </span>
                   </div>
                 ))}

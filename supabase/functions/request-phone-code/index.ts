@@ -51,6 +51,12 @@ Deno.serve(async (req) => {
 
     const normalized = normalizePhone(phone);
 
+    // Random id handed only to this caller. The code can only be checked together with
+    // this id, so someone else who knows the phone number cannot burn its attempts.
+    const idBytes = new Uint8Array(24);
+    crypto.getRandomValues(idBytes);
+    const requestId = Array.from(idBytes).map((b) => b.toString(16).padStart(2, '0')).join('');
+
     const admin = createClient(
       Deno.env.get('SUPABASE_URL')!,
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
@@ -76,7 +82,7 @@ Deno.serve(async (req) => {
     const message = `Hi NUSE, please send my verification code for ${normalized}.`;
     const waLink = `https://wa.me/${adminDigits}?text=${encodeURIComponent(message)}`;
     const genericResponse = new Response(
-      JSON.stringify({ waLink, expiresInMinutes: CODE_TTL_MINUTES }),
+      JSON.stringify({ waLink, expiresInMinutes: CODE_TTL_MINUTES, request_id: requestId }),
       { headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } },
     );
 
@@ -117,11 +123,12 @@ Deno.serve(async (req) => {
       code_hash: codeHash,
       code_plain: code,
       expires_at: expiresAt,
+      request_token_hash: await sha256Hex(requestId),
     });
     if (insertErr) throw insertErr;
 
     return new Response(
-      JSON.stringify({ waLink, expiresInMinutes: CODE_TTL_MINUTES }),
+      JSON.stringify({ waLink, expiresInMinutes: CODE_TTL_MINUTES, request_id: requestId }),
       { headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' } },
     );
   } catch (err) {

@@ -15,7 +15,7 @@ import { setLanguage } from '@/lib/i18n';
 import { defaultCurrencyForCountry } from '@/lib/defaultCurrencyForCountry';
 import { PHONE_VERIFICATION_REQUIRED, SELF_SIGNUP_ENABLED, LOGIN_MAX_ATTEMPTS } from '@/lib/featureFlags';
 import {
-  getLoginLockStatus, recordLoginFailure, clearLoginAttempts, submitPinResetRequest,
+  submitPinResetRequest,
 } from '@/lib/pilotAuth';
 import type { Country } from 'react-phone-number-input';
 
@@ -78,6 +78,7 @@ export default function Login() {
   const [waOpened, setWaOpened] = useState(false);
   const [otpCode, setOtpCode] = useState('');
   const [verifyToken, setVerifyToken] = useState<string | null>(null);
+  const [codeRequestId, setCodeRequestId] = useState<string | null>(null);
   const [signupName, setSignupName] = useState('');
   const [signupPin, setSignupPin] = useState('');
 
@@ -129,14 +130,6 @@ export default function Login() {
     if (pin.length !== 4) { setError(t('enterPin')); return; }
     setLoading(true);
     try {
-      // Server-enforced lockout check before we even try the PIN.
-      const pre = await getLoginLockStatus(loginPhone);
-      if (pre.locked) {
-        setLockSeconds(pre.seconds_left);
-        setError(t('accountLocked', { minutes: Math.max(1, Math.ceil(pre.seconds_left / 60)) }));
-        return;
-      }
-
       // PIN is checked server-side (hashed + rate limited), then exchanged for a session.
       const { data: loginData, error: loginErr } = await supabase.functions.invoke('login-with-pin', {
         body: { phone: loginPhone, pin },
@@ -158,24 +151,20 @@ export default function Login() {
       }
 
       if (signInErr) {
-        const after = await recordLoginFailure(loginPhone);
+        // Lockout counting happens on the server; it tells us how many tries are left.
         setPin('');
-        if (after.locked) {
-          setLockSeconds(after.seconds_left);
-          setError(t('accountLocked', { minutes: Math.max(1, Math.ceil(after.seconds_left / 60)) }));
-        } else {
-          const left = Math.max(0, LOGIN_MAX_ATTEMPTS - after.fails);
-          setError(
-            left > 0 && left <= 3
-              ? `${t('incorrectLogin')} ${t('attemptsLeft', { count: left })}`
-              : t('incorrectLogin'),
-          );
-        }
+        const left = code === 'invalid_credentials' && loginData?.attempts_left != null
+          ? Math.max(0, Math.min(LOGIN_MAX_ATTEMPTS, Number(loginData.attempts_left)))
+          : 0;
+        setError(
+          left > 0 && left <= 3
+            ? `${t('incorrectLogin')} ${t('attemptsLeft', { count: left })}`
+            : t('incorrectLogin'),
+        );
         return;
       }
 
       setLockSeconds(0);
-      await clearLoginAttempts(loginPhone);
     } catch (err: any) {
       setError(err?.message || t('incorrectLogin'));
     } finally {
@@ -209,6 +198,7 @@ export default function Login() {
       if (data?.error === 'admin_whatsapp_not_configured') { setError(t('adminWhatsappNotConfigured')); return; }
       if (!data?.waLink) { setError(t('adminWhatsappNotConfigured')); return; }
       setWaLink(data.waLink);
+      setCodeRequestId(typeof data.request_id === 'string' ? data.request_id : null);
       setStep('verify');
     } catch (err: any) {
       setError(err?.message || t('adminWhatsappNotConfigured'));
@@ -230,7 +220,7 @@ export default function Login() {
     setLoading(true);
     try {
       const { data, error: fnErr } = await supabase.functions.invoke('verify-phone-code', {
-        body: { phone: signupPhone, code: otpCode },
+        body: { phone: signupPhone, code: otpCode, request_id: codeRequestId },
       });
       if (fnErr || !data?.token) {
         const errCode = data?.error;

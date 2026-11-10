@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { csvCell } from '@/lib/csv';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -298,13 +299,13 @@ function PilotTab({ toast }: { toast: any }) {
     const rows = transactions.map((tx: any) => {
       const p = profiles.find((pr: any) => pr.id === tx.user_id) as any;
       return [
-        `"${p?.name || ''}"`,
-        `"${p?.phone || ''}"`,
-        tx.date || '',
-        tx.type || '',
-        tx.category || '',
-        tx.amount || 0,
-        `"${(tx.description || '').replace(/"/g, '""')}"`,
+        csvCell(p?.name || ''),
+        csvCell(p?.phone || ''),
+        csvCell(tx.date || ''),
+        csvCell(tx.type || ''),
+        csvCell(tx.category || ''),
+        Number(tx.amount) || 0,
+        csvCell(tx.description || ''),
       ].join(',');
     });
     const csv = [header, ...rows].join('\n');
