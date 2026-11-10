@@ -1,36 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
 
-export type LockStatus = { locked: boolean; seconds_left: number; fails: number };
-
-const EMPTY: LockStatus = { locked: false, seconds_left: 0, fails: 0 };
-
-function normalize(data: unknown): LockStatus {
-  const d = (data ?? {}) as Partial<LockStatus>;
-  return {
-    locked: !!d.locked,
-    seconds_left: Number(d.seconds_left ?? 0),
-    fails: Number(d.fails ?? 0),
-  };
-}
-
-/** Server-side lockout state for a phone number (before attempting sign-in). */
-export async function getLoginLockStatus(phone: string): Promise<LockStatus> {
-  const { data, error } = await supabase.rpc('login_attempt_status', { _phone: phone });
-  if (error) return EMPTY;
-  return normalize(data);
-}
-
-/** Record a wrong PIN. Returns the resulting lock state. */
-export async function recordLoginFailure(phone: string): Promise<LockStatus> {
-  const { data, error } = await supabase.rpc('record_login_failure', { _phone: phone });
-  if (error) return EMPTY;
-  return normalize(data);
-}
-
-/** Clear the counter after a successful sign-in. */
-export async function clearLoginAttempts(phone: string): Promise<void> {
-  await supabase.rpc('clear_login_attempts', { _phone: phone });
-}
+// Sign-in lockout is handled entirely by the login-with-pin server function.
 
 /** Log a PIN reset request so the admin sees it even if WhatsApp is not sent. */
 export async function submitPinResetRequest(

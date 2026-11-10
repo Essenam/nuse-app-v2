@@ -33,6 +33,26 @@ Deno.serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
     );
 
+    // Phone-level lockout (works the same for unknown numbers, so it can't be used
+    // to discover which phones have accounts). Only this server function can read
+    // or change login_attempts.
+    const { data: pre } = await admin.rpc('login_attempt_status', { _phone: digits });
+    if ((pre as any)?.locked) {
+      return json(req, { error: 'too_many_attempts', seconds_left: Number((pre as any).seconds_left) || LOCK_MINUTES * 60 });
+    }
+
+    const fail = async (): Promise<Response> => {
+      const { data: after } = await admin.rpc('record_login_failure', { _phone: digits });
+      const a = (after ?? {}) as { locked?: boolean; seconds_left?: number; fails?: number };
+      if (a.locked) {
+        return json(req, { error: 'too_many_attempts', seconds_left: Number(a.seconds_left) || LOCK_MINUTES * 60 });
+      }
+      return json(req, {
+        error: 'invalid_credentials',
+        attempts_left: Math.max(0, MAX_ATTEMPTS - Number(a.fails ?? 0)),
+      });
+    };
+
     // Match the profile on digits only (stored either as 22890... or +22890...).
     const { data: profiles } = await admin
       .from('profiles')
@@ -43,7 +63,7 @@ Deno.serve(async (req) => {
 
     if (!profile) {
       await verifyPin(pin, DUMMY_PIN_HASH); // equalize timing
-      return json(req, { error: 'invalid_credentials' });
+      return await fail();
     }
 
     const { data: cred } = await admin
@@ -54,7 +74,7 @@ Deno.serve(async (req) => {
 
     if (!cred) {
       await verifyPin(pin, DUMMY_PIN_HASH);
-      return json(req, { error: 'invalid_credentials' });
+      return await fail();
     }
 
     if (cred.locked_until && new Date(cred.locked_until).getTime() > Date.now()) {
@@ -80,13 +100,14 @@ Deno.serve(async (req) => {
         .from('pin_credentials')
         .update({ failed_attempts: fails })
         .eq('user_id', profile.id);
-      return json(req, { error: 'invalid_credentials' });
+      return await fail();
     }
 
     await admin
       .from('pin_credentials')
       .update({ failed_attempts: 0, locked_until: null })
       .eq('user_id', profile.id);
+    await admin.rpc('clear_login_attempts', { _phone: digits });
 
     // Resolve the account's email and mint a one-time token (no email is sent).
     const { data: userRes, error: userErr } = await admin.auth.admin.getUserById(profile.id);
