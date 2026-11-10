@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
-import { listManagedClients, linkClientByPhone } from '@/lib/mfiApi';
+import { listManagedClients } from '@/lib/mfiApi';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -29,33 +29,6 @@ export default function PartnerClients() {
     `${c.name} ${c.phone}`.toLowerCase().includes(q.toLowerCase())
   );
 
-  const handleLink = async () => {
-    if (!mfiOrgId) return;
-    const trimmed = phone.trim();
-    if (!trimmed) return;
-    setBusy(true);
-    try {
-      const result = await linkClientByPhone(mfiOrgId, trimmed);
-      if (result === 'linked') {
-        toast({ title: 'Client linked', description: trimmed });
-        setPhone('');
-        setShowAdd(false);
-        qc.invalidateQueries({ queryKey: ['mfi-clients', mfiOrgId] });
-      } else if (result === 'already_linked_same') {
-        toast({ title: 'Already linked to your org' });
-        setPhone('');
-      } else if (result === 'already_linked_other') {
-        toast({ title: 'Linked to another MFI', description: 'Ask them to unlink first.', variant: 'destructive' });
-      } else {
-        toast({ title: 'No NUSE account found for that phone', description: 'Ask the client to sign up first.', variant: 'destructive' });
-      }
-    } catch (e: any) {
-      toast({ title: e?.message ?? 'Failed', variant: 'destructive' });
-    } finally {
-      setBusy(false);
-    }
-  };
-
   return (
     <div className="space-y-4">
       <div className="flex items-start justify-between gap-2">
@@ -71,20 +44,10 @@ export default function PartnerClients() {
       {showAdd && (
         <Card>
           <CardContent className="pt-4 space-y-2">
-            <Label className="text-xs text-muted-foreground">
-              Link by phone — only when your MFI is paying for this client.
-            </Label>
-            <div className="flex gap-2">
-              <Input
-                placeholder="+228…"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                onKeyDown={(e) => { if (e.key === 'Enter') handleLink(); }}
-              />
-              <Button onClick={handleLink} disabled={busy || !phone.trim()} className="gap-1.5">
-                <LinkIcon className="w-4 h-4" /> {busy ? '…' : 'Link'}
-              </Button>
-            </div>
+            <p className="text-sm">
+              To add a client, send her phone number to the NUSE team. We link clients only after
+              checking with her, so her records are shared with your organization with her agreement.
+            </p>
           </CardContent>
         </Card>
       )}
