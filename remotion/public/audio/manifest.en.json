@@ -172,5 +172,92 @@
         "duration": 5.897868
       }
     ]
+  },
+  "lesson-7": {
+    "title": "When illness hits the business",
+    "lines": [
+      {
+        "pose": "greet",
+        "text": "Hello, it's Ama. Today, let's talk about illness, and your business.",
+        "file": "audio/en/lesson-7/line-0.mp3",
+        "duration": 4.92263
+      },
+      {
+        "pose": "think",
+        "text": "When you fall sick, you can't sell. And often, the care is paid with the stock money.",
+        "file": "audio/en/lesson-7/line-1.mp3",
+        "duration": 5.10839
+      },
+      {
+        "pose": "money",
+        "text": "The answer: a small health reserve. For example, five hundred CFA francs every week, set aside.",
+        "file": "audio/en/lesson-7/line-2.mp3",
+        "duration": 8.359184
+      },
+      {
+        "pose": "celebrate",
+        "text": "Never use this reserve for anything else. That way, illness no longer eats your business.",
+        "file": "audio/en/lesson-7/line-3.mp3",
+        "duration": 5.712109
+      }
+    ]
+  },
+  "lesson-8": {
+    "title": "AMU: what it is and what it pays",
+    "lines": [
+      {
+        "pose": "greet",
+        "text": "Hello, my sisters. Today, I'll explain AMU, the universal health insurance.",
+        "file": "audio/en/lesson-8/line-0.mp3",
+        "duration": 5.433469
+      },
+      {
+        "pose": "explain",
+        "text": "AMU pays part of your care costs, in partner health centers.",
+        "file": "audio/en/lesson-8/line-1.mp3",
+        "duration": 4.179592
+      },
+      {
+        "pose": "notebook",
+        "text": "To sign up, ask your nearest health center which papers to bring, and keep them ready.",
+        "file": "audio/en/lesson-8/line-2.mp3",
+        "duration": 5.34059
+      },
+      {
+        "pose": "celebrate",
+        "text": "With AMU, a health problem costs less, and your money stays in your business.",
+        "file": "audio/en/lesson-8/line-3.mp3",
+        "duration": 5.387029
+      }
+    ]
+  },
+  "lesson-9": {
+    "title": "Saving together for health",
+    "lines": [
+      {
+        "pose": "greet",
+        "text": "Hello, it's Ama. Alone, it's hard. Together, we are stronger.",
+        "file": "audio/en/lesson-9/line-0.mp3",
+        "duration": 4.690431
+      },
+      {
+        "pose": "money",
+        "text": "In a health tontine or a mutual, everyone pays a little, every week or every month.",
+        "file": "audio/en/lesson-9/line-1.mp3",
+        "duration": 6.037188
+      },
+      {
+        "pose": "explain",
+        "text": "When one of us falls sick, the shared fund helps her pay for care.",
+        "file": "audio/en/lesson-9/line-2.mp3",
+        "duration": 4.365351
+      },
+      {
+        "pose": "notebook",
+        "text": "Write down your contributions in Nuse. You will always see how much you have paid.",
+        "file": "audio/en/lesson-9/line-3.mp3",
+        "duration": 5.06195
+      }
+    ]
   }
 }

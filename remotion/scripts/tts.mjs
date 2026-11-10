@@ -38,11 +38,23 @@ function probeDuration(filePath) {
 }
 
 async function tts(text, outPath) {
-  const res = await fetch(TTS_URL, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text }),
-  });
+  // Direct ElevenLabs call when a key is in the environment; otherwise the app's TTS function.
+  const key = process.env.ELEVENLABS_API_KEY;
+  const res = key
+    ? await fetch("https://api.elevenlabs.io/v1/text-to-speech/XB0fDUnXU5powFXDhCwa?output_format=mp3_44100_128", {
+        method: "POST",
+        headers: { "xi-api-key": key, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text,
+          model_id: "eleven_multilingual_v2",
+          voice_settings: { stability: 0.75, similarity_boost: 0.85, style: 0.15, use_speaker_boost: true, speed: 0.9 },
+        }),
+      })
+    : await fetch(TTS_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text }),
+      });
   if (!res.ok) {
     const err = await res.text();
     throw new Error(`TTS failed ${res.status}: ${err}`);
@@ -75,8 +87,12 @@ console.log(`Generating audio for lang="${LANG}" from ${scriptsFile}`);
 console.log(`Output: ${OUT_ROOT}`);
 console.log(`Manifest: ${MANIFEST_PATH}\n`);
 
-const manifest = {};
+// Optional: --only lesson-7,lesson-8 -> only (re)generate those, keep the rest of the manifest
+const onlyIdx = process.argv.indexOf("--only");
+const ONLY = onlyIdx >= 0 ? process.argv[onlyIdx + 1].split(",") : null;
+const manifest = ONLY && fs.existsSync(MANIFEST_PATH) ? JSON.parse(fs.readFileSync(MANIFEST_PATH, "utf8")) : {};
 for (const [lessonId, lesson] of Object.entries(SCRIPTS)) {
+  if (ONLY && !ONLY.includes(lessonId)) continue;
   const dir = path.join(OUT_ROOT, lessonId);
   fs.mkdirSync(dir, { recursive: true });
   const entries = [];
