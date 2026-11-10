@@ -1,4 +1,5 @@
 import { useState, useRef, useMemo } from 'react';
+import { csvCell } from '@/lib/csv';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -150,7 +151,7 @@ export default function VoiceCorrectionsTab({ toast }: { toast: any }) {
 
   const handleExportCsv = async () => {
     const header = 'id,user_id,user_name,language,original_transcript,corrected_transcript,audio_path,created_at\n';
-    const escape = (v: string) => `"${(v ?? '').replace(/\"/g, '""')}"`;
+    const escape = (v: string) => csvCell(v);
     const lines = filtered
       .map((r) =>
         [
