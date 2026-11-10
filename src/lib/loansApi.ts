@@ -109,18 +109,27 @@ export async function createSchedule(
   if (error) throw error;
 }
 
-export async function markPaymentPaid(paymentId: string, method: string) {
+/** Borrower says she paid. It stays "reported" until an admin confirms it. */
+export async function reportPaymentPaid(paymentId: string, method: string) {
   const today = new Date().toISOString().slice(0, 10);
+  const { error } = await supabase
+    .from('loan_payments')
+    .update({ status: 'reported', paid_date: today, payment_method: method })
+    .eq('id', paymentId);
+  if (error) throw error;
+}
+
+/** Admin only (enforced in the database): confirm a reported payment. */
+export async function confirmPaymentPaid(paymentId: string) {
   const { data: row, error: fetchErr } = await supabase
-    .from('loan_payments').select('amount').eq('id', paymentId).single();
+    .from('loan_payments').select('amount, paid_date').eq('id', paymentId).single();
   if (fetchErr) throw fetchErr;
   const { error } = await supabase
     .from('loan_payments')
     .update({
       status: 'paid',
-      paid_date: today,
+      paid_date: row.paid_date ?? new Date().toISOString().slice(0, 10),
       paid_amount: row.amount,
-      payment_method: method,
     })
     .eq('id', paymentId);
   if (error) throw error;

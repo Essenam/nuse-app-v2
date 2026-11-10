@@ -143,6 +143,10 @@ const en: Record<string, string> = {
   adminPartnerName: 'Partner name',
   adminWaitingDays: 'Days before a woman can send a request',
   adminPartnerHelp: 'Only switch this on when there is a signed partner and a real request process.',
+  paymentRecorded: 'Thanks. The payment will count once it has been checked.',
+  paymentAwaiting: 'Waiting to be checked',
+  paymentConfirmAdmin: 'Confirm',
+  paymentConfirmed: 'Payment confirmed',
 };
 
 const fr: Record<string, string> = {
@@ -276,6 +280,10 @@ const fr: Record<string, string> = {
   adminPartnerName: 'Nom du partenaire',
   adminWaitingDays: 'Jours avant de pouvoir faire une demande',
   adminPartnerHelp: 'Activez seulement quand un partenaire a signé et que la demande est réelle.',
+  paymentRecorded: 'C’est noté. Le paiement sera validé après vérification.',
+  paymentAwaiting: 'En attente de validation',
+  paymentConfirmAdmin: 'Valider',
+  paymentConfirmed: 'Paiement validé',
 };
 
 for (const [lang, block] of [['en', en], ['fr', fr]] as const) {
