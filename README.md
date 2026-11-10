@@ -14,16 +14,17 @@ Our product starts with the realities of women entrepreneurs in Togo's informal 
 | Receipt photo digitization | Live |
 | Manual entry with custom CFA keypad | Live |
 | Offline transaction capture and sync | Live |
-| Product profitability and business analytics | Live |
+| Business analytics (sales, expenses, balance) | Live |
+| Product profitability | Planned |
 | CSV and PDF export of a user's own records | Live |
-| Audio learning content, including Éwé | Live |
-| Tap-to-hear Éwé audio on most screens, including quiz questions and answers | Live |
+| Learning videos, including Éwé lessons | Live |
+| Tap-to-hear Éwé audio on most screens, including quiz questions and answers | Planned |
 | Partner dashboard | Prototype using demonstration data |
 | Éwé, Kabyè, and Mina voice features | Planned |
 | Revenue and expense forecasting | Planned |
 | Health-savings and AMU guidance | Planned |
 
-Éwé is one of Togo's two national languages. Today, Éwé is available as audio: audio lessons, and a speaker button on most screens. In quizzes, for example, a woman taps to hear each question and answer in Éwé, then taps to choose, with no reading needed. Éwé speech transcription and synthesis are planned.
+Éwé is one of Togo's two national languages. Today, Éwé is available in lesson videos. Next, we plan a speaker button on most screens: in quizzes, for example, a woman will tap to hear each question and answer in Éwé, then tap to choose, with no reading needed. Éwé speech transcription and synthesis are also planned.
 
 ## Architecture
 
