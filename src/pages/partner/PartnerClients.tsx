@@ -1,23 +1,17 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { listManagedClients } from '@/lib/mfiApi';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
 import { useState } from 'react';
-import { Search, UserPlus, Link as LinkIcon } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
+import { Search, UserPlus } from 'lucide-react';
 
 export default function PartnerClients() {
   const { mfiOrgId } = useAuth();
-  const { toast } = useToast();
-  const qc = useQueryClient();
   const [q, setQ] = useState('');
   const [showAdd, setShowAdd] = useState(false);
-  const [phone, setPhone] = useState('');
-  const [busy, setBusy] = useState(false);
 
   const { data: clients = [], isLoading } = useQuery({
     queryKey: ['mfi-clients', mfiOrgId],
