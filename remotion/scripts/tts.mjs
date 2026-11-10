@@ -38,11 +38,23 @@ function probeDuration(filePath) {
 }
 
 async function tts(text, outPath) {
-  const res = await fetch(TTS_URL, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text }),
-  });
+  // Direct ElevenLabs call when a key is in the environment; otherwise the app's TTS function.
+  const key = process.env.ELEVENLABS_API_KEY;
+  const res = key
+    ? await fetch("https://api.elevenlabs.io/v1/text-to-speech/XB0fDUnXU5powFXDhCwa?output_format=mp3_44100_128", {
+        method: "POST",
+        headers: { "xi-api-key": key, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text,
+          model_id: "eleven_multilingual_v2",
+          voice_settings: { stability: 0.75, similarity_boost: 0.85, style: 0.15, use_speaker_boost: true, speed: 0.9 },
+        }),
+      })
+    : await fetch(TTS_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text }),
+      });
   if (!res.ok) {
     const err = await res.text();
     throw new Error(`TTS failed ${res.status}: ${err}`);

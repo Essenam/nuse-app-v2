@@ -172,5 +172,92 @@
         "duration": 5.01551
       }
     ]
+  },
+  "lesson-7": {
+    "title": "Quand la maladie touche le commerce",
+    "lines": [
+      {
+        "pose": "greet",
+        "text": "Bonjour, c'est Ama. Aujourd'hui, parlons de la maladie, et de votre commerce.",
+        "file": "audio/lesson-7/line-0.mp3",
+        "duration": 5.387029
+      },
+      {
+        "pose": "think",
+        "text": "Quand vous tombez malade, vous ne vendez pas. Et souvent, on paie les soins avec l'argent du stock.",
+        "file": "audio/lesson-7/line-1.mp3",
+        "duration": 6.130068
+      },
+      {
+        "pose": "money",
+        "text": "La solution : une petite réserve santé. Par exemple, cinq cents francs CFA chaque semaine, mis à part.",
+        "file": "audio/lesson-7/line-2.mp3",
+        "duration": 7.709025
+      },
+      {
+        "pose": "celebrate",
+        "text": "Ne touchez jamais cette réserve pour autre chose. Ainsi, la maladie ne mange plus votre commerce.",
+        "file": "audio/lesson-7/line-3.mp3",
+        "duration": 6.362268
+      }
+    ]
+  },
+  "lesson-8": {
+    "title": "L'AMU : c'est quoi, ça paie quoi ?",
+    "lines": [
+      {
+        "pose": "greet",
+        "text": "Bonjour mes sœurs. Aujourd'hui, je vous explique l'AMU, l'assurance maladie universelle.",
+        "file": "audio/lesson-8/line-0.mp3",
+        "duration": 5.712109
+      },
+      {
+        "pose": "explain",
+        "text": "L'AMU prend en charge une partie de vos frais de soins, dans les centres de santé partenaires.",
+        "file": "audio/lesson-8/line-1.mp3",
+        "duration": 5.20127
+      },
+      {
+        "pose": "notebook",
+        "text": "Pour vous inscrire, demandez au centre de santé le plus proche quels papiers apporter, et gardez-les prêts.",
+        "file": "audio/lesson-8/line-2.mp3",
+        "duration": 6.455147
+      },
+      {
+        "pose": "celebrate",
+        "text": "Avec l'AMU, un problème de santé coûte moins cher, et votre argent reste dans votre commerce.",
+        "file": "audio/lesson-8/line-3.mp3",
+        "duration": 5.804989
+      }
+    ]
+  },
+  "lesson-9": {
+    "title": "Cotiser ensemble pour la santé",
+    "lines": [
+      {
+        "pose": "greet",
+        "text": "Bonjour, c'est Ama. Seule, c'est difficile. Ensemble, on est plus fortes.",
+        "file": "audio/lesson-9/line-0.mp3",
+        "duration": 5.804989
+      },
+      {
+        "pose": "money",
+        "text": "Dans une tontine santé ou une mutuelle, chacune verse un peu, chaque semaine ou chaque mois.",
+        "file": "audio/lesson-9/line-1.mp3",
+        "duration": 6.176508
+      },
+      {
+        "pose": "explain",
+        "text": "Quand l'une de nous tombe malade, la caisse commune l'aide à payer les soins.",
+        "file": "audio/lesson-9/line-2.mp3",
+        "duration": 4.551111
+      },
+      {
+        "pose": "notebook",
+        "text": "Notez vos cotisations dans Nuse. Vous verrez toujours combien vous avez versé.",
+        "file": "audio/lesson-9/line-3.mp3",
+        "duration": 4.643991
+      }
+    ]
   }
 }
