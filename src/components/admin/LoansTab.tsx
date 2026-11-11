@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { getAllApplications, updateApplicationStatus } from '@/lib/loansApi';
+import { getAllApplications, updateApplicationStatus, getReportedPayments, confirmPaymentPaid } from '@/lib/loansApi';
 import { statusColor, type LoanStatus } from '@/lib/loans';
 import { Phone, MessageCircle } from 'lucide-react';
 import { openWhatsApp } from '@/lib/whatsapp';
@@ -14,6 +14,23 @@ const STATUSES: LoanStatus[] = ['pending', 'approved', 'rejected', 'active', 'co
 export default function LoansTab({ toast }: { toast: any }) {
   const qc = useQueryClient();
   const { data: apps = [] } = useQuery({ queryKey: ['admin-applications'], queryFn: getAllApplications });
+
+  const { data: reported = [] } = useQuery({ queryKey: ['admin-reported-payments'], queryFn: getReportedPayments });
+  const [confirming, setConfirming] = useState<string | null>(null);
+
+  const handleConfirm = async (paymentId: string) => {
+    setConfirming(paymentId);
+    try {
+      await confirmPaymentPaid(paymentId);
+      qc.invalidateQueries({ queryKey: ['admin-reported-payments'] });
+      qc.invalidateQueries({ queryKey: ['loan-payments'] });
+      toast({ title: 'Payment confirmed' });
+    } catch (e: any) {
+      toast({ title: e.message, variant: 'destructive' });
+    } finally {
+      setConfirming(null);
+    }
+  };
 
   const [filter, setFilter] = useState<string>('pending');
   const filtered = apps.filter(a => filter === 'all' || a.status === filter);
@@ -36,6 +53,30 @@ export default function LoansTab({ toast }: { toast: any }) {
 
   return (
     <div className="space-y-4">
+      <Card>
+        <CardContent className="pt-4 space-y-2">
+          <p className="font-semibold text-sm">Payments to confirm ({reported.length})</p>
+          {reported.length === 0 && <p className="text-xs text-muted-foreground">No payments waiting.</p>}
+          {reported.map((p: any) => (
+            <div key={p.id} className="flex items-center justify-between gap-2 border-t border-border pt-2">
+              <div className="min-w-0 text-xs">
+                <p className="font-medium text-sm">{p.user_name || '—'} → {p.lender_name || '—'}</p>
+                <p className="text-muted-foreground">{p.user_phone}</p>
+                <p>
+                  Payment {p.payment_number}{p.term_months ? `/${p.term_months}` : ''} · <strong>{Number(p.amount).toLocaleString()} CFA</strong>
+                </p>
+                <p className="text-muted-foreground">
+                  Reported {p.paid_date || '—'}{p.payment_method ? ` · ${p.payment_method}` : ''} · due {p.due_date}
+                </p>
+              </div>
+              <Button size="sm" className="h-8 shrink-0" disabled={confirming === p.id} onClick={() => handleConfirm(p.id)}>
+                Confirm
+              </Button>
+            </div>
+          ))}
+        </CardContent>
+      </Card>
+
       <div className="flex gap-2 flex-wrap">
         <Button variant={filter === 'all' ? 'default' : 'outline'} size="sm" onClick={() => setFilter('all')}>All ({apps.length})</Button>
         {STATUSES.map(s => (
