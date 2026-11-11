@@ -16,9 +16,13 @@ const allowedOrigins = (
   .map((o) => o.trim())
   .filter(Boolean);
 
-/** Lovable-hosted preview/published origins are always allowed. */
+/**
+ * Lovable-hosted preview/published origins and the Nuse custom domain
+ * (nuseapp.com and its subdomains, e.g. app.nuseapp.com) are always allowed.
+ */
 function isLovableOrigin(origin: string): boolean {
-  return /^https:\/\/[a-z0-9-]+\.(lovable\.app|lovableproject\.com)$/.test(origin);
+  return /^https:\/\/[a-z0-9-]+\.(lovable\.app|lovableproject\.com)$/.test(origin) ||
+    /^https:\/\/([a-z0-9-]+\.)?nuseapp\.com$/.test(origin);
 }
 
 /** Origin-reflecting CORS headers for a specific request. */
