@@ -19,7 +19,7 @@ Our product starts with the realities of women entrepreneurs in Togo's informal 
 | CSV and PDF export of a user's own records | Live |
 | Learning videos, including Éwé lessons | Live |
 | Tap-to-hear Éwé audio on most screens, including quiz questions and answers | Planned |
-| Partner dashboard | Prototype using demonstration data |
+| Partner dashboard | Live |
 | Éwé, Kabyè, and Mina voice features | Planned |
 | Revenue and expense forecasting | Planned |
 | Health-savings and AMU guidance | Planned |
