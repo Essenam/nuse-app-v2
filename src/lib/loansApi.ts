@@ -119,6 +119,29 @@ export async function reportPaymentPaid(paymentId: string, method: string) {
   if (error) throw error;
 }
 
+/** Admin: payments borrowers have reported as paid, waiting for confirmation. */
+export async function getReportedPayments() {
+  const { data, error } = await supabase
+    .from('loan_payments')
+    .select('id, user_id, loan_application_id, payment_number, amount, due_date, paid_date, payment_method, loan_applications(loan_term_months, lenders(name))')
+    .eq('status', 'reported')
+    .order('paid_date', { ascending: true });
+  if (error) throw error;
+  const userIds = Array.from(new Set((data || []).map((p: any) => p.user_id)));
+  const profilesMap: Record<string, { name: string; phone: string }> = {};
+  if (userIds.length > 0) {
+    const { data: profs } = await supabase.from('profiles').select('id, name, phone').in('id', userIds);
+    (profs || []).forEach((p: any) => { profilesMap[p.id] = { name: p.name, phone: p.phone }; });
+  }
+  return (data || []).map((p: any) => ({
+    ...p,
+    lender_name: p.loan_applications?.lenders?.name as string | undefined,
+    term_months: p.loan_applications?.loan_term_months as number | undefined,
+    user_name: profilesMap[p.user_id]?.name,
+    user_phone: profilesMap[p.user_id]?.phone,
+  }));
+}
+
 /** Admin only (enforced in the database): confirm a reported payment. */
 export async function confirmPaymentPaid(paymentId: string) {
   const { data: row, error: fetchErr } = await supabase
