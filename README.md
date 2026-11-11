@@ -22,7 +22,7 @@ Our product starts with the realities of women entrepreneurs in Togo's informal 
 | Partner dashboard | Live |
 | Éwé, Kabyè, and Mina voice features | Planned |
 | Revenue and expense forecasting | Planned |
-| Health-savings and AMU guidance | Planned |
+| Health-savings and Insurance planning | Live |
 
 Éwé is one of Togo's two national languages. Today, Éwé is available in lesson videos. Next, we plan a speaker button on most screens: in quizzes, for example, a woman will tap to hear each question and answer in Éwé, then tap to choose, with no reading needed. Éwé speech transcription and synthesis are also planned.
 
@@ -44,7 +44,8 @@ Our product starts with the realities of women entrepreneurs in Togo's informal 
 └──────────────────────────────┘  └────────────────────────────────┘
 ```
 
-The current MVP uses ElevenLabs for French and English speech-to-text and audio, and a configurable OpenAI-compatible vision API for receipt extraction. Voice and receipt processing require an internet connection; keypad entry works fully offline.
+The current MVP uses ElevenLabs for French and English speech-to-text and audio, and a configurable OpenAI-compatible vision API for receipt extraction. Voice and receipt processing require an internet connection; keypad entry works fully offline. e will transition to open-source models once testing confirms they meet our accuracy, reliability, and local-language accessibility requirements.
+
 
 ## How it works
 
