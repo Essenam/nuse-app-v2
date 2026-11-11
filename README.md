@@ -1,6 +1,6 @@
 # Nuse
 
-**Business tools for women entrepreneurs in informal markets—starting in Togo, growing across West Africa, and built to be adapted around the world.**
+**Business tools for women entrepreneurs in informal markets, starting in Togo, growing across West Africa, and built to be adapted around the world.**
 
 Nuse helps women entrepreneurs record sales and expenses by voice, receipt photo, or keypad; understand business performance; and learn through accessible audio content. It is designed for low-literacy needs and unreliable connectivity.
 
