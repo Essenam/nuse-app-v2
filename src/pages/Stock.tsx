@@ -11,7 +11,8 @@ import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { t } from '@/lib/i18n';
 import { useLanguage } from '@/lib/useLanguage';
-import { listProducts, saveProduct, setQuantity, deleteProduct, stockTotals, isLow, unitMargin, listSalesSince, bestSellers, monthStart, type Product } from '@/lib/stockApi';
+import { listProducts, saveProduct, setQuantity, deleteProduct } from '@/lib/inventoryApi';
+import { stockTotals, isLow, unitMargin, listSalesSince, bestSellers, monthStart, type Product } from '@/lib/stockApi';
 import { uploadPhoto, removePhoto, photoUrls } from '@/lib/photos';
 
 const fmt = (n: number) => n.toLocaleString('fr-FR');

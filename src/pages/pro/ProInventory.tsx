@@ -6,29 +6,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Plus, Package, AlertTriangle, Trash2 } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
+import { listInventory, saveInventory, deleteInventory, setInventoryQuantity, type InventoryItem as Item } from '@/lib/inventoryApi';
+import { errorMessage } from '@/lib/errors';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
-
-interface Item {
-  id: string;
-  name: string;
-  qty: number;
-  unit: string;
-  cost_per_unit: number;
-  alert_threshold: number;
-  user_id: string;
-}
-
-async function getInventory(userId: string): Promise<Item[]> {
-  const { data, error } = await supabase
-    .from('inventory_items' as any)
-    .select('*')
-    .eq('user_id', userId)
-    .order('name');
-  if (error) throw error;
-  return (data ?? []) as unknown as Item[];
-}
 
 export default function ProInventory() {
   const { user } = useAuth();
@@ -44,7 +25,7 @@ export default function ProInventory() {
 
   const { data: items = [], isLoading } = useQuery<Item[]>({
     queryKey: ['inventory', user?.id],
-    queryFn: () => getInventory(user!.id),
+    queryFn: () => user ? listInventory(user.id) : Promise.resolve([]),
     enabled: !!user,
   });
 
@@ -54,7 +35,7 @@ export default function ProInventory() {
     if (!user || !name.trim() || !qty) return;
     setBusy(true);
     try {
-      const { error } = await supabase.from('inventory_items' as any).insert({
+      await saveInventory({
         user_id: user.id,
         name: name.trim(),
         qty: Number(qty),
@@ -62,12 +43,11 @@ export default function ProInventory() {
         cost_per_unit: cost ? Number(cost) : 0,
         alert_threshold: Number(alert) || 5,
       });
-      if (error) throw error;
       toast({ title: 'Article ajouté' });
       setName(''); setQty(''); setCost(''); setAlert('5'); setShowAdd(false);
       qc.invalidateQueries({ queryKey: ['inventory', user.id] });
-    } catch (e: any) {
-      toast({ title: 'Erreur', description: e?.message, variant: 'destructive' });
+    } catch (e: unknown) {
+      toast({ title: 'Erreur', description: errorMessage(e), variant: 'destructive' });
     } finally {
       setBusy(false);
     }
@@ -75,8 +55,10 @@ export default function ProInventory() {
 
   const handleDelete = async (id: string) => {
     if (!user) return;
-    await supabase.from('inventory_items' as any).delete().eq('id', id);
-    qc.invalidateQueries({ queryKey: ['inventory', user.id] });
+    try {
+      await deleteInventory(id);
+      qc.invalidateQueries({ queryKey: ['inventory', user.id] });
+    } catch (error) { toast({ title: 'Erreur', description: errorMessage(error), variant: 'destructive' }); }
   };
 
   const handleQtyChange = async (id: string, delta: number) => {
@@ -84,8 +66,10 @@ export default function ProInventory() {
     const item = items.find((i) => i.id === id);
     if (!item) return;
     const newQty = Math.max(0, item.qty + delta);
-    await supabase.from('inventory_items' as any).update({ qty: newQty }).eq('id', id);
-    qc.invalidateQueries({ queryKey: ['inventory', user.id] });
+    try {
+      await setInventoryQuantity(id, newQty);
+      qc.invalidateQueries({ queryKey: ['inventory', user.id] });
+    } catch (error) { toast({ title: 'Erreur', description: errorMessage(error), variant: 'destructive' }); }
   };
 
   return (
@@ -101,10 +85,10 @@ export default function ProInventory() {
       </div>
 
       {lowStock.length > 0 && (
-        <Card className="border-amber-300 bg-amber-50 dark:bg-amber-950/20">
+        <Card className="border-warning bg-warning/10 ">
           <CardContent className="pt-3 pb-3 flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
-            <p className="text-sm text-amber-700 dark:text-amber-400">
+            <AlertTriangle className="w-4 h-4 text-warning shrink-0" />
+            <p className="text-sm text-warning ">
               {lowStock.length} article{lowStock.length > 1 ? 's' : ''} en stock faible : {lowStock.map((i) => i.name).join(', ')}
             </p>
           </CardContent>
@@ -159,13 +143,13 @@ export default function ProInventory() {
       ) : (
         <div className="space-y-2">
           {items.map((item) => (
-            <Card key={item.id} className={item.qty <= item.alert_threshold ? 'border-amber-300' : ''}>
+            <Card key={item.id} className={item.qty <= item.alert_threshold ? 'border-warning' : ''}>
               <CardContent className="py-3 px-4 flex items-center gap-3">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <p className="font-medium text-sm">{item.name}</p>
                     {item.qty <= item.alert_threshold && (
-                      <Badge variant="outline" className="text-[10px] text-amber-600 border-amber-300">Stock faible</Badge>
+                      <Badge variant="outline" className="text-[10px] text-warning border-warning">Stock faible</Badge>
                     )}
                   </div>
                   <p className="text-xs text-muted-foreground mt-0.5">

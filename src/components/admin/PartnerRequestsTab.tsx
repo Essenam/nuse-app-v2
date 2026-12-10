@@ -64,8 +64,8 @@ export default function PartnerRequestsTab({ toast }: { toast: ToastFn }) {
   };
 
   const StatusBadge = ({ status }: { status: string }) => {
-    if (status === 'pending')  return <Badge variant="outline" className="text-amber-600 border-amber-300 bg-amber-50"><Clock className="w-3 h-3 mr-1" />Pending</Badge>;
-    if (status === 'approved') return <Badge className="bg-green-100 text-green-700 border-green-300"><CheckCircle2 className="w-3 h-3 mr-1" />Approved</Badge>;
+    if (status === 'pending')  return <Badge variant="outline" className="text-warning border-warning bg-warning/10"><Clock className="w-3 h-3 mr-1" />Pending</Badge>;
+    if (status === 'approved') return <Badge className="bg-success/10 text-success border-success"><CheckCircle2 className="w-3 h-3 mr-1" />Approved</Badge>;
     return <Badge variant="destructive"><XCircle className="w-3 h-3 mr-1" />Rejected</Badge>;
   };
 
@@ -87,7 +87,7 @@ export default function PartnerRequestsTab({ toast }: { toast: ToastFn }) {
       )}
 
       {pending.map(req => (
-        <div key={req.id} className="border rounded-lg p-4 space-y-3 bg-amber-50/40">
+        <div key={req.id} className="border rounded-lg p-4 space-y-3 bg-warning/10">
           <div className="flex items-start justify-between gap-2">
             <div>
               <p className="font-semibold">{req.name}</p>
@@ -129,7 +129,7 @@ export default function PartnerRequestsTab({ toast }: { toast: ToastFn }) {
           <div className="flex gap-2">
             <Button
               size="sm"
-              className="bg-green-600 hover:bg-green-700 text-white"
+              className="bg-success hover:bg-success/90 text-success-foreground"
               disabled={busy === req.id}
               onClick={() => handle(req.id, 'approved')}
             >

@@ -103,10 +103,10 @@ export default function ProDashboard() {
 
       {/* Key metrics */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <MetricCard label="Ventes aujourd'hui" value={`${fmtMoney(todaySales)} ${currency}`} icon={ArrowUpCircle} color="bg-green-500" />
-        <MetricCard label="Ventes cette semaine" value={`${fmtMoney(weekSales)} ${currency}`} icon={TrendingUp} color="bg-blue-500" />
+        <MetricCard label="Ventes aujourd'hui" value={`${fmtMoney(todaySales)} ${currency}`} icon={ArrowUpCircle} color="bg-success" />
+        <MetricCard label="Ventes cette semaine" value={`${fmtMoney(weekSales)} ${currency}`} icon={TrendingUp} color="bg-primary" />
         <MetricCard label="Bénéfice ce mois" value={`${fmtMoney(monthProfit)} ${currency}`} icon={Wallet} color={monthProfit >= 0 ? 'bg-primary' : 'bg-destructive'} />
-        <MetricCard label="Épargne ce mois" value={`${fmtMoney(monthSavings)} ${currency}`} icon={Target} color="bg-amber-500" />
+        <MetricCard label="Épargne ce mois" value={`${fmtMoney(monthSavings)} ${currency}`} icon={Target} color="bg-warning" />
       </div>
 
       {/* Weekly chart */}
@@ -134,10 +134,10 @@ export default function ProDashboard() {
           <CardContent className="pt-4 space-y-3">
             <h3 className="text-sm font-semibold">Résumé du mois</h3>
             {[
-              { label: 'Ventes', amount: monthSales, color: 'text-green-600' },
-              { label: 'Dépenses', amount: monthExpenses, color: 'text-red-500' },
+              { label: 'Ventes', amount: monthSales, color: 'text-success' },
+              { label: 'Dépenses', amount: monthExpenses, color: 'text-destructive' },
               { label: 'Bénéfice net', amount: monthProfit, color: monthProfit >= 0 ? 'text-primary' : 'text-destructive' },
-              { label: 'Épargne', amount: monthSavings, color: 'text-amber-600' },
+              { label: 'Épargne', amount: monthSavings, color: 'text-warning' },
             ].map(({ label, amount, color }) => (
               <div key={label} className="flex items-center justify-between text-sm border-b pb-2 last:border-0 last:pb-0">
                 <span className="text-muted-foreground">{label}</span>

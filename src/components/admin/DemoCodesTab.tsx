@@ -174,7 +174,7 @@ export default function DemoCodesTab({ toast }: { toast: ToastFn }) {
                 <Button size="sm" variant="outline" onClick={() => copyLink(justCreated.code)} className="gap-1 h-8">
                   <Copy className="w-3 h-3" /> Copy
                 </Button>
-                <Button size="sm" onClick={() => shareWhatsApp(justCreated)} className="gap-1 h-8 bg-[#25D366] hover:bg-[#1da851] text-white">
+                <Button size="sm" onClick={() => shareWhatsApp(justCreated)} className="gap-1 h-8 bg-success hover:bg-success/90 text-success-foreground">
                   <Send className="w-3 h-3" /> WhatsApp
                 </Button>
               </div>

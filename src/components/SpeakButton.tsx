@@ -128,7 +128,7 @@ export function SpeakButton({ textKey, className = '' }: Props) {
     <button
       onClick={handleClick}
       aria-label={t('ariaHearInLocalLanguage')}
-      className={`inline-flex items-center justify-center w-7 h-7 rounded-full bg-white/60 hover:bg-white/90 active:bg-white transition-colors ${className}`}
+      className={`inline-flex items-center justify-center w-7 h-7 rounded-full bg-card/60 hover:bg-card/90 active:bg-card transition-colors ${className}`}
     >
       {loading
         ? <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" />

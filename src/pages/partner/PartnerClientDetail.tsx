@@ -1,5 +1,5 @@
 import { useParams, Link } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
@@ -10,14 +10,15 @@ import NuseScoreCard from '@/components/loans/NuseScoreCard';
 import ScoreInquiryDialog from '@/components/partner/ScoreInquiryDialog';
 import { getLatestInquiry, statusFromInquiry } from '@/lib/scoreInquiry';
 import { useAuth } from '@/hooks/useAuth';
-
-type Tx = { type: string; amount: number; date: string };
+import { getTransactionOverview, getTransactionPage } from '@/lib/api';
+import { HISTORY_PAGE_SIZE, countEntries } from '@/lib/pagination';
+import { Button } from '@/components/ui/button';
 
 function typeBadge(type: string) {
   const map: Record<string, string> = {
-    sale: 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200',
-    expense: 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200',
-    savings: 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200',
+    sale: 'bg-success/10 text-success ',
+    expense: 'bg-destructive/10 text-destructive ',
+    savings: 'bg-primary/10 text-primary ',
   };
   return map[type] ?? 'bg-muted text-muted-foreground';
 }
@@ -30,33 +31,38 @@ export default function PartnerClientDetail() {
   const { data: client } = useQuery({
     queryKey: ['mfi-client', id],
     queryFn: async () => {
-      const { data } = await supabase.from('profiles').select('*').eq('id', id!).maybeSingle();
+      if (!id) return null;
+      const { data, error } = await supabase.from('profiles').select('*').eq('id', id).maybeSingle();
+      if (error) throw error;
       return data;
     },
     enabled: !!id,
   });
 
-  const { data: txs = [] } = useQuery<Tx[]>({
-    queryKey: ['mfi-client-tx', id],
-    queryFn: async () => {
-      const { data } = await supabase
-        .from('transactions')
-        .select('type, amount, date')
-        .eq('user_id', id!)
-        .order('date', { ascending: false });
-      return (data ?? []) as Tx[];
-    },
+  const { data: overview = [] } = useQuery({
+    queryKey: ['mfi-client-overview', id],
+    queryFn: () => id ? getTransactionOverview(id) : Promise.resolve([]),
     enabled: !!id,
   });
+
+  const { data: pages, fetchNextPage, hasNextPage, isFetchingNextPage, isError } = useInfiniteQuery({
+    queryKey: ['mfi-client-tx', id],
+    queryFn: ({ pageParam }) => id ? getTransactionPage(id, pageParam) : Promise.resolve([]),
+    initialPageParam: 0,
+    getNextPageParam: (last, all) => last.length === HISTORY_PAGE_SIZE ? all.length * HISTORY_PAGE_SIZE : undefined,
+    enabled: !!id,
+  });
+  const txs = pages?.pages.flat() ?? [];
 
   const { data: inquiry, refetch: refetchInquiry } = useQuery({
     queryKey: ['mfi-client-inquiry', id],
-    queryFn: () => getLatestInquiry(id!),
+    queryFn: () => id ? getLatestInquiry(id) : Promise.resolve(null),
     enabled: !!id,
   });
 
-  const result = computeNuseScore(txs);
+  const result = computeNuseScore(overview);
   const status = statusFromInquiry(inquiry ?? null);
+  if (!id) return null;
 
   // Security: verify this client is managed by the logged-in MFI
   const unauthorized = client && mfiOrgId && client.mfi_id !== mfiOrgId;
@@ -96,13 +102,13 @@ export default function PartnerClientDetail() {
 
       <Card>
         <CardContent className="pt-4">
-          <h2 className="font-semibold mb-3">Transactions ({txs.length})</h2>
+          <h2 className="font-semibold mb-3">Transactions ({countEntries(overview)})</h2>
           {txs.length === 0 ? (
             <p className="text-sm text-muted-foreground">No transactions recorded yet.</p>
           ) : (
             <div className="space-y-2">
-              {txs.map((tx, i) => (
-                <div key={i} className="flex items-center justify-between text-sm">
+              {txs.map((tx) => (
+                <div key={tx.id} className="flex items-center justify-between text-sm">
                   <span className="text-muted-foreground w-24 flex-shrink-0">{tx.date}</span>
                   <Badge className={`text-xs ${typeBadge(tx.type)}`} variant="outline">
                     {tx.type}
@@ -114,6 +120,8 @@ export default function PartnerClientDetail() {
               ))}
             </div>
           )}
+          {isError && <p className="text-sm text-destructive mt-3">Could not load transactions. Please try again.</p>}
+          {hasNextPage && <Button variant="outline" className="mt-3" disabled={isFetchingNextPage} onClick={() => fetchNextPage()}>Load more</Button>}
         </CardContent>
       </Card>
 
@@ -127,7 +135,7 @@ export default function PartnerClientDetail() {
       <ScoreInquiryDialog
         open={inquiryOpen}
         onOpenChange={setInquiryOpen}
-        clientId={id!}
+        clientId={id}
         clientName={client?.name ?? undefined}
         orgId={mfiOrgId ?? ''}
         estimatedScore={result.score}

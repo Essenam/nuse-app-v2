@@ -134,7 +134,7 @@ export default function Index() {
           {t('recordActivity')}
         </Button>
         <div className="absolute right-3 top-1/2 -translate-y-1/2">
-          <SpeakButton textKey="recordActivity" className="bg-white/20 hover:bg-white/40" />
+          <SpeakButton textKey="recordActivity" className="bg-primary-foreground/20 hover:bg-primary-foreground/40" />
         </div>
       </div>
 

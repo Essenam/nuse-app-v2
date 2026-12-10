@@ -120,10 +120,10 @@ export default function ProReports() {
       {/* P&L summary */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {[
-          { label: 'Ventes', value: sales, color: 'text-green-600' },
-          { label: 'Dépenses', value: expenses, color: 'text-red-500' },
+          { label: 'Ventes', value: sales, color: 'text-success' },
+          { label: 'Dépenses', value: expenses, color: 'text-destructive' },
           { label: 'Bénéfice', value: profit, color: profit >= 0 ? 'text-primary' : 'text-destructive' },
-          { label: 'Épargne', value: savings, color: 'text-amber-600' },
+          { label: 'Épargne', value: savings, color: 'text-warning' },
         ].map(({ label, value, color }) => (
           <Card key={label}>
             <CardContent className="pt-4 pb-4">
@@ -182,7 +182,7 @@ export default function ProReports() {
                     <td className="py-2 pr-3 text-muted-foreground whitespace-nowrap">{t.date}</td>
                     <td className="py-2 pr-3 capitalize">{(t.category ?? t.type).replace(/_/g,' ')}</td>
                     <td className={`py-2 text-right tabular-nums font-medium ${
-                      t.type === 'income' ? 'text-green-600' : t.type === 'expense' ? 'text-red-500' : 'text-amber-600'
+                      t.type === 'income' ? 'text-success' : t.type === 'expense' ? 'text-destructive' : 'text-warning'
                     }`}>
                       {t.type === 'expense' ? '−' : '+'}{fmtMoney(Number(t.amount))}
                     </td>

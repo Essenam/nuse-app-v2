@@ -13,3 +13,6 @@
 - Each stock sale is also logged in `product_sales` with the buying price at that moment; best sellers and margin read from it. Why: margin stays right after she changes a price.
 - Debt repayments, savings contributions, and credit sales use `record_financial_operation` with stable operation IDs and a single offline envelope. Why: related money and stock records commit together and retries cannot duplicate them.
 - Dashboard history uses `transaction_overview` with original entry counts; editable history is paginated and exports explicitly collect every page. Why: totals and score activity stay exact without downloading every raw row on ordinary screens.
+- Stock screens use `inventoryApi` for typed reads and writes, preserving Pro units and thresholds separately from count-based sale products. Why: shared error handling does not erase different inventory fields.
+- Record entry controls and orchestration live in focused record modules; Admin tabs live in admin modules. Why: page shells stay separate from independent workflows.
+- Translation dictionaries live in domain and language modules and are merged by `i18n`. Why: existing lookup and fallback behavior stays stable while wording remains manageable.

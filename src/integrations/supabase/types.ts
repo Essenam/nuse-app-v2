@@ -434,6 +434,51 @@ export type Database = {
         }
         Relationships: []
       }
+      inventory_items: {
+        Row: {
+          alert_threshold: number
+          cost_per_unit: number
+          created_at: string
+          id: string
+          name: string
+          qty: number
+          unit: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          alert_threshold?: number
+          cost_per_unit?: number
+          created_at?: string
+          id?: string
+          name: string
+          qty?: number
+          unit?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          alert_threshold?: number
+          cost_per_unit?: number
+          created_at?: string
+          id?: string
+          name?: string
+          qty?: number
+          unit?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventory_items_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       learning_assessment_attempts: {
         Row: {
           created_at: string
@@ -1528,6 +1573,88 @@ export type Database = {
         }
         Relationships: []
       }
+      pro_goals: {
+        Row: {
+          created_at: string
+          id: string
+          target: number
+          type: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          target: number
+          type: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          target?: number
+          type?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pro_goals_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pro_lessons: {
+        Row: {
+          active: boolean
+          created_at: string
+          description_en: string
+          description_fr: string
+          duration_label: string
+          id: string
+          order_index: number
+          tags: string[]
+          thumbnail_url: string | null
+          title_en: string
+          title_fr: string
+          updated_at: string
+          video_url: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          description_en?: string
+          description_fr?: string
+          duration_label?: string
+          id?: string
+          order_index?: number
+          tags?: string[]
+          thumbnail_url?: string | null
+          title_en: string
+          title_fr: string
+          updated_at?: string
+          video_url?: string | null
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          description_en?: string
+          description_fr?: string
+          duration_label?: string
+          id?: string
+          order_index?: number
+          tags?: string[]
+          thumbnail_url?: string | null
+          title_en?: string
+          title_fr?: string
+          updated_at?: string
+          video_url?: string | null
+        }
+        Relationships: []
+      }
       product_sales: {
         Row: {
           amount: number
@@ -1625,6 +1752,7 @@ export type Database = {
           name: string
           onboarding_complete: boolean
           phone: string
+          tier: string
           work_location: string | null
         }
         ComputedFields: never
@@ -1642,6 +1770,7 @@ export type Database = {
           name?: string
           onboarding_complete?: boolean
           phone?: string
+          tier?: string
           work_location?: string | null
         }
         Update: {
@@ -1658,6 +1787,7 @@ export type Database = {
           name?: string
           onboarding_complete?: boolean
           phone?: string
+          tier?: string
           work_location?: string | null
         }
         Relationships: [

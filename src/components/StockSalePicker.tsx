@@ -2,7 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import { Minus, Package, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { t } from '@/lib/i18n';
-import { listProducts, type Product } from '@/lib/stockApi';
+import { listProducts } from '@/lib/inventoryApi';
+import type { Product } from '@/lib/stockApi';
 import { photoUrls } from '@/lib/photos';
 import { useNavModules } from '@/lib/navPrefs';
 

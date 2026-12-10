@@ -92,6 +92,13 @@
       "when": 1796926480246,
       "tag": "0012_transaction_overviews",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796926811005,
+      "tag": "0013_restore_pro_storage",
+      "breakpoints": true
     }
   ]
 }

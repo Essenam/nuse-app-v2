@@ -129,7 +129,7 @@ export default function PartnerLogin() {
             <div className="px-4 pb-4 border-t border-border bg-muted/20">
               {reqDone ? (
                 <div className="py-4 flex flex-col items-center gap-2 text-center">
-                  <CheckCircle2 className="w-10 h-10 text-green-500" />
+                  <CheckCircle2 className="w-10 h-10 text-success" />
                   <p className="text-sm font-medium">Request sent!</p>
                   <p className="text-xs text-muted-foreground">
                     We'll review it and get back to you within 48 hours.

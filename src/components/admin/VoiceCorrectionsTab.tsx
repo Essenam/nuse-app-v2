@@ -322,7 +322,7 @@ export default function VoiceCorrectionsTab({ toast }: { toast: ToastFn }) {
                       <TableCell>
                         {row.consent_to_training ? (
                           row.reviewed_for_training ? (
-                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-green-700 bg-green-50 px-2 py-0.5 rounded-full">
+                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-success bg-success/10 px-2 py-0.5 rounded-full">
                               <ShieldCheck className="w-3 h-3" /> Approved
                             </span>
                           ) : (

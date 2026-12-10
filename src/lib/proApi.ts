@@ -27,7 +27,7 @@ export interface ProGoal {
 
 export async function getProLessons(): Promise<ProLesson[]> {
   const { data, error } = await supabase
-    .from('pro_lessons' as any)
+    .from('pro_lessons')
     .select('*')
     .eq('active', true)
     .order('order_index');
@@ -38,7 +38,7 @@ export async function getProLessons(): Promise<ProLesson[]> {
 /** Admin: get all lessons including inactive */
 export async function getAllProLessons(): Promise<ProLesson[]> {
   const { data, error } = await supabase
-    .from('pro_lessons' as any)
+    .from('pro_lessons')
     .select('*')
     .order('order_index');
   if (error) throw error;
@@ -46,14 +46,17 @@ export async function getAllProLessons(): Promise<ProLesson[]> {
 }
 
 export async function upsertProLesson(lesson: Partial<ProLesson> & { id?: string }): Promise<void> {
-  const { error } = await supabase
-    .from('pro_lessons' as any)
-    .upsert({ updated_at: new Date().toISOString(), ...lesson }, { onConflict: 'id' });
+  const query = supabase.from('pro_lessons');
+  const row = { ...lesson, updated_at: new Date().toISOString() };
+  const result = lesson.id
+    ? await query.update(row).eq('id', lesson.id)
+    : await query.insert({ ...row, title_fr: lesson.title_fr ?? '', title_en: lesson.title_en ?? '' });
+  const { error } = result;
   if (error) throw error;
 }
 
 export async function deleteProLesson(id: string): Promise<void> {
-  const { error } = await supabase.from('pro_lessons' as any).delete().eq('id', id);
+  const { error } = await supabase.from('pro_lessons').delete().eq('id', id);
   if (error) throw error;
 }
 
@@ -61,7 +64,7 @@ export async function deleteProLesson(id: string): Promise<void> {
 
 export async function getProGoals(userId: string): Promise<ProGoal[]> {
   const { data, error } = await supabase
-    .from('pro_goals' as any)
+    .from('pro_goals')
     .select('*')
     .eq('user_id', userId);
   if (error) throw error;
@@ -69,13 +72,7 @@ export async function getProGoals(userId: string): Promise<ProGoal[]> {
 }
 
 export async function upsertProGoal(goal: Omit<ProGoal, 'id' | 'created_at'>): Promise<void> {
-  // Delete existing goal of same type for this user, then insert
-  await supabase
-    .from('pro_goals' as any)
-    .delete()
-    .eq('user_id', goal.user_id)
-    .eq('type', goal.type);
-  const { error } = await supabase.from('pro_goals' as any).insert(goal);
+  const { error } = await supabase.from('pro_goals').upsert(goal, { onConflict: 'user_id,type' });
   if (error) throw error;
 }
 
@@ -84,7 +81,7 @@ export async function upsertProGoal(goal: Omit<ProGoal, 'id' | 'created_at'>): P
 export async function setUserTier(userId: string, tier: 'free' | 'pro'): Promise<void> {
   const { error } = await supabase
     .from('profiles')
-    .update({ tier } as any)
+    .update({ tier })
     .eq('id', userId);
   if (error) throw error;
 }

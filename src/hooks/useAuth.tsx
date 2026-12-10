@@ -3,7 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import type { User, Session } from '@supabase/supabase-js';
 import type { Tables } from '@/integrations/supabase/types';
 
-type Profile = Tables<'profiles'> & { tier?: 'free' | 'pro' };
+type Profile = Tables<'profiles'>;
 
 interface AuthContextType {
   user: User | null;
