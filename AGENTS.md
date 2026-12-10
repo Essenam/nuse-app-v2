@@ -7,3 +7,4 @@
 - Sign-in lockout (`login_attempts`, `pin_credentials`) is read and changed only by server functions (`login-with-pin`, plus `admin-create-user` when it creates a user or resets a PIN); the lockout functions are not callable from the app. Why: stops strangers from locking out or unlocking someone else's phone.
 - Borrowers can only mark a loan payment as `reported`; only admins set it to `paid` (database trigger). Why: payment records can't be faked from the app.
 - Server functions accept calls from Lovable addresses and any nuseapp.com address (`supabase/functions/_shared/cors.ts`); add any new custom domain there. Why: the app is served on app.nuseapp.com and calls from an unlisted address are blocked.
+- A credit sale ("Qui me doit", `customer_debts`) is not income; each part payment (`debt_repayments`) also saves an income transaction in `sales` that day. Why: totals count only money actually received.
