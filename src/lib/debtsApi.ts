@@ -69,3 +69,12 @@ export async function addRepayment(userId: string, debt: DebtWithBalance, amount
     description: `${label} · ${debt.customer_name}`,
   });
 }
+
+// Evening savings offer: the health goal's own amount when it fits,
+// otherwise 10% of what's left, rounded down to 100 F, between 100 and 1,000 F.
+export function suggestedSaving(left: number, goalAmount?: number | null): number {
+  if (left < 100) return 0;
+  if (goalAmount && goalAmount > 0 && goalAmount <= left) return goalAmount;
+  const tenth = Math.floor((left * 0.1) / 100) * 100;
+  return Math.min(1000, Math.max(100, tenth), left);
+}

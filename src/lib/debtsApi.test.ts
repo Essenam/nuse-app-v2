@@ -19,3 +19,11 @@ describe('Qui me doit', () => {
     expect(waNumber('90 47 10 67')).toBe('22890471067');
   });
 });
+
+import { suggestedSaving } from './debtsApi';
+describe('evening savings offer', () => {
+  it('uses the health goal amount when it fits', () => expect(suggestedSaving(5000, 500)).toBe(500));
+  it('10% of what is left, rounded to 100 F', () => expect(suggestedSaving(4350, null)).toBe(400));
+  it('never below 100 F or above 1,000 F', () => { expect(suggestedSaving(300, null)).toBe(100); expect(suggestedSaving(50000, null)).toBe(1000); });
+  it('no offer when less than 100 F is left', () => expect(suggestedSaving(80, null)).toBe(0));
+});

@@ -9,7 +9,10 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 import { t } from '@/lib/i18n';
 import { useLanguage } from '@/lib/useLanguage';
-import { listDebts, totalOwed } from '@/lib/debtsApi';
+import { listDebts, totalOwed, suggestedSaving } from '@/lib/debtsApi';
+import { listGoals, addContribution } from '@/lib/planningApi';
+import { useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import { playQuizAudio } from '@/lib/quizAudio';
 
 const KEY = 'nuse_day_reminder_hour';
@@ -24,6 +27,12 @@ export default function DayCloseCard({ moneyIn, moneyOut, hasActivityToday }: { 
   const navigate = useNavigate();
   const [hour, setHour] = useState(getReminderHour);
   const { data: debts = [] } = useQuery({ queryKey: ['debts', user?.id], queryFn: () => listDebts(user!.id), enabled: !!user });
+  const qc = useQueryClient();
+  const { data: goals = [] } = useQuery({ queryKey: ['goals', user?.id], queryFn: () => listGoals(user!.id), enabled: !!user });
+  const healthGoal = goals.find(g => g.goal_type === 'health');
+  const dayKey = `nuse-save-offer-${new Date().toISOString().slice(0, 10)}`;
+  const [offerDone, setOfferDone] = useState(() => !!localStorage.getItem(dayKey));
+  const [saving, setSaving] = useState(false);
   const owed = totalOwed(debts);
   const left = moneyIn - moneyOut;
   const now = new Date();
@@ -44,6 +53,19 @@ export default function DayCloseCard({ moneyIn, moneyOut, hasActivityToday }: { 
   }
 
   if (!evening) return null;
+  const offer = suggestedSaving(moneyIn - moneyOut, healthGoal?.rhythm_amount ?? null);
+  const closeOffer = () => { localStorage.setItem(dayKey, '1'); setOfferDone(true); };
+  async function acceptOffer() {
+    if (!user || !healthGoal || saving) return;
+    setSaving(true);
+    try {
+      await addContribution(user.id, healthGoal, offer, true, healthGoal.name);
+      qc.invalidateQueries({ queryKey: ['transactions'] });
+      qc.invalidateQueries({ queryKey: ['contribs'] });
+      toast.success(t('saveOfferDone', { amount: offer.toLocaleString() }));
+      closeOffer();
+    } catch { toast.error(t('debtsSaveError')); } finally { setSaving(false); }
+  }
 
   const fmt = (n: number) => n.toLocaleString(language === 'en' ? 'en-US' : 'fr-FR');
   const speech = t('dayCloseSpeech', { in: fmt(moneyIn), out: fmt(moneyOut), left: fmt(left), owed: owed > 0 ? t('dayCloseSpeechOwed', { owed: fmt(owed) }) : '' });
@@ -67,6 +89,18 @@ export default function DayCloseCard({ moneyIn, moneyOut, hasActivityToday }: { 
           </div>
         ) : (
           <p className="text-sm text-muted-foreground">{t('dayCloseNone')}</p>
+        )}
+        {hasActivityToday && offer > 0 && !offerDone && (
+          <div className="rounded-xl border-2 border-secondary/40 bg-card p-3 space-y-2">
+            <p className="font-semibold">❤️ {t(healthGoal ? 'saveOfferAsk' : 'saveOfferAskNoGoal', { amount: offer.toLocaleString() })}</p>
+            <p className="text-xs text-muted-foreground">{t('saveOfferWhy')}</p>
+            <div className="flex gap-2">
+              {healthGoal
+                ? <Button className="flex-1 h-12" disabled={saving} onClick={acceptOffer}>{t('saveOfferYes', { amount: offer.toLocaleString() })}</Button>
+                : <Button className="flex-1 h-12" onClick={() => navigate('/health')}>{t('saveOfferCreate')}</Button>}
+              <Button variant="ghost" className="h-12" onClick={closeOffer}>{t('saveOfferNo')}</Button>
+            </div>
+          </div>
         )}
         <div className="pt-1">
           <p className="text-xs font-semibold mb-1">{t('dayReminderLabel')}</p>
