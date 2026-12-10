@@ -1528,8 +1528,54 @@ export type Database = {
         }
         Relationships: []
       }
+      product_sales: {
+        Row: {
+          amount: number
+          created_at: string
+          date: string
+          id: string
+          on_credit: boolean
+          product_id: string
+          qty: number
+          unit_cost: number | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          date?: string
+          id?: string
+          on_credit?: boolean
+          product_id: string
+          qty: number
+          unit_cost?: number | null
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          date?: string
+          id?: string
+          on_credit?: boolean
+          product_id?: string
+          qty?: number
+          unit_cost?: number | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_sales_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       products: {
         Row: {
+          cost_price: number | null
           created_at: string
           id: string
           name: string
@@ -1541,6 +1587,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          cost_price?: number | null
           created_at?: string
           id?: string
           name: string
@@ -1551,6 +1598,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          cost_price?: number | null
           created_at?: string
           id?: string
           name?: string

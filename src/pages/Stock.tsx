@@ -10,13 +10,13 @@ import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { t } from '@/lib/i18n';
 import { useLanguage } from '@/lib/useLanguage';
-import { listProducts, saveProduct, setQuantity, deleteProduct, stockTotals, isLow, type Product } from '@/lib/stockApi';
+import { listProducts, saveProduct, setQuantity, deleteProduct, stockTotals, isLow, unitMargin, listSalesSince, bestSellers, monthStart, type Product } from '@/lib/stockApi';
 import { uploadPhoto, removePhoto, photoUrls } from '@/lib/photos';
 
 const fmt = (n: number) => n.toLocaleString('fr-FR');
 const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ''));
-type Form = { id?: string; name: string; quantity: string; price: string; photo_path: string | null; file?: File; preview?: string };
-const empty: Form = { name: '', quantity: '', price: '', photo_path: null };
+type Form = { id?: string; name: string; quantity: string; price: string; cost: string; photo_path: string | null; file?: File; preview?: string };
+const empty: Form = { name: '', quantity: '', price: '', cost: '', photo_path: null };
 
 export default function Stock() {
   useLanguage();
@@ -31,8 +31,13 @@ export default function Stock() {
   const [busy, setBusy] = useState(false);
   const refresh = () => qc.invalidateQueries({ queryKey: ['products', user?.id] });
   const totals = stockTotals(products);
+  const since = monthStart();
+  const { data: sales = [] } = useQuery({ queryKey: ['product-sales', user?.id, since], queryFn: () => listSalesSince(user!.id, since), enabled: !!user });
+  const best = bestSellers(sales, 3).map(b => ({ ...b, product: products.find(p => p.id === b.product_id) })).filter(b => b.product);
+  const num = (v: string) => (v ? Number(v.replace(/\D/g, '')) : null);
+  const formMargin = form ? unitMargin({ price: num(form.price), cost_price: num(form.cost) }) : null;
 
-  const openEdit = (p?: Product) => setForm(p ? { id: p.id, name: p.name, quantity: String(p.quantity), price: p.price == null ? '' : String(p.price), photo_path: p.photo_path, preview: p.photo_path ? urls[p.photo_path] : undefined } : { ...empty });
+  const openEdit = (p?: Product) => setForm(p ? { id: p.id, name: p.name, quantity: String(p.quantity), price: p.price == null ? '' : String(p.price), cost: p.cost_price == null ? '' : String(p.cost_price), photo_path: p.photo_path, preview: p.photo_path ? urls[p.photo_path] : undefined } : { ...empty });
 
   const save = async () => {
     if (!user || !form || !form.name.trim()) return;
@@ -43,7 +48,7 @@ export default function Stock() {
         photo_path = await uploadPhoto(user.id, 'products', form.file);
         if (form.photo_path) await removePhoto(form.photo_path).catch(() => {});
       }
-      await saveProduct(user.id, { id: form.id, name: form.name, quantity: Number(form.quantity.replace(/\D/g, '')) || 0, price: form.price ? Number(form.price.replace(/\D/g, '')) : null, photo_path });
+      await saveProduct(user.id, { id: form.id, name: form.name, quantity: Number(form.quantity.replace(/\D/g, '')) || 0, price: num(form.price), cost_price: num(form.cost), photo_path });
       toast.success(t('stockSaved'));
       setForm(null); refresh();
     } catch (e: any) { toast.error(e?.message ?? t('genericError')); }
@@ -76,6 +81,21 @@ export default function Stock() {
         {totals.value > 0 && <p className="text-sm opacity-90 mt-1">{fill(t('stockValue'), { amount: fmt(totals.value) })}</p>}
       </CardContent></Card>
 
+      {best.length > 0 && (
+        <Card className="mb-4"><CardContent className="pt-4 pb-4 space-y-2">
+          <p className="font-semibold">⭐ {t('stockBestTitle')}</p>
+          {best.map((b, i) => (
+            <div key={b.product_id} className="flex items-center justify-between text-sm">
+              <span className="truncate">{i + 1}. {b.product!.name}</span>
+              <span className="text-right text-muted-foreground shrink-0 ml-2">
+                {fill(t('stockBestLine'), { n: fmt(b.qty), amount: fmt(b.amount) })}
+                {b.margin != null && <span className="block text-xs text-primary">{fill(t('stockBestMargin'), { amount: fmt(b.margin) })}</span>}
+              </span>
+            </div>
+          ))}
+        </CardContent></Card>
+      )}
+
       <Button onClick={() => openEdit()} className="w-full h-12 text-base font-semibold mb-4"><Plus className="w-5 h-5 mr-1" /> {t('stockAdd')}</Button>
 
       {!isLoading && products.length === 0 && <p className="text-center text-muted-foreground py-8">{t('stockEmpty')}</p>}
@@ -96,6 +116,7 @@ export default function Stock() {
             <CardContent className="p-2">
               <p className="font-semibold text-sm truncate">{p.name}</p>
               {p.price != null && <p className="text-xs text-muted-foreground">{fmt(p.price)} CFA</p>}
+              {unitMargin(p) != null && <p className="text-xs text-primary">{fill(t('stockMarginEach'), { amount: fmt(unitMargin(p)!) })}</p>}
               <div className="flex items-center justify-between mt-2">
                 <Button size="icon" variant="outline" className="h-10 w-10" onClick={() => bump(p, -1)} disabled={p.quantity === 0} aria-label="-1"><Minus className="w-4 h-4" /></Button>
                 <span className="text-lg font-bold">{p.quantity}</span>
@@ -122,6 +143,9 @@ export default function Stock() {
               <Input placeholder={t('stockName')} value={form.name} maxLength={80} onChange={e => setForm({ ...form, name: e.target.value })} className="h-12" />
               <Input placeholder={t('stockQty')} inputMode="numeric" value={form.quantity} onChange={e => setForm({ ...form, quantity: e.target.value })} className="h-12" />
               <Input placeholder={t('stockPrice')} inputMode="numeric" value={form.price} onChange={e => setForm({ ...form, price: e.target.value })} className="h-12" />
+              <Input placeholder={t('stockCost')} inputMode="numeric" value={form.cost} onChange={e => setForm({ ...form, cost: e.target.value })} className="h-12" />
+              {formMargin != null && <p className="text-sm font-medium text-primary">{fill(t('stockMarginEach'), { amount: fmt(formMargin) })}</p>}
+              {form.cost && <p className="text-xs text-muted-foreground">{t('stockMarginHint')}</p>}
               <Button onClick={save} disabled={busy || !form.name.trim()} className="w-full h-12 font-semibold">{t('save')}</Button>
               {form.id && <Button variant="ghost" onClick={remove} disabled={busy} className="w-full text-destructive"><Trash2 className="w-4 h-4 mr-1" /> {t('stockDelete').replace('?', '').trim()}</Button>}
             </div>

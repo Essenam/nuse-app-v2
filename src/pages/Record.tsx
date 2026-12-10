@@ -325,7 +325,8 @@ async function fileToResizedBase64(file: File, maxDim = 1600, quality = 0.8): Pr
 /* -------------------------------------------------------------------------- */
 
 import StockSalePicker, { type StockPick } from '@/components/StockSalePicker';
-import { sellProduct, saleLabel } from '@/lib/stockApi';
+import { sellProduct, saleLabel, recordProductSale } from '@/lib/stockApi';
+import { addDebt } from '@/lib/debtsApi';
 
 function EntrySheet({
   open,
@@ -353,6 +354,9 @@ function EntrySheet({
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState(activity.prefillCategory);
   const [stockPick, setStockPick] = useState<StockPick | null>(null);
+  const [onCredit, setOnCredit] = useState(false);
+  const [custName, setCustName] = useState('');
+  const [custPhone, setCustPhone] = useState('');
 
   const [recording, setRecording] = useState(false);
   const [transcribing, setTranscribing] = useState(false);
@@ -375,7 +379,19 @@ function EntrySheet({
     setOrigTranscript('');
     setMethod('manual');
     setStockPick(null);
+    setOnCredit(false); setCustName(''); setCustPhone('');
     recordedBlobRef.current = null;
+  };
+
+  const afterStock = async (amt: number, credit: boolean) => {
+    if (!stockPick || activity.txType !== 'income' || !user) return;
+    try {
+      const left = await sellProduct(stockPick.product.id, stockPick.qty);
+      await recordProductSale(user.id, stockPick.product, stockPick.qty, amt, credit, date).catch(() => {});
+      queryClient.invalidateQueries({ queryKey: ['products'] });
+      queryClient.invalidateQueries({ queryKey: ['product-sales'] });
+      if (left !== null) toast({ title: t('stockNowLeft').replace('{name}', stockPick.product.name).replace('{n}', String(left)), duration: 3000 });
+    } catch { /* sale is saved; stock can be fixed on the Mon stock page */ }
   };
 
   const handleSave = async () => {
@@ -383,6 +399,19 @@ function EntrySheet({
     if (!amt || amt <= 0 || !user) return;
 
     const finalDesc = description.trim() || (stockPick ? saleLabel(stockPick.product.name, stockPick.qty) : '');
+
+    const credit = onCredit && activity.txType === 'income';
+    if (credit) {
+      if (!custName.trim()) return;
+      if (!navigator.onLine) { toast({ title: t('saleCreditOnline'), variant: 'destructive' }); return; }
+      try {
+        await addDebt({ user_id: user.id, customer_name: custName, customer_phone: custPhone, what: finalDesc, amount: amt });
+      } catch { toast({ title: t('saveFailed'), variant: 'destructive' }); return; }
+      queryClient.invalidateQueries({ queryKey: ['debts'] });
+      await afterStock(amt, true);
+      toast({ title: `✓ ${t('saleCreditSaved')} · ${amt.toLocaleString()} CFA`, duration: 2500 });
+      reset(); onClose(); return;
+    }
 
     let queued = false;
     try {
@@ -400,13 +429,7 @@ function EntrySheet({
       return;
     }
     queryClient.invalidateQueries({ queryKey: ['transactions'] });
-    if (stockPick && activity.txType === 'income') {
-      try {
-        const left = await sellProduct(stockPick.product.id, stockPick.qty);
-        queryClient.invalidateQueries({ queryKey: ['products'] });
-        if (left !== null) toast({ title: t('stockNowLeft').replace('{name}', stockPick.product.name).replace('{n}', String(left)), duration: 3000 });
-      } catch { /* sale is saved; stock can be fixed on the Mon stock page */ }
-    }
+    await afterStock(amt, false);
     toast({
       title: queued ? `${t('savedOffline')} · ${amt.toLocaleString()} CFA` : `✓ ${amt.toLocaleString()} CFA`,
       duration: 2500,
@@ -736,6 +759,22 @@ function EntrySheet({
             }} />
           )}
 
+          {activity.txType === 'income' && (
+            <div className="space-y-2">
+              <div className="grid grid-cols-2 gap-2">
+                <Button type="button" variant={onCredit ? 'outline' : 'default'} className="h-11" onClick={() => setOnCredit(false)}>💵 {t('salePaid')}</Button>
+                <Button type="button" variant={onCredit ? 'default' : 'outline'} className="h-11" onClick={() => setOnCredit(true)}>🤝 {t('saleCredit')}</Button>
+              </div>
+              {onCredit && (<>
+                <Input placeholder={t('saleCreditName')} value={custName} maxLength={80} onChange={(e) => setCustName(e.target.value)} className="h-11" />
+                <Input placeholder={t('saleCreditPhone')} inputMode="tel" value={custPhone} maxLength={30} onChange={(e) => setCustPhone(e.target.value)} className="h-11" />
+              </>)}
+              {stockPick?.product.cost_price != null && parseFloat(amount) > 0 && (
+                <p className="text-sm text-primary font-medium">{t('stockSaleMargin').replace('{amount}', (parseFloat(amount) - stockPick.product.cost_price * stockPick.qty).toLocaleString('fr-FR'))}</p>
+              )}
+            </div>
+          )}
+
           {/* Optional note for simple-mode activities */}
           {activity.simpleMode && (
             <Input
@@ -754,7 +793,7 @@ function EntrySheet({
           </Button>
           <Button
             onClick={handleSave}
-            disabled={!amount || scanning || transcribing || recording}
+            disabled={!amount || scanning || transcribing || recording || (onCredit && activity.txType === 'income' && !custName.trim())}
             className="w-full h-12 text-base font-semibold"
           >
             {t('save')}
