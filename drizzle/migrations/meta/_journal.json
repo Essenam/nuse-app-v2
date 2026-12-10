@@ -50,6 +50,13 @@
       "when": 1796918373157,
       "tag": "0006_customer_debts",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796921596525,
+      "tag": "0007_products_and_avatar",
+      "breakpoints": true
     }
   ]
 }

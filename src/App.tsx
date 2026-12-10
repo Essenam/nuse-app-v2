@@ -1,5 +1,7 @@
 import '@/lib/healthI18n';
 import '@/lib/debtsI18n';
+import '@/lib/stockI18n';
+import Stock from './pages/Stock';
 import '@/lib/planningI18n';
 import '@/lib/learnI18n';
 import Debts from '@/pages/Debts';
@@ -239,6 +241,7 @@ function AppRoutes() {
         <Route path="/learn" element={<Learn />} />
         <Route path="/health" element={<Health />} />
         <Route path="/debts" element={<Debts />} />
+        <Route path="/stock" element={<Stock />} />
         <Route path="/you" element={<You />} />
         <Route path="/loans" element={<Loans />} />
         <Route path="/loans/calculator" element={<LoanCalculator />} />

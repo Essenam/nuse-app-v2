@@ -22,6 +22,7 @@ import { WelcomeBackDialog } from '@/components/WelcomeBackDialog';
 import { SpeakButton } from '@/components/SpeakButton';
 import RemindersCard from '@/components/RemindersCard';
 import DayCloseCard from '@/components/DayCloseCard';
+import { useNavModules } from '@/lib/navPrefs';
 
 const LESSONS = [
   { id: '1', titleKey: 'lesson1Title', descKey: 'lesson1Desc' },
@@ -36,6 +37,7 @@ export default function Index() {
   const { language } = useLanguage();
   const { user, profile } = useAuth();
   const navigate = useNavigate();
+  const navMods = useNavModules();
 
   const { data: transactions = [], isSuccess: txReady } = useQuery({
     queryKey: ['transactions', user?.id],
@@ -151,6 +153,20 @@ export default function Index() {
         </span>
         <span className="text-xl text-muted-foreground">›</span>
       </button>
+
+      {navMods.stock && (
+        <button
+          onClick={() => navigate('/stock')}
+          className="w-full mb-6 rounded-2xl border-2 border-primary/25 bg-primary/5 p-4 flex items-center gap-3 text-left active:scale-[0.99] transition"
+        >
+          <span className="text-3xl">📦</span>
+          <span className="flex-1 min-w-0">
+            <span className="block font-bold text-base">{t('stockTitle')}</span>
+            <span className="block text-xs text-muted-foreground">{t('stockHomeSub')}</span>
+          </span>
+          <span className="text-xl text-muted-foreground">›</span>
+        </button>
+      )}
 
       {/* ── Health & Savings ── */}
       <button

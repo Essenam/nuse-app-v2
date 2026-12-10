@@ -1528,8 +1528,43 @@ export type Database = {
         }
         Relationships: []
       }
+      products: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          photo_path: string | null
+          price: number | null
+          quantity: number
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          photo_path?: string | null
+          price?: number | null
+          quantity?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          photo_path?: string | null
+          price?: number | null
+          quantity?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
+          avatar_path: string | null
           business_types: string[] | null
           consent_at: string | null
           consent_version: string | null
@@ -1546,6 +1581,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          avatar_path?: string | null
           business_types?: string[] | null
           consent_at?: string | null
           consent_version?: string | null
@@ -1561,6 +1597,7 @@ export type Database = {
           work_location?: string | null
         }
         Update: {
+          avatar_path?: string | null
           business_types?: string[] | null
           consent_at?: string | null
           consent_version?: string | null

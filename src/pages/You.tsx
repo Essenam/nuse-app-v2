@@ -19,6 +19,7 @@ import { useLanguage } from '@/lib/useLanguage';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/hooks/use-toast';
 import { AchievementsCard } from '@/components/AchievementsCard';
+import AvatarPicker from '@/components/AvatarPicker';
 import { WhatsAppHelpButton } from '@/components/WhatsAppHelpButton';
 import {
   getAudioGuideEnabled, setAudioGuideEnabled,
@@ -147,6 +148,8 @@ export default function You() {
     <div className="pb-[calc(6rem+env(safe-area-inset-bottom))] px-4 pt-4 max-w-lg mx-auto">
       <h1 className="text-xl font-bold mb-4">{t('settings')}</h1>
 
+      {user && <AvatarPicker userId={user.id} />}
+
       <AchievementsCard transactions={transactions} lessonProgress={lessonProgress} />
 
       <WhatsAppHelpButton className="mb-4" />
@@ -158,6 +161,8 @@ export default function You() {
           <Switch checked={navMods.savings} onCheckedChange={v => setModuleEnabled('savings', v)} /></label>
         <label className="flex items-center justify-between min-h-12"><span className="text-sm font-medium">{t('navShowLoans')}</span>
           <Switch checked={navMods.loans} onCheckedChange={v => setModuleEnabled('loans', v)} /></label>
+        <label className="flex items-center justify-between min-h-12"><span className="text-sm font-medium">{t('stockToggle')}</span>
+          <Switch checked={navMods.stock} onCheckedChange={v => setModuleEnabled('stock', v)} /></label>
       </CardContent></Card>
 
       {/* Financial Opportunities — entry point now that Loans is off the nav */}
