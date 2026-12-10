@@ -33,7 +33,7 @@ export default function AvatarPicker({ userId }: { userId: string }) {
   };
   return (
     <div className="flex flex-col items-center gap-2 mb-2">
-      <button type="button" onClick={() => ref.current?.click()} disabled={busy} className="relative w-24 h-24 rounded-full bg-primary/10 border-4 border-card shadow overflow-hidden flex items-center justify-center">
+      <button type="button" aria-label={data?.url ? t('avatarChange') : t('avatarAdd')} onClick={() => ref.current?.click()} disabled={busy} className="relative w-24 h-24 rounded-full bg-primary/10 border-4 border-card shadow overflow-hidden flex items-center justify-center">
         {data?.url ? <img src={data.url} alt="" className="w-full h-full object-cover" /> : <User className="w-10 h-10 text-primary" />}
         <span className="absolute bottom-1 right-1 w-7 h-7 rounded-full bg-primary text-primary-foreground flex items-center justify-center"><Camera className="w-4 h-4" /></span>
       </button>

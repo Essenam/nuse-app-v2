@@ -190,7 +190,7 @@ export default function You() {
         <CardContent className="pt-4 space-y-4">
           <div>
             <label className="text-sm font-medium text-muted-foreground flex items-center gap-2"><User className="w-4 h-4" /> {t('name')}</label>
-            <Input value={name} onChange={e => setName(e.target.value)} className="h-12 mt-1" />
+            <Input aria-label={t('name')} value={name} onChange={e => setName(e.target.value)} className="h-12 mt-1" />
           </div>
           <div>
             <label className="text-sm font-medium text-muted-foreground flex items-center gap-2"><Globe className="w-4 h-4" /> {t('language')}</label>
@@ -217,6 +217,7 @@ export default function You() {
               <div className="flex items-center justify-between gap-2">
                 <label className="text-sm font-medium">{t('audioGuide')}</label>
                 <Switch
+                  aria-label={t('audioGuide')}
                   checked={audioEnabled}
                   onCheckedChange={(v) => {
                     if (!user) return;

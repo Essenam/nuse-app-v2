@@ -150,6 +150,7 @@ function AmountKeypad({
           </button>
         ))}
         <button
+          aria-label={t('ariaEraseDigit')}
           onClick={() => handleKey('backspace')}
           className="h-12 rounded-xl border border-border bg-accent/30 hover:bg-accent active:bg-accent/70 transition-colors flex items-center justify-center"
         >

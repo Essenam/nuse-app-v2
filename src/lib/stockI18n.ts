@@ -3,6 +3,7 @@ import { translations } from '@/lib/i18n';
 
 const en: Record<string, string> = {
   ariaMemberActions: 'Member actions',
+  ariaEraseDigit: 'Erase last digit',
   stockTitle: 'My stock',
   stockHomeSub: 'Your products and how many you have',
   stockToggle: 'Show "My stock"',
@@ -43,6 +44,7 @@ const en: Record<string, string> = {
 };
 const fr: Record<string, string> = {
   ariaMemberActions: 'Actions sur ce membre',
+  ariaEraseDigit: 'Effacer le dernier chiffre',
   stockTitle: 'Mon stock',
   stockHomeSub: 'Vos produits et combien il vous en reste',
   stockToggle: 'Afficher « Mon stock »',
