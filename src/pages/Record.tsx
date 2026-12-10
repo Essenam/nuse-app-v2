@@ -324,6 +324,9 @@ async function fileToResizedBase64(file: File, maxDim = 1600, quality = 0.8): Pr
 /*  Entry sheet — VOICE first, then manual, then photo                        */
 /* -------------------------------------------------------------------------- */
 
+import StockSalePicker, { type StockPick } from '@/components/StockSalePicker';
+import { sellProduct, saleLabel } from '@/lib/stockApi';
+
 function EntrySheet({
   open,
   onClose,
@@ -349,6 +352,7 @@ function EntrySheet({
   const [amount, setAmount] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState(activity.prefillCategory);
+  const [stockPick, setStockPick] = useState<StockPick | null>(null);
 
   const [recording, setRecording] = useState(false);
   const [transcribing, setTranscribing] = useState(false);
@@ -370,6 +374,7 @@ function EntrySheet({
     setTranscript('');
     setOrigTranscript('');
     setMethod('manual');
+    setStockPick(null);
     recordedBlobRef.current = null;
   };
 
@@ -377,7 +382,7 @@ function EntrySheet({
     const amt = parseFloat(amount);
     if (!amt || amt <= 0 || !user) return;
 
-    const finalDesc = description.trim();
+    const finalDesc = description.trim() || (stockPick ? saleLabel(stockPick.product.name, stockPick.qty) : '');
 
     let queued = false;
     try {
@@ -395,6 +400,13 @@ function EntrySheet({
       return;
     }
     queryClient.invalidateQueries({ queryKey: ['transactions'] });
+    if (stockPick && activity.txType === 'income') {
+      try {
+        const left = await sellProduct(stockPick.product.id, stockPick.qty);
+        queryClient.invalidateQueries({ queryKey: ['products'] });
+        if (left !== null) toast({ title: t('stockNowLeft').replace('{name}', stockPick.product.name).replace('{n}', String(left)), duration: 3000 });
+      } catch { /* sale is saved; stock can be fixed on the Mon stock page */ }
+    }
     toast({
       title: queued ? `${t('savedOffline')} · ${amt.toLocaleString()} CFA` : `✓ ${amt.toLocaleString()} CFA`,
       duration: 2500,
@@ -715,6 +727,13 @@ function EntrySheet({
                 disabled={scanning}
               />
             </div>
+          )}
+
+          {activity.txType === 'income' && user && (
+            <StockSalePicker userId={user.id} value={stockPick} onChange={(v) => {
+              setStockPick(v);
+              if (v?.product.price && (!amount || amount === String((stockPick?.product.price ?? 0) * (stockPick?.qty ?? 0)))) setAmount(String(v.product.price * v.qty));
+            }} />
           )}
 
           {/* Optional note for simple-mode activities */}

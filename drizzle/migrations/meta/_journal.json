@@ -57,6 +57,13 @@
       "when": 1796921596525,
       "tag": "0007_products_and_avatar",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796921792566,
+      "tag": "0008_sell_product",
+      "breakpoints": true
     }
   ]
 }

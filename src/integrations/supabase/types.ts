@@ -1975,6 +1975,10 @@ export type Database = {
         }[]
       }
       record_login_failure: { Args: { _phone: string }; Returns: Json }
+      sell_product: {
+        Args: { _product_id: string; _qty: number }
+        Returns: number
+      }
       submit_final_assessment: {
         Args: { _answers: Json; _program_id: string }
         Returns: Json

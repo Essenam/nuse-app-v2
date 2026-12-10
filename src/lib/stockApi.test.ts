@@ -8,3 +8,8 @@ describe('stock', () => {
   });
   it('3 or fewer is low', () => { expect(isLow(3)).toBe(true); expect(isLow(4)).toBe(false); });
 });
+
+import { saleLabel } from './stockApi';
+describe('sale label', () => {
+  it('shows quantity only above 1', () => { expect(saleLabel('Pagne', 2)).toBe('2 × Pagne'); expect(saleLabel('Pagne', 1)).toBe('Pagne'); });
+});

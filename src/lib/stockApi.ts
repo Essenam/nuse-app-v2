@@ -32,3 +32,12 @@ export async function deleteProduct(id: string) {
   const { error } = await supabase.from('products').delete().eq('id', id);
   if (error) throw error;
 }
+
+/** Lowers the stock of a sold product (never below 0). Returns the new count. */
+export async function sellProduct(id: string, qty: number): Promise<number | null> {
+  const { data, error } = await supabase.rpc('sell_product', { _product_id: id, _qty: Math.max(1, Math.round(qty)) });
+  if (error) throw error;
+  return (data as number | null) ?? null;
+}
+
+export const saleLabel = (name: string, qty: number) => (qty > 1 ? `${qty} × ${name}` : name);
