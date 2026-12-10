@@ -103,7 +103,7 @@ export default function Stock() {
       <div className="grid grid-cols-2 gap-3">
         {products.map(p => (
           <Card key={p.id} className="overflow-hidden">
-            <button onClick={() => openEdit(p)} className="block w-full aspect-square bg-muted relative">
+            <button aria-label={`${t('stockEdit')} : ${p.name}`} onClick={() => openEdit(p)} className="block w-full aspect-square bg-muted relative">
               {p.photo_path && urls[p.photo_path]
                 ? <img src={urls[p.photo_path]} alt={p.name} className="w-full h-full object-cover" loading="lazy" />
                 : <Package className="w-10 h-10 text-muted-foreground absolute inset-0 m-auto" />}
