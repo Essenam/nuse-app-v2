@@ -3,12 +3,13 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Trash2, Pencil, X, Check, TrendingUp, TrendingDown, CloudUpload } from 'lucide-react';
+import { Trash2, Pencil, X, Check, TrendingUp, TrendingDown, CloudUpload, Receipt } from 'lucide-react';
 import { getTransactions, updateTransaction, deleteTransaction } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 import { t, catLabel } from '@/lib/i18n';
 import { useToast } from '@/hooks/use-toast';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import ReceiptDialog from '@/components/ReceiptDialog';
 import { getQueue, subscribeQueue, isPending } from '@/lib/offlineQueue';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -25,6 +26,7 @@ export default function History() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editData, setEditData] = useState<{ amount: number; description: string; category: string; type: string } | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [receiptTx, setReceiptTx] = useState<any>(null);
 
   const { data: transactions = [] } = useQuery({
     queryKey: ['transactions', user?.id],
@@ -119,6 +121,9 @@ export default function History() {
                      <span className={`w-full min-[390px]:w-auto font-bold text-sm text-right whitespace-nowrap ${tx.type === 'income' ? 'text-success' : 'text-destructive'}`}>
                       {tx.type === 'income' ? '+' : '-'}{Number(tx.amount).toLocaleString()} CFA
                     </span>
+                    {tx.type === 'income' && (
+                     <button aria-label={t('rcButton')} onClick={() => setReceiptTx(tx)} className="w-11 h-11 inline-flex items-center justify-center text-primary"><Receipt className="w-4 h-4" /></button>
+                    )}
                     {!isPending(tx.id) && (
                      <button aria-label={t('edit')} onClick={() => startEdit(tx)} className="w-11 h-11 inline-flex items-center justify-center text-muted-foreground hover:text-foreground"><Pencil className="w-4 h-4" /></button>
                     )}
@@ -130,6 +135,8 @@ export default function History() {
           </Card>
         ))}
       </div>
+
+      <ReceiptDialog tx={receiptTx} onClose={() => setReceiptTx(null)} />
 
       <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
         <AlertDialogContent>
