@@ -1,0 +1,17 @@
+export const enProfile: Record<string, string> = {
+  profileEdit: "Edit my profile",
+  profileTitle: "My profile",
+  profileName: "My name",
+  profileShop: "My shop name",
+  profileShopOptional: "Optional",
+  profileShopHint: "It shows on your home screen and on the receipts you send.",
+  profileShopPlaceholder: "e.g. Brown Caps Shop",
+  profileAddShop: "Add my shop name",
+  profileMemberSince: "Member since {date}",
+  profileStatStreak: "days in a row",
+  profileStatEntries: "entries recorded",
+  profileStatLessons: "lessons done",
+  profileSaved: "Profile saved",
+  profilePro: "Pro",
+  profilePhoto: "My photo",
+};

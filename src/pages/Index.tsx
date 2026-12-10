@@ -23,6 +23,8 @@ import RemindersCard from '@/components/RemindersCard';
 import DayCloseCard from '@/components/DayCloseCard';
 import { useNavModules } from '@/lib/navPrefs';
 import { welcomeOnce } from '@/lib/talkBack';
+import { readShopName } from '@/lib/shopName';
+import { useAvatar } from '@/hooks/useAvatar';
 import { useEffect } from 'react';
 
 const LESSONS = [
@@ -39,6 +41,8 @@ export default function Index() {
   const { user, profile } = useAuth();
   const navigate = useNavigate();
   const navMods = useNavModules();
+  const avatar = useAvatar(user?.id);
+  const shop = readShopName(user?.id, profile);
 
   const { data: transactions = [], isSuccess: txReady } = useQuery({
     queryKey: ['transactions', user?.id, 'overview'],
@@ -80,14 +84,20 @@ export default function Index() {
 
       {/* ── 1. Hero: greeting + today ── */}
       <section className="nuse-hero rounded-3xl p-5 mb-4 shadow-lg relative overflow-hidden">
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <button onClick={() => navigate('/you')} aria-label={t('profileTitle')} className="w-14 h-14 rounded-full ring-2 ring-white/70 overflow-hidden shrink-0 bg-white/20 flex items-center justify-center text-xl font-black">
+            {avatar.url ? <img src={avatar.url} alt="" className="w-full h-full object-cover" /> : (profile?.name || '?').slice(0, 1).toUpperCase()}
+          </button>
           <div className="min-w-0">
             <h1 className="text-2xl font-extrabold leading-tight break-words">
-              {t('hello')}, {profile?.name || t('friend')} 👋
+              {t('hello')}, {profile?.name?.trim().split(/\s+/)[0] || t('friend')} 👋
             </h1>
-            <p className="text-sm opacity-80 mt-0.5 capitalize">{todayStr}</p>
+            {shop && <p className="text-sm font-bold mt-0.5 break-words">🏪 {shop}</p>}
           </div>
-          {streak > 0 && <StreakChip days={streak} className="bg-white/20 text-white shrink-0" />}
+        </div>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <p className="text-sm opacity-80 capitalize">{todayStr}</p>
+          {streak > 0 && <StreakChip days={streak} className="bg-white/20 text-white" />}
         </div>
 
         <div className="mt-5 flex items-end justify-between gap-2">
