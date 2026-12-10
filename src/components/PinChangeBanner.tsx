@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 import { KeyRound, X } from 'lucide-react';
@@ -9,6 +9,12 @@ export default function PinChangeBanner() {
   const { profile } = useAuth();
   const [dismissed, setDismissed] = useState(false);
   const [open, setOpen] = useState(false);
+  const mustChange = !!profile?.must_change_pin;
+
+  // Open the new-PIN form right after signing in with a temporary PIN.
+  useEffect(() => {
+    if (mustChange) setOpen(true);
+  }, [mustChange]);
 
   if (!profile?.must_change_pin || dismissed) return null;
 

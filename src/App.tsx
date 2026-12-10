@@ -159,6 +159,7 @@ function AppRoutes() {
   if (isAdmin) {
     return (
       <BrowserRouter>
+        <PinChangeBanner />
         <Routes>
           <Route path="/demo/:code" element={<Demo />} />
           <Route path="/admin" element={<Admin />} />
