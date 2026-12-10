@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import type { PendingStockSale } from '@/lib/offlineQueue';
 
 export interface Product { id: string; name: string; quantity: number; price: number | null; cost_price: number | null; photo_path: string | null; }
 
@@ -33,9 +34,17 @@ export async function deleteProduct(id: string) {
   if (error) throw error;
 }
 
-/** Lowers the stock of a sold product (never below 0). Returns the new count. */
-export async function sellProduct(id: string, qty: number): Promise<number | null> {
-  const { data, error } = await supabase.rpc('sell_product', { _product_id: id, _qty: Math.max(1, Math.round(qty)) });
+/** Records the sale and lowers stock together. Reusing saleId never counts it twice. */
+export async function recordStockSale(sale: PendingStockSale): Promise<number | null> {
+  const { data, error } = await supabase.rpc('record_stock_sale', {
+    _sale_id: sale.saleId,
+    _product_id: sale.productId,
+    _qty: Math.max(1, Math.round(sale.qty)),
+    _amount: Math.max(0, sale.amount),
+    _unit_cost: sale.unitCost,
+    _on_credit: sale.onCredit,
+    _date: sale.date,
+  });
   if (error) throw error;
   return (data as number | null) ?? null;
 }
@@ -52,9 +61,10 @@ export interface ProductSale { product_id: string; qty: number; amount: number; 
 export const saleMargin = (s: Pick<ProductSale, 'amount' | 'qty' | 'unit_cost'>): number | null =>
   s.unit_cost == null ? null : s.amount - s.unit_cost * s.qty;
 
-export async function recordProductSale(userId: string, p: Product, qty: number, amount: number, onCredit: boolean, date: string) {
-  const { error } = await supabase.from('product_sales').insert({ user_id: userId, product_id: p.id, qty, amount, unit_cost: p.cost_price, on_credit: onCredit, date });
-  if (error) throw error;
+/** Show the reserved stock immediately while its sale waits in the offline queue. */
+export function applyOfflineSale(products: Product[], sale: Pick<PendingStockSale, 'productId' | 'qty'>): Product[] {
+  const qty = Math.max(1, Math.round(sale.qty));
+  return products.map(p => p.id === sale.productId ? { ...p, quantity: Math.max(0, p.quantity - qty) } : p);
 }
 
 export const monthStart = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;

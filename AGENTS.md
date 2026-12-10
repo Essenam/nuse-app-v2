@@ -9,5 +9,5 @@
 - Server functions accept calls from Lovable addresses and any nuseapp.com address (`supabase/functions/_shared/cors.ts`); add any new custom domain there. Why: the app is served on app.nuseapp.com and calls from an unlisted address are blocked.
 - A credit sale ("Qui me doit", `customer_debts`) is not income; each part payment (`debt_repayments`) also saves an income transaction in `sales` that day. Why: totals count only money actually received.
 - Product and profile photos go in the private `user-photos` bucket under `<user_id>/...` and are shown with signed URLs (`src/lib/photos.ts`). Why: each woman's photos stay private to her.
-- Selling a stock item from a sale lowers its count through the `sell_product` database function (owner-only, never below 0). Why: the count can't go negative or change someone else's stock.
+- Selling a stock item from a sale lowers its count through the `record_stock_sale` database function with a stable sale ID (owner-only, never below 0); offline sales carry the same stock-sale data in `offlineQueue` so retries cannot deduct twice. Why: the count stays correct across offline syncing and can't change someone else's stock.
 - Each stock sale is also logged in `product_sales` with the buying price at that moment; best sellers and margin read from it. Why: margin stays right after she changes a price.

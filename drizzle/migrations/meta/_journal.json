@@ -71,6 +71,13 @@
       "when": 1796922562917,
       "tag": "0009_product_cost_and_sales",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796924800696,
+      "tag": "0010_offline_stock_sales",
+      "breakpoints": true
     }
   ]
 }

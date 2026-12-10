@@ -24,7 +24,7 @@ import {
   ArrowLeft,
   Check,
 } from 'lucide-react';
-import { saveTransaction, getTransactions, isPendingTx, stripPendingPrefix, resolvePendingTx } from '@/lib/api';
+import { saveTransaction, getTransactions, isPendingTx, stripPendingPrefix, resolvePendingTx, isNetworkError } from '@/lib/api';
 import { SpeakButton } from '@/components/SpeakButton';
 import { StreakChip } from '@/components/StreakChip';
 import { Card, CardContent } from '@/components/ui/card';
@@ -326,7 +326,8 @@ async function fileToResizedBase64(file: File, maxDim = 1600, quality = 0.8): Pr
 /* -------------------------------------------------------------------------- */
 
 import StockSalePicker, { type StockPick } from '@/components/StockSalePicker';
-import { sellProduct, saleLabel, recordProductSale } from '@/lib/stockApi';
+import { recordStockSale, saleLabel, applyOfflineSale, type Product } from '@/lib/stockApi';
+import { enqueue, makePendingId, type PendingStockSale } from '@/lib/offlineQueue';
 import { addDebt } from '@/lib/debtsApi';
 
 function EntrySheet({
@@ -384,15 +385,31 @@ function EntrySheet({
     recordedBlobRef.current = null;
   };
 
-  const afterStock = async (amt: number, credit: boolean) => {
-    if (!stockPick || activity.txType !== 'income' || !user) return;
+  type StockStatus = 'done' | 'queued' | 'failed';
+
+  const stockNotice = (status: StockStatus) => {
+    if (status === 'queued') toast({ title: t('stockWillSync'), duration: 4000 });
+    if (status === 'failed') toast({ title: t('stockUpdateFailed'), variant: 'destructive', duration: 5000 });
+  };
+
+  const afterStock = async (sale?: PendingStockSale): Promise<StockStatus> => {
+    if (!sale) return 'done';
     try {
-      const left = await sellProduct(stockPick.product.id, stockPick.qty);
-      await recordProductSale(user.id, stockPick.product, stockPick.qty, amt, credit, date).catch(() => {});
+      const left = await recordStockSale(sale);
       queryClient.invalidateQueries({ queryKey: ['products'] });
       queryClient.invalidateQueries({ queryKey: ['product-sales'] });
-      if (left !== null) toast({ title: t('stockNowLeft').replace('{name}', stockPick.product.name).replace('{n}', String(left)), duration: 3000 });
-    } catch { /* sale is saved; stock can be fixed on the Mon stock page */ }
+      if (left !== null && stockPick) toast({ title: t('stockNowLeft').replace('{name}', stockPick.product.name).replace('{n}', String(left)), duration: 3000 });
+      return 'done';
+    } catch (e) {
+      if (isNetworkError(e)) {
+        try {
+          await enqueue({ id: makePendingId(), kind: 'stock_sale', sale, createdAt: Date.now() });
+          return 'queued';
+        } catch { return 'failed'; }
+      }
+      console.error('Stock sale could not be saved', e);
+      return 'failed';
+    }
   };
 
   const handleSave = async () => {
@@ -402,6 +419,16 @@ function EntrySheet({
     const finalDesc = description.trim() || (stockPick ? saleLabel(stockPick.product.name, stockPick.qty) : '');
 
     const credit = onCredit && activity.txType === 'income';
+    const stockSale: PendingStockSale | undefined = stockPick && activity.txType === 'income' ? {
+      saleId: crypto.randomUUID(),
+      productId: stockPick.product.id,
+      qty: stockPick.qty,
+      amount: amt,
+      unitCost: stockPick.product.cost_price,
+      onCredit: credit,
+      date,
+    } : undefined;
+
     if (credit) {
       if (!custName.trim()) return;
       if (!navigator.onLine) { toast({ title: t('saleCreditOnline'), variant: 'destructive' }); return; }
@@ -409,8 +436,9 @@ function EntrySheet({
         await addDebt({ user_id: user.id, customer_name: custName, customer_phone: custPhone, what: finalDesc, amount: amt });
       } catch { toast({ title: t('saveFailed'), variant: 'destructive' }); return; }
       queryClient.invalidateQueries({ queryKey: ['debts'] });
-      await afterStock(amt, true);
+      const stockStatus = await afterStock(stockSale);
       toast({ title: `✓ ${t('saleCreditSaved')} · ${amt.toLocaleString()} CFA`, duration: 2500 });
+      stockNotice(stockStatus);
       reset(); onClose(); return;
     }
 
@@ -423,18 +451,27 @@ function EntrySheet({
         description: finalDesc,
         category: category || activity.prefillCategory || 'other',
         date,
-      });
+      }, stockSale);
       queued = res.queued;
     } catch (e) {
       toast({ title: t('saveFailed'), variant: 'destructive' });
       return;
     }
     queryClient.invalidateQueries({ queryKey: ['transactions'] });
-    await afterStock(amt, false);
+    let stockStatus: StockStatus = 'done';
+    if (stockSale) {
+      if (queued) {
+        queryClient.setQueryData<Product[]>(['products', user.id], old => old ? applyOfflineSale(old, stockSale) : old);
+        stockStatus = 'queued';
+      } else {
+        stockStatus = await afterStock(stockSale);
+      }
+    }
     toast({
       title: queued ? `${t('savedOffline')} · ${amt.toLocaleString()} CFA` : `✓ ${amt.toLocaleString()} CFA`,
       duration: 2500,
     });
+    stockNotice(stockStatus);
     reset();
     onClose();
   };

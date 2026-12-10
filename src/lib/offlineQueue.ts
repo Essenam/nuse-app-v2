@@ -3,8 +3,19 @@
 
 import { get, set, del } from 'idb-keyval';
 
+export interface PendingStockSale {
+  saleId: string;
+  productId: string;
+  qty: number;
+  amount: number;
+  unitCost: number | null;
+  onCredit: boolean;
+  date: string;
+}
+
 export type PendingOp =
-  | { id: string; kind: 'insert'; payload: any; createdAt: number; attempts?: number }
+  | { id: string; kind: 'insert'; payload: any; stockSale?: PendingStockSale; createdAt: number; attempts?: number }
+  | { id: string; kind: 'stock_sale'; sale: PendingStockSale; createdAt: number; attempts?: number }
   | { id: string; kind: 'update'; rowId: string; payload: any; createdAt: number; attempts?: number }
   | { id: string; kind: 'delete'; rowId: string; createdAt: number; attempts?: number };
 

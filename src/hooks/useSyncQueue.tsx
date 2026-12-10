@@ -5,6 +5,7 @@ import { getQueue, removeFromQueue, subscribeQueue, queueLength, bumpAttempts } 
 import { isNetworkError } from '@/lib/api';
 import { useToast } from '@/hooks/use-toast';
 import { t } from '@/lib/i18n';
+import { recordStockSale } from '@/lib/stockApi';
 
 // Drains the offline queue when the browser is online.
 // Safe to call multiple times — only one flush runs at a time.
@@ -42,6 +43,9 @@ async function flush(
           const { error } = await supabase.from('transactions').insert(op.payload);
           // Duplicate primary key = this row already landed on an earlier attempt
           if (error && error.code !== '23505') throw error;
+          if (op.stockSale) await recordStockSale(op.stockSale);
+        } else if (op.kind === 'stock_sale') {
+          await recordStockSale(op.sale);
         } else if (op.kind === 'update') {
           const { error } = await supabase.from('transactions').update(op.payload).eq('id', op.rowId);
           if (error) throw error;
@@ -105,8 +109,11 @@ export function useSyncQueue() {
           toast({ title: t('syncRejected', { count: String(count) }), variant: 'destructive' });
         },
       );
-      // Refresh data so the UI reflects synced rows with their real ids
+      // Refresh data so the UI reflects synced rows with their real ids,
+      // including stock and margins applied after an offline sale.
       qc.invalidateQueries({ queryKey: ['transactions'] });
+      qc.invalidateQueries({ queryKey: ['products'] });
+      qc.invalidateQueries({ queryKey: ['product-sales'] });
     };
 
     // Flush on load, on regaining connectivity, and when the tab becomes visible

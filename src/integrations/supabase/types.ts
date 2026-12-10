@@ -2023,6 +2023,18 @@ export type Database = {
         }[]
       }
       record_login_failure: { Args: { _phone: string }; Returns: Json }
+      record_stock_sale: {
+        Args: {
+          _amount: number
+          _date: string
+          _on_credit: boolean
+          _product_id: string
+          _qty: number
+          _sale_id: string
+          _unit_cost: number
+        }
+        Returns: number
+      }
       sell_product: {
         Args: { _product_id: string; _qty: number }
         Returns: number

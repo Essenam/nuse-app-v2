@@ -1,5 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
-import { enqueue, makePendingId, isOffline, isPending } from '@/lib/offlineQueue';
+import { enqueue, makePendingId, isOffline, isPending, type PendingOp, type PendingStockSale } from '@/lib/offlineQueue';
 
 // Pending transaction helpers
 // A transaction is "pending" when its description starts with a [bracket prefix]
@@ -74,24 +74,24 @@ export function isNetworkError(e: any): boolean {
 }
 
 // Result tells the caller whether the row actually reached the server.
-export async function saveTransaction(tx: NewTx): Promise<{ queued: boolean }> {
+// A selected stock sale travels with its transaction so it cannot sync alone.
+export async function saveTransaction(tx: NewTx, stockSale?: PendingStockSale): Promise<{ queued: boolean }> {
   // Client-generated id makes the insert idempotent: a retry after a lost
   // response writes the same row instead of a duplicate.
   const row = { ...tx, id: tx.id ?? crypto.randomUUID() };
-
-  if (isOffline()) {
-    await enqueue({ id: makePendingId(), kind: 'insert', payload: row, createdAt: Date.now() });
+  const queueInsert = async () => {
+    const op: PendingOp = { id: makePendingId(), kind: 'insert', payload: row, stockSale, createdAt: Date.now() };
+    await enqueue(op);
     return { queued: true };
-  }
+  };
+
+  if (isOffline()) return queueInsert();
   try {
     const { error } = await supabase.from('transactions').insert(row);
     if (error) throw error;
     return { queued: false };
   } catch (e) {
-    if (isNetworkError(e)) {
-      await enqueue({ id: makePendingId(), kind: 'insert', payload: row, createdAt: Date.now() });
-      return { queued: true };
-    }
+    if (isNetworkError(e)) return queueInsert();
     // Real rejection — never pretend it was saved
     throw e;
   }

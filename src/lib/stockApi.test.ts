@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { unitMargin, saleMargin, bestSellers } from './stockApi';
+import { unitMargin, saleMargin, bestSellers, applyOfflineSale } from './stockApi';
 
 describe('margin (marge)', () => {
   it('is selling price minus buying price', () => {
@@ -10,6 +10,18 @@ describe('margin (marge)', () => {
   });
   it('on a sale uses the amount received minus buying price × qty', () => {
     expect(saleMargin({ amount: 9000, qty: 2, unit_cost: 3500 })).toBe(2000);
+  });
+});
+
+describe('offline stock sales', () => {
+  it('lowers the visible count while the sale waits to sync', () => {
+    const products = [{ id: 'p1', name: 'Bonnet', quantity: 5, price: 5000, cost_price: 4000, photo_path: null }];
+    expect(applyOfflineSale(products, { productId: 'p1', qty: 2 })[0].quantity).toBe(3);
+  });
+
+  it('never shows a negative count', () => {
+    const products = [{ id: 'p1', name: 'Bonnet', quantity: 1, price: 5000, cost_price: 4000, photo_path: null }];
+    expect(applyOfflineSale(products, { productId: 'p1', qty: 3 })[0].quantity).toBe(0);
   });
 });
 
