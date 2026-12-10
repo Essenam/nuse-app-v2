@@ -193,7 +193,7 @@ function AppRoutes() {
 
   // Pro shell — structured business clients (We Power Fund tier)
   if (isPro && !isAdmin && !isMfiStaff) {
-    if (profile && !profile.onboarding_complete) return <Onboarding />;
+    if (profile && !profile.onboarding_complete) return <><PinChangeBanner /><Onboarding /></>;
     return (
       <BrowserRouter>
         <OfflineBanner />
@@ -226,7 +226,7 @@ function AppRoutes() {
     );
   }
   if (profile && !profile.onboarding_complete) {
-    return <Onboarding />;
+    return <><PinChangeBanner /><Onboarding /></>;
   }
 
   // Borrower shell
