@@ -1,3 +1,4 @@
+import { errorMessage } from '@/lib/errors';
 import { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -9,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { LogOut, Download, User, Globe, Wallet, Plus, Trash2, TrendingUp, ChevronRight, Volume2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
-import { updateProfile, getTransactions, getLessonProgress, getCustomCategories } from '@/lib/api';
+import { updateProfile, getTransactions, getTransactionOverview, getLessonProgress, getCustomCategories } from '@/lib/api';
 import { generateUserReportPdf } from '@/lib/userReportPdf';
 import { generateUserReportXlsx } from '@/lib/userReportXlsx';
 import { listSelfDeclaredLoans, addSelfDeclaredLoan, deleteSelfDeclaredLoan } from '@/lib/mfiApi';
@@ -58,8 +59,8 @@ export default function You() {
   const [deleting, setDeleting] = useState(false);
 
   const { data: transactions = [] } = useQuery({
-    queryKey: ['transactions', user?.id],
-    queryFn: () => getTransactions(user!.id),
+    queryKey: ['transactions', user?.id, 'overview'],
+    queryFn: () => getTransactionOverview(user!.id),
     enabled: !!user,
   });
   const { data: lessonProgress = [] } = useQuery({
@@ -128,8 +129,8 @@ export default function You() {
       setLenderName(''); setLoanAmount(''); setLoanTerm(''); setLoanMonthly('');
       setShowAddLoan(false);
       qc.invalidateQueries({ queryKey: ['self-loans', user.id] });
-    } catch (e: any) {
-      toast({ title: e?.message ?? t('genericError'), variant: 'destructive' });
+    } catch (e: unknown) {
+      toast({ title: errorMessage(e) ?? t('genericError'), variant: 'destructive' });
     } finally {
       setLoanBusy(false);
     }
@@ -139,8 +140,8 @@ export default function You() {
     try {
       await deleteSelfDeclaredLoan(id);
       qc.invalidateQueries({ queryKey: ['self-loans', user?.id] });
-    } catch (e: any) {
-      toast({ title: e?.message ?? t('genericError'), variant: 'destructive' });
+    } catch (e: unknown) {
+      toast({ title: errorMessage(e) ?? t('genericError'), variant: 'destructive' });
     }
   };
 
@@ -305,7 +306,7 @@ export default function You() {
                   await deleteMyAccount();
                   await supabase.auth.signOut();
                   window.location.replace('/');
-                } catch (err: any) {
+                } catch (err: unknown) {
                   toast({ title: t('deleteMyAccountFailed'), variant: 'destructive' });
                   setDeleting(false);
                   setConfirmDelete(false);

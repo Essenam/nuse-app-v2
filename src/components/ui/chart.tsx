@@ -3,6 +3,15 @@ import * as RechartsPrimitive from "recharts";
 
 import { cn } from "@/lib/utils";
 
+type ChartPayload = {
+  name?: string | number;
+  dataKey?: string | number;
+  value?: string | number | (string | number)[];
+  type?: string;
+  color?: string;
+  payload?: Record<string, unknown> & { fill?: string };
+};
+
 // Format: { THEME_NAME: CSS_SELECTOR }
 const THEMES = { light: "", dark: ".dark" } as const;
 
@@ -93,11 +102,11 @@ const ChartTooltipContent = React.forwardRef<
   HTMLDivElement,
   React.ComponentProps<"div"> & {
       active?: boolean;
-      payload?: any[];
+      payload?: ChartPayload[];
       label?: string;
-      labelFormatter?: (label: any, payload: any[]) => React.ReactNode;
+      labelFormatter?: (label: React.ReactNode, payload: ChartPayload[]) => React.ReactNode;
       labelClassName?: string;
-      formatter?: (value: any, name: any, item: any, index: number, payload: any[]) => React.ReactNode;
+      formatter?: (value: ChartPayload['value'], name: ChartPayload['name'], item: ChartPayload, index: number, payload: ChartPayload['payload']) => React.ReactNode;
       color?: string;
       hideLabel?: boolean;
       hideIndicator?: boolean;
@@ -169,7 +178,7 @@ const ChartTooltipContent = React.forwardRef<
           {payload.map((item, index) => {
             const key = `${nameKey || item.name || item.dataKey || "value"}`;
             const itemConfig = getPayloadConfigFromPayload(config, item, key);
-            const indicatorColor = color || item.payload.fill || item.color;
+            const indicatorColor = color || item.payload?.fill || item.color;
 
             return (
               <div
@@ -236,7 +245,7 @@ const ChartLegend = RechartsPrimitive.Legend;
 const ChartLegendContent = React.forwardRef<
   HTMLDivElement,
   React.ComponentProps<"div"> &
-    { payload?: any[]; verticalAlign?: "top" | "bottom" | "middle" } & {
+    { payload?: (Omit<ChartPayload, 'value'> & { value?: string | number })[]; verticalAlign?: "top" | "bottom" | "middle" } & {
       hideIcon?: boolean;
       nameKey?: string;
     }

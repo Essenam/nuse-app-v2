@@ -1,3 +1,4 @@
+import { errorMessage, type ToastFn } from '@/lib/errors';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent } from '@/components/ui/card';
@@ -7,7 +8,7 @@ import { Building2, ChevronRight } from 'lucide-react';
 import { listAllOrganizations, createOrganization, Organization } from '@/lib/mfiApi';
 import MfiOrgDetailSheet from './MfiOrgDetailSheet';
 
-export default function MfiOrgsTab({ toast }: { toast: any }) {
+export default function MfiOrgsTab({ toast }: { toast: ToastFn }) {
   const qc = useQueryClient();
   const { data: orgs = [] } = useQuery({ queryKey: ['all-orgs'], queryFn: listAllOrganizations });
   const [name, setName] = useState('');
@@ -43,8 +44,8 @@ export default function MfiOrgsTab({ toast }: { toast: any }) {
       toast({ title: 'Organization created' });
       setName(''); setSlug(''); setSlugTouched(false); setEmail(''); setPhone('');
       qc.invalidateQueries({ queryKey: ['all-orgs'] });
-    } catch (err: any) {
-      toast({ title: err?.message ?? 'Failed to create organization', variant: 'destructive' });
+    } catch (err: unknown) {
+      toast({ title: errorMessage(err) ?? 'Failed to create organization', variant: 'destructive' });
     } finally {
       setBusy(false);
     }

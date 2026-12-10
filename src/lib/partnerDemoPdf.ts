@@ -105,7 +105,7 @@ export function generateImpactReportPdf(partnerName: string) {
   });
 
   // Footer
-  const finalY = (doc as any).lastAutoTable?.finalY || y;
+  const finalY = (doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY || y;
   doc.setFontSize(9);
   doc.setTextColor(140);
   doc.text(t('pd_impact_footer'), margin, finalY + 24);

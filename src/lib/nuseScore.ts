@@ -26,7 +26,7 @@ export type NuseScoreResult = {
   breakdown: ScoreBreakdown;
 };
 
-type Tx = { type: string; amount: number | string; date: string };
+type Tx = { type: string; amount: number | string; date: string; entry_count?: number };
 
 export function tierFromScore(score: number): NuseTier {
   if (score >= 701) return 'excellent';
@@ -127,7 +127,8 @@ export function computeNuseScore(transactions: Tx[]): NuseScoreResult {
   const daysTrackedScore = Math.round(Math.min(1, daysTracked / 90) * 100);
 
   // 6. Transaction volume (0-50): activity matters
-  const transactionVolume = Math.min(50, Math.round((transactions.length / 100) * 50));
+  const totalTransactions = transactions.reduce((count, tx) => count + (tx.entry_count ?? 1), 0);
+  const transactionVolume = Math.min(50, Math.round((totalTransactions / 100) * 50));
 
   const score = Math.min(
     850,
@@ -143,7 +144,7 @@ export function computeNuseScore(transactions: Tx[]): NuseScoreResult {
     score,
     tier,
     daysTracked,
-    totalTransactions: transactions.length,
+    totalTransactions,
     avgMonthlyIncome: Math.round(avgMonthlyIncome),
     avgMonthlyExpense: Math.round(avgMonthlyExpense),
     avgMonthlyProfit: Math.round(avgMonthlyProfit),

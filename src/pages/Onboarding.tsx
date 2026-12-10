@@ -98,7 +98,7 @@ export default function Onboarding() {
         business_types: types,
         work_location: location,
         onboarding_complete: true,
-      } as any);
+      });
 
       if (hasLoan && lenderName.trim() && Number(loanAmount) > 0) {
         await addSelfDeclaredLoan({
@@ -163,7 +163,7 @@ export default function Onboarding() {
                 await updateProfile(user.id, {
                   consent_at: new Date().toISOString(),
                   consent_version: CONSENT_VERSION,
-                } as any);
+                });
               } catch {
                 /* consent is also implied by finishing onboarding */
               }

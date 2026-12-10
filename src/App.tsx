@@ -1,6 +1,7 @@
 import '@/lib/healthI18n';
 import '@/lib/debtsI18n';
 import '@/lib/stockI18n';
+import '@/lib/historyI18n';
 import Stock from './pages/Stock';
 import '@/lib/planningI18n';
 import '@/lib/learnI18n';

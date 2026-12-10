@@ -63,7 +63,7 @@ Deno.serve(async (req) => {
         seat_role: s.seat_role,
         joined_at: s.created_at,
         email: u?.email ?? null,
-        name: p?.name ?? (u?.user_metadata as any)?.name ?? null,
+        name: p?.name ?? u?.user_metadata?.name ?? null,
         last_sign_in_at: u?.last_sign_in_at ?? null,
       };
     });

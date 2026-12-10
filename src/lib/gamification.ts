@@ -1,7 +1,7 @@
 // Pure functions to compute streaks, badges and milestones from existing data.
 // No backend changes — derived from transactions[] and lessonProgress[].
 
-export type Tx = { date: string; amount: number | string; type: string };
+export type Tx = { date: string; amount: number | string; type: string; entry_count?: number };
 export type LP = { lesson_id: string; completed: boolean };
 
 export interface Badge {
@@ -50,7 +50,7 @@ function pct(cur: number, target: number) {
 }
 
 export function computeBadges(transactions: Tx[], lessonProgress: LP[]): Badge[] {
-  const txCount = transactions.length;
+  const txCount = transactions.reduce((count, tx) => count + (tx.entry_count ?? 1), 0);
   const totalIncome = transactions
     .filter(t => t.type === 'income')
     .reduce((s, t) => s + Number(t.amount), 0);

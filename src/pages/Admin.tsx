@@ -1,3 +1,8 @@
+import { countEntries } from '@/lib/pagination';
+import type { Tables } from '@/integrations/supabase/types';
+import type { QueryClient } from '@tanstack/react-query';
+type ToastFn = ReturnType<typeof useToast>['toast'];
+import { errorMessage } from '@/lib/errors';
 import { useEffect, useRef, useState } from 'react';
 import { csvCell } from '@/lib/csv';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -8,7 +13,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { UserPlus, Trash2, Plus, KeyRound, LogOut, MessageCircle, Download, AlertTriangle, CheckCircle2, Clock, TrendingUp, TrendingDown, Activity, Users, FileSpreadsheet, ShieldCheck } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import {
-  getAllProfiles, getAllTransactions, getCustomCategories, addCustomCategory,
+  getAllProfiles, getAllTransactions, getAllTransactionOverview, getCustomCategories, addCustomCategory,
   deleteCustomCategory, getAllLessonProgress, adminCreateUser, adminResetPin, adminDeleteUser,
   adminRotateLegacyPasswords,
 } from '@/lib/api';
@@ -112,24 +117,24 @@ export default function Admin() {
 /* ── Partner / Org View ── what an MFI partner sees, with real pilot data ── */
 function PartnerViewTab() {
   const { data: profiles = [] } = useQuery({ queryKey: ['admin-profiles'], queryFn: getAllProfiles });
-  const { data: transactions = [] } = useQuery({ queryKey: ['admin-transactions'], queryFn: getAllTransactions });
+  const { data: transactions = [] } = useQuery({ queryKey: ['admin-transactions', 'overview'], queryFn: getAllTransactionOverview });
 
   const today = new Date().toISOString().slice(0, 10);
   const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
   const prevWeekAgo = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
   // Per-client stats
-  const clients = profiles.map((p: any) => {
-    const txs = transactions.filter((tx: any) => tx.user_id === p.id);
-    const thisWeekTxs = txs.filter((tx: any) => tx.date >= weekAgo);
-    const prevWeekTxs = txs.filter((tx: any) => tx.date >= prevWeekAgo && tx.date < weekAgo);
-    const thisWeekSales = thisWeekTxs.filter((tx: any) => tx.type === 'income').reduce((s: number, tx: any) => s + Number(tx.amount), 0);
-    const prevWeekSales = prevWeekTxs.filter((tx: any) => tx.type === 'income').reduce((s: number, tx: any) => s + Number(tx.amount), 0);
-    const thisWeekSavings = thisWeekTxs.filter((tx: any) => tx.category === 'savings').reduce((s: number, tx: any) => s + Number(tx.amount), 0);
-    const totalSavings = txs.filter((tx: any) => tx.category === 'savings').reduce((s: number, tx: any) => s + Number(tx.amount), 0);
-    const lastDate = txs.length > 0 ? txs.reduce((l: any, tx: any) => tx.date > l ? tx.date : l, txs[0].date) : null;
+  const clients = profiles.map((p) => {
+    const txs = transactions.filter((tx) => tx.user_id === p.id);
+    const thisWeekTxs = txs.filter((tx) => tx.date >= weekAgo);
+    const prevWeekTxs = txs.filter((tx) => tx.date >= prevWeekAgo && tx.date < weekAgo);
+    const thisWeekSales = thisWeekTxs.filter((tx) => tx.type === 'income').reduce((s: number, tx) => s + Number(tx.amount), 0);
+    const prevWeekSales = prevWeekTxs.filter((tx) => tx.type === 'income').reduce((s: number, tx) => s + Number(tx.amount), 0);
+    const thisWeekSavings = thisWeekTxs.filter((tx) => tx.category === 'savings').reduce((s: number, tx) => s + Number(tx.amount), 0);
+    const totalSavings = txs.filter((tx) => tx.category === 'savings').reduce((s: number, tx) => s + Number(tx.amount), 0);
+    const lastDate = txs.length > 0 ? txs.reduce((l, tx) => tx.date > l ? tx.date : l, txs[0].date) : null;
     const daysSinceLast = lastDate ? Math.floor((Date.now() - new Date(lastDate).getTime()) / 86400000) : null;
-    const daysActive = new Set(txs.map((tx: any) => tx.date)).size;
+    const daysActive = new Set(txs.map((tx) => tx.date)).size;
     const salesTrend = prevWeekSales > 0 ? ((thisWeekSales - prevWeekSales) / prevWeekSales) * 100 : null;
     const loggedToday = lastDate === today;
     const isAtRisk = daysSinceLast !== null && daysSinceLast >= 3;
@@ -138,7 +143,7 @@ function PartnerViewTab() {
 
   // Portfolio KPIs
   const totalClients = clients.length;
-  const activeThisWeek = clients.filter(c => c.thisWeekTxs?.length > 0 || c.txs.some((tx: any) => tx.date >= weekAgo)).length;
+  const activeThisWeek = clients.filter(c => c.thisWeekTxs?.length > 0 || c.txs.some((tx) => tx.date >= weekAgo)).length;
   const atRiskCount = clients.filter(c => c.isAtRisk).length;
   const totalSalesThisWeek = clients.reduce((s, c) => s + c.thisWeekSales, 0);
   const totalSavingsAllTime = clients.reduce((s, c) => s + c.totalSavings, 0);
@@ -178,7 +183,7 @@ function PartnerViewTab() {
               <AlertTriangle className="w-3.5 h-3.5" /> {atRiskCount} client{atRiskCount !== 1 ? 's' : ''} haven't recorded in 3+ days
             </p>
             <div className="space-y-1">
-              {clients.filter(c => c.isAtRisk).map((c: any) => (
+              {clients.filter(c => c.isAtRisk).map((c) => (
                 <p key={c.id} className="text-xs text-muted-foreground">
                   • {c.name || c.phone} — last entry {c.daysSinceLast}d ago
                 </p>
@@ -190,7 +195,7 @@ function PartnerViewTab() {
 
       {/* Client cards */}
       <div className="space-y-3">
-        {sortedClients.map((client: any) => {
+        {sortedClients.map((client) => {
           const trendUp = client.salesTrend !== null && client.salesTrend > 0;
           const trendDown = client.salesTrend !== null && client.salesTrend < 0;
           return (
@@ -226,7 +231,7 @@ function PartnerViewTab() {
                     <p className="text-[10px] text-muted-foreground">Total savings CFA</p>
                   </div>
                   <div className="bg-muted/40 rounded-lg py-1.5 px-1">
-                    <p className="text-xs font-bold">{client.txs.length}</p>
+                    <p className="text-xs font-bold">{countEntries(client.txs)}</p>
                     <p className="text-[10px] text-muted-foreground">Entries total</p>
                   </div>
                 </div>
@@ -260,26 +265,26 @@ function KpiCard({ icon, label, value, color = '' }: { icon: React.ReactNode; la
 }
 
 /* ── Pilot Tracker ── */
-function PilotTab({ toast }: { toast: any }) {
+function PilotTab({ toast }: { toast: ToastFn }) {
   const { data: profiles = [] } = useQuery({ queryKey: ['admin-profiles'], queryFn: getAllProfiles });
-  const { data: transactions = [] } = useQuery({ queryKey: ['admin-transactions'], queryFn: getAllTransactions });
+  const { data: transactions = [] } = useQuery({ queryKey: ['admin-transactions', 'overview'], queryFn: getAllTransactionOverview });
 
   const today = new Date().toISOString().slice(0, 10);
   const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
   // Build per-user stats
-  const userStats = profiles.map((p: any) => {
-    const userTxs = transactions.filter((tx: any) => tx.user_id === p.id);
+  const userStats = profiles.map((p) => {
+    const userTxs = transactions.filter((tx) => tx.user_id === p.id);
     const lastTx = userTxs.length > 0
-      ? userTxs.reduce((latest: any, tx: any) => tx.date > latest.date ? tx : latest, userTxs[0])
+      ? userTxs.reduce((latest, tx) => tx.date > latest.date ? tx : latest, userTxs[0])
       : null;
     const lastDate: string | null = lastTx?.date ?? null;
-    const thisWeekCount = userTxs.filter((tx: any) => tx.date >= weekAgo).length;
+    const thisWeekCount = countEntries(userTxs.filter((tx) => tx.date >= weekAgo));
     const daysSinceLast = lastDate
       ? Math.floor((Date.now() - new Date(lastDate).getTime()) / (1000 * 60 * 60 * 24))
       : null;
     const loggedToday = lastDate === today;
-    return { ...p, totalTx: userTxs.length, thisWeekCount, lastDate, daysSinceLast, loggedToday };
+    return { ...p, totalTx: countEntries(userTxs), thisWeekCount, lastDate, daysSinceLast, loggedToday };
   });
 
   // Sort: not-logged-today first, then by days since last (most overdue first)
@@ -294,10 +299,11 @@ function PilotTab({ toast }: { toast: any }) {
   const notLoggedCount = userStats.length - loggedTodayCount;
 
   // Export all transactions as CSV
-  const handleExportCsv = () => {
+  const handleExportCsv = async () => {
+    const transactions = await getAllTransactions();
     const header = 'Name,Phone,Date,Type,Category,Amount,Description';
-    const rows = transactions.map((tx: any) => {
-      const p = profiles.find((pr: any) => pr.id === tx.user_id) as any;
+    const rows = transactions.map((tx) => {
+      const p = profiles.find((pr) => pr.id === tx.user_id);
       return [
         csvCell(p?.name || ''),
         csvCell(p?.phone || ''),
@@ -316,16 +322,17 @@ function PilotTab({ toast }: { toast: any }) {
     a.download = `nuse-pilot-export-${today}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    toast({ title: `Exported ${transactions.length} transactions`, duration: 2000 });
+    toast({ title: `Exported ${countEntries(transactions)} transactions`, duration: 2000 });
   };
 
   // Export all transactions as XLSX
-  const handleExportXlsx = () => {
+  const handleExportXlsx = async () => {
+    const transactions = await getAllTransactions();
     const wb = XLSX.utils.book_new();
 
     // Transactions sheet
-    const txRows = transactions.map((tx: any) => {
-      const p = profiles.find((pr: any) => pr.id === tx.user_id) as any;
+    const txRows = transactions.map((tx) => {
+      const p = profiles.find((pr) => pr.id === tx.user_id);
       return {
         Name: p?.name || '',
         Phone: p?.phone || '',
@@ -341,15 +348,15 @@ function PilotTab({ toast }: { toast: any }) {
     XLSX.utils.book_append_sheet(wb, txSheet, 'Transactions');
 
     // Summary sheet (per participant)
-    const summaryRows = profiles.map((p: any) => {
-      const userTxs = transactions.filter((tx: any) => tx.user_id === p.id);
-      const sales = userTxs.filter((tx: any) => tx.type === 'income').reduce((s: number, tx: any) => s + Number(tx.amount), 0);
-      const expenses = userTxs.filter((tx: any) => tx.type === 'expense').reduce((s: number, tx: any) => s + Number(tx.amount), 0);
-      const savings = userTxs.filter((tx: any) => tx.type === 'savings').reduce((s: number, tx: any) => s + Number(tx.amount), 0);
+    const summaryRows = profiles.map((p) => {
+      const userTxs = transactions.filter((tx) => tx.user_id === p.id);
+      const sales = userTxs.filter((tx) => tx.type === 'income').reduce((s: number, tx) => s + Number(tx.amount), 0);
+      const expenses = userTxs.filter((tx) => tx.type === 'expense').reduce((s: number, tx) => s + Number(tx.amount), 0);
+      const savings = userTxs.filter((tx) => tx.category === 'savings').reduce((s: number, tx) => s + Number(tx.amount), 0);
       return {
         Name: p.name || '',
         Phone: p.phone || '',
-        'Total entries': userTxs.length,
+        'Total entries': countEntries(userTxs),
         'Total sales (CFA)': sales,
         'Total expenses (CFA)': expenses,
         'Total savings (CFA)': savings,
@@ -361,7 +368,7 @@ function PilotTab({ toast }: { toast: any }) {
     XLSX.utils.book_append_sheet(wb, summarySheet, 'Participants');
 
     XLSX.writeFile(wb, `nuse-pilot-export-${today}.xlsx`);
-    toast({ title: `Exported ${transactions.length} transactions as Excel`, duration: 2000 });
+    toast({ title: `Exported ${countEntries(transactions)} transactions as Excel`, duration: 2000 });
   };
 
   return (
@@ -391,7 +398,7 @@ function PilotTab({ toast }: { toast: any }) {
       {/* Export buttons */}
       <div className="flex gap-2">
         <Button variant="outline" size="sm" onClick={handleExportCsv} className="gap-2 flex-1">
-          <Download className="w-4 h-4" /> CSV ({transactions.length})
+          <Download className="w-4 h-4" /> CSV ({countEntries(transactions)})
         </Button>
         <Button variant="outline" size="sm" onClick={handleExportXlsx} className="gap-2 flex-1">
           <FileSpreadsheet className="w-4 h-4" /> Excel (.xlsx)
@@ -414,7 +421,7 @@ function PilotTab({ toast }: { toast: any }) {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {sorted.map((u: any) => {
+                {sorted.map((u) => {
                   const overdue = !u.loggedToday && u.daysSinceLast !== null && u.daysSinceLast >= 2;
                   const waLink = u.phone
                     ? `https://wa.me/${u.phone.replace(/\D/g, '')}?text=Bonsoir+${encodeURIComponent(u.name || '')}+!+N%27oublie+pas+d%27enregistrer+aujourd%27hui+sur+Nuse+%F0%9F%92%9C`
@@ -487,9 +494,9 @@ function PinResetRequestsCard({
   onReset,
   profiles,
 }: {
-  toast: any;
+  toast: ToastFn;
   onReset: (userId: string, phone: string | null) => void;
-  profiles: any[];
+  profiles: Tables<'profiles'>[];
 }) {
   const qc = useQueryClient();
   const { data: requests = [] } = useQuery({
@@ -504,14 +511,14 @@ function PinResetRequestsCard({
     try {
       await markPinResetHandled(id);
       qc.invalidateQueries({ queryKey: ['pin-reset-requests'] });
-    } catch (err: any) {
-      toast({ title: err.message, variant: 'destructive' });
+    } catch (err: unknown) {
+      toast({ title: errorMessage(err), variant: 'destructive' });
     }
   };
 
   const matchProfile = (phone: string) => {
     const digits = phone.replace(/\D/g, '');
-    return profiles.find((p: any) => (p.phone || '').replace(/\D/g, '').endsWith(digits.slice(-8)));
+    return profiles.find((p) => (p.phone || '').replace(/\D/g, '').endsWith(digits.slice(-8)));
   };
 
   return (
@@ -566,7 +573,7 @@ function PinResetRequestsCard({
   );
 }
 
-function UsersTab({ queryClient, toast, isSuperAdmin }: { queryClient: any; toast: any; isSuperAdmin: boolean }) {
+function UsersTab({ queryClient, toast, isSuperAdmin }: { queryClient: QueryClient; toast: ToastFn; isSuperAdmin: boolean }) {
   const [newName, setNewName] = useState('');
   const [newPhone, setNewPhone] = useState('');
   const [adding, setAdding] = useState(false);
@@ -589,8 +596,8 @@ function UsersTab({ queryClient, toast, isSuperAdmin }: { queryClient: any; toas
       setNewName(''); setNewPhone('');
       queryClient.invalidateQueries({ queryKey: ['admin-profiles'] });
       setPinDialog({ pin, phone, title: t('userCreatedPin') });
-    } catch (err: any) {
-      toast({ title: err.message, variant: 'destructive' });
+    } catch (err: unknown) {
+      toast({ title: errorMessage(err), variant: 'destructive' });
     } finally {
       setAdding(false);
     }
@@ -604,8 +611,8 @@ function UsersTab({ queryClient, toast, isSuperAdmin }: { queryClient: any; toas
       const { pin } = await adminResetPin(userId);
       queryClient.invalidateQueries({ queryKey: ['admin-profiles'] });
       setPinDialog({ pin, phone, title: t('pinResetTo') });
-    } catch (err: any) {
-      toast({ title: err.message, variant: 'destructive' });
+    } catch (err: unknown) {
+      toast({ title: errorMessage(err), variant: 'destructive' });
     }
   };
 
@@ -618,8 +625,8 @@ function UsersTab({ queryClient, toast, isSuperAdmin }: { queryClient: any; toas
         title: `Rotated ${rotated} legacy password${rotated === 1 ? '' : 's'}${failed ? ` — ${failed} failed` : ''}`,
         duration: 4000,
       });
-    } catch (err: any) {
-      toast({ title: err.message || 'Rotation failed', variant: 'destructive' });
+    } catch (err: unknown) {
+      toast({ title: errorMessage(err) || 'Rotation failed', variant: 'destructive' });
     } finally {
       setRotating(false);
     }
@@ -686,7 +693,7 @@ function UsersTab({ queryClient, toast, isSuperAdmin }: { queryClient: any; toas
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {profiles.map((p: any) => {
+                {profiles.map((p) => {
                   const pending = p.must_change_pin;
                   return (
                     <TableRow key={p.id}>
@@ -786,8 +793,8 @@ function UsersTab({ queryClient, toast, isSuperAdmin }: { queryClient: any; toas
                   queryClient.invalidateQueries({ queryKey: ['admin-profiles'] });
                   toast({ title: 'User deleted' });
                   setConfirmDelete(null);
-                } catch (err: any) {
-                  toast({ title: err.message || 'Delete failed', variant: 'destructive' });
+                } catch (err: unknown) {
+                  toast({ title: errorMessage(err) || 'Delete failed', variant: 'destructive' });
                 } finally {
                   setDeleting(false);
                 }
@@ -804,7 +811,7 @@ function UsersTab({ queryClient, toast, isSuperAdmin }: { queryClient: any; toas
   );
 }
 
-function CategoriesTab({ queryClient, toast, isSuperAdmin }: { queryClient: any; toast: any; isSuperAdmin: boolean }) {
+function CategoriesTab({ queryClient, toast, isSuperAdmin }: { queryClient: QueryClient; toast: ToastFn; isSuperAdmin: boolean }) {
   const [catType, setCatType] = useState<string>('business_type');
   const [newId, setNewId] = useState('');
   const [newIcon, setNewIcon] = useState('');
@@ -883,7 +890,7 @@ function CategoriesTab({ queryClient, toast, isSuperAdmin }: { queryClient: any;
 
 function StatsTab() {
   const { data: profiles = [] } = useQuery({ queryKey: ['admin-profiles'], queryFn: getAllProfiles });
-  const { data: transactions = [] } = useQuery({ queryKey: ['admin-transactions'], queryFn: getAllTransactions });
+  const { data: transactions = [] } = useQuery({ queryKey: ['admin-transactions', 'overview'], queryFn: getAllTransactionOverview });
 
   const totalIncome = transactions.filter(tx => tx.type === 'income').reduce((s, tx) => s + Number(tx.amount), 0);
   const totalExpenses = transactions.filter(tx => tx.type === 'expense').reduce((s, tx) => s + Number(tx.amount), 0);
@@ -898,7 +905,7 @@ function StatsTab() {
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3">
         <StatBox label={t('totalUsers')} value={String(profiles.length)} />
-        <StatBox label={t('totalTransactions')} value={String(transactions.length)} />
+        <StatBox label={t('totalTransactions')} value={String(countEntries(transactions))} />
         <StatBox label={t('totalIncome')} value={`${totalIncome.toLocaleString()} CFA`} className="text-success" />
         <StatBox label={t('totalExpenses')} value={`${totalExpenses.toLocaleString()} CFA`} className="text-destructive" />
       </div>
@@ -959,7 +966,7 @@ function ContentTab() {
   );
 }
 
-function SettingsTab({ toast }: { toast: any }) {
+function SettingsTab({ toast }: { toast: ToastFn }) {
   const [adminWa, setAdminWa] = useState('');
   const [adminEmail, setAdminEmail] = useState('');
   const [loaded, setLoaded] = useState(false);
@@ -982,8 +989,8 @@ function SettingsTab({ toast }: { toast: any }) {
       await setSetting(SETTING_ADMIN_WHATSAPP, adminWa.trim());
       await setSetting(SETTING_ADMIN_NOTIFY_EMAIL, adminEmail.trim());
       toast({ title: t('settingsSaved'), duration: 2000 });
-    } catch (err: any) {
-      toast({ title: err.message, variant: 'destructive' });
+    } catch (err: unknown) {
+      toast({ title: errorMessage(err), variant: 'destructive' });
     } finally {
       setSaving(false);
     }

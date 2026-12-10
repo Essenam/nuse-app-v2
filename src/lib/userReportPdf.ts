@@ -170,7 +170,7 @@ export function generateUserReportPdf(
   });
 
   // Footer
-  const finalY = (doc as any).lastAutoTable?.finalY || y;
+  const finalY = (doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY || y;
   doc.setFontSize(8);
   doc.setTextColor(160);
   doc.text(L.footer, margin, finalY + 24);

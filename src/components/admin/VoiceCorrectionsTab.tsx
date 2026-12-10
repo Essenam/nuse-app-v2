@@ -1,3 +1,4 @@
+import { errorMessage, type ToastFn } from '@/lib/errors';
 import { useState, useRef, useMemo } from 'react';
 import { csvCell } from '@/lib/csv';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -53,7 +54,7 @@ async function signedUrl(path: string): Promise<string | null> {
   return data.signedUrl;
 }
 
-export default function VoiceCorrectionsTab({ toast }: { toast: any }) {
+export default function VoiceCorrectionsTab({ toast }: { toast: ToastFn }) {
   const { user } = useAuth();
   const qc = useQueryClient();
   const [langFilter, setLangFilter] = useState<string>('all');
@@ -99,8 +100,8 @@ export default function VoiceCorrectionsTab({ toast }: { toast: any }) {
       if (error) throw error;
       toast({ title: 'Deleted', duration: 1500 });
       qc.invalidateQueries({ queryKey: ['admin-voice-corrections'] });
-    } catch (e: any) {
-      toast({ title: 'Delete failed', description: e?.message ?? 'unknown', variant: 'destructive' });
+    } catch (e: unknown) {
+      toast({ title: 'Delete failed', description: errorMessage(e) ?? 'unknown', variant: 'destructive' });
     } finally {
       setDeletingId(null);
     }
@@ -142,8 +143,8 @@ export default function VoiceCorrectionsTab({ toast }: { toast: any }) {
 
       toast({ title: '✓ Approved for training', duration: 2000 });
       qc.invalidateQueries({ queryKey: ['admin-voice-corrections'] });
-    } catch (e: any) {
-      toast({ title: 'Approval failed', description: e?.message ?? 'unknown', variant: 'destructive' });
+    } catch (e: unknown) {
+      toast({ title: 'Approval failed', description: errorMessage(e) ?? 'unknown', variant: 'destructive' });
     } finally {
       setApprovingId(null);
     }
@@ -182,7 +183,7 @@ export default function VoiceCorrectionsTab({ toast }: { toast: any }) {
     try {
       const JSZip = (await import('jszip')).default;
       const zip = new JSZip();
-      const manifest: any[] = [];
+      const manifest: { id: string; language: string; original_transcript: string; corrected_transcript: string; audio_file: string | null; reviewed_for_training: boolean; created_at: string }[] = [];
 
       // Only export consented rows — no user PII in the ZIP
       const exportable = filtered.filter((r) => r.consent_to_training);
@@ -222,9 +223,9 @@ export default function VoiceCorrectionsTab({ toast }: { toast: any }) {
       a.click();
       URL.revokeObjectURL(url);
       toast({ title: 'Export ready', duration: 2000 });
-    } catch (e: any) {
+    } catch (e: unknown) {
       console.error(e);
-      toast({ title: 'Export failed', description: e?.message ?? 'unknown', variant: 'destructive' });
+      toast({ title: 'Export failed', description: errorMessage(e) ?? 'unknown', variant: 'destructive' });
     } finally {
       setExporting(false);
     }
@@ -370,7 +371,7 @@ function UploadCard({
   onUploaded,
   adminUserId,
 }: {
-  toast: any;
+  toast: ToastFn;
   onUploaded: () => void;
   adminUserId: string | undefined;
 }) {
@@ -411,8 +412,8 @@ function UploadCard({
       recorderRef.current = mr;
       mr.start();
       setRecording(true);
-    } catch (e: any) {
-      toast({ title: 'Mic denied', description: e?.message, variant: 'destructive' });
+    } catch (e: unknown) {
+      toast({ title: 'Mic denied', description: errorMessage(e), variant: 'destructive' });
     }
   };
   const stopRec = () => {
@@ -465,8 +466,8 @@ function UploadCard({
       toast({ title: 'Saved', duration: 1500 });
       reset();
       onUploaded();
-    } catch (e: any) {
-      toast({ title: 'Save failed', description: e?.message ?? 'unknown', variant: 'destructive' });
+    } catch (e: unknown) {
+      toast({ title: 'Save failed', description: errorMessage(e) ?? 'unknown', variant: 'destructive' });
     } finally {
       setSaving(false);
     }
@@ -477,7 +478,7 @@ function UploadCard({
       <CardContent className="pt-4 space-y-3">
         <div className="flex items-center gap-2 flex-wrap">
           <p className="text-sm font-semibold flex-1">Add training sample</p>
-          <Select value={language} onValueChange={(v) => setLanguage(v as any)}>
+          <Select value={language} onValueChange={(v) => (v === 'ewe' || v === 'fr' || v === 'en') && setLanguage(v)}>
             <SelectTrigger className="w-28"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="ewe">Eʋegbe</SelectItem>

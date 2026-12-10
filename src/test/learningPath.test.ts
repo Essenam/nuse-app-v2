@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { isPassing, minCorrectToPass, lessonState, nextLesson, requiredRemaining, chapterComplete, type ProgramTree } from '@/lib/learningApi';
 
-const L = (id: string, key: string, extra: Record<string, unknown> = {}) => ({ id, lesson_key: key, status: 'published', required: true, questions: [], ...extra }) as any;
+const L = (id: string, key: string, extra: Record<string, unknown> = {}) => ({ id, lesson_key: key, status: 'published', required: true, questions: [], ...extra });
 const tree = {
   program: { id: 'p', pass_percent: 70 },
   chapters: [

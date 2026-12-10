@@ -1,3 +1,4 @@
+import { errorMessage } from '@/lib/errors';
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -51,21 +52,21 @@ export default function Stock() {
       await saveProduct(user.id, { id: form.id, name: form.name, quantity: Number(form.quantity.replace(/\D/g, '')) || 0, price: num(form.price), cost_price: num(form.cost), photo_path });
       toast.success(t('stockSaved'));
       setForm(null); refresh();
-    } catch (e: any) { toast.error(e?.message ?? t('genericError')); }
+    } catch (e: unknown) { toast.error(errorMessage(e) ?? t('genericError')); }
     finally { setBusy(false); }
   };
 
   const bump = async (p: Product, d: number) => {
     const q = Math.max(0, p.quantity + d);
     qc.setQueryData<Product[]>(['products', user?.id], old => old?.map(x => x.id === p.id ? { ...x, quantity: q } : x));
-    try { await setQuantity(p.id, q); } catch (e: any) { toast.error(e?.message ?? t('genericError')); refresh(); }
+    try { await setQuantity(p.id, q); } catch (e: unknown) { toast.error(errorMessage(e) ?? t('genericError')); refresh(); }
   };
 
   const remove = async () => {
     if (!form?.id || !confirm(t('stockDelete'))) return;
     setBusy(true);
     try { await deleteProduct(form.id); await removePhoto(form.photo_path).catch(() => {}); setForm(null); refresh(); }
-    catch (e: any) { toast.error(e?.message ?? t('genericError')); }
+    catch (e: unknown) { toast.error(errorMessage(e) ?? t('genericError')); }
     finally { setBusy(false); }
   };
 

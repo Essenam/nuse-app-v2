@@ -1,7 +1,7 @@
 import { supabase } from '@/integrations/supabase/client';
-import { saveTransaction } from '@/lib/api';
+import { saveFinancialWrite } from './financialWrites';
 
-const db = supabase as any;
+const db = supabase;
 
 export type MyLoan = {
   id: string; user_id: string; lender_name: string; amount: number;
@@ -25,47 +25,46 @@ export type LoanRequestStatus = {
   waiting_done: boolean; partner_confirmed: boolean; partner_name: string | null;
 };
 
-const ok = <T,>(r: { data: T; error: any }) => { if (r.error) throw r.error; return r.data; };
+const ok = <T,>(r: { data: T; error: unknown }) => { if (r.error) throw r.error; return r.data; };
 
 // ── Loans ──
 export const listMyLoans = async (uid: string): Promise<MyLoan[]> =>
-  ok(await db.from('self_declared_loans').select('*').eq('user_id', uid).order('created_at', { ascending: false }));
-export const saveMyLoan = async (row: Partial<MyLoan> & { user_id: string }) =>
-  row.id ? ok(await db.from('self_declared_loans').update(row).eq('id', row.id))
-         : ok(await db.from('self_declared_loans').insert(row));
+  (ok(await db.from('self_declared_loans').select('*').eq('user_id', uid).order('created_at', { ascending: false })) ?? []) as MyLoan[];
+export const saveMyLoan = async (row: Partial<MyLoan> & { user_id: string }) => {
+  if (row.id) return ok(await db.from('self_declared_loans').update(row).eq('id', row.id));
+  if (!row.lender_name) throw new Error('Lender name required');
+  return ok(await db.from('self_declared_loans').insert({ ...row, lender_name: row.lender_name }));
+};
 export const deleteMyLoan = async (id: string) => ok(await db.from('self_declared_loans').delete().eq('id', id));
 export const getLoanRequestStatus = async (uid: string): Promise<LoanRequestStatus> =>
-  ok(await db.rpc('loan_request_status', { _user_id: uid }));
+  ok(await db.rpc('loan_request_status', { _user_id: uid })) as unknown as LoanRequestStatus;
 
 // ── Savings goals ──
 export const listGoals = async (uid: string): Promise<SavingsGoal[]> =>
-  ok(await db.from('savings_goals').select('*').eq('user_id', uid).eq('archived', false).order('created_at'));
-export const saveGoal = async (row: Partial<SavingsGoal> & { user_id: string }) =>
-  row.id ? ok(await db.from('savings_goals').update(row).eq('id', row.id))
-         : ok(await db.from('savings_goals').insert(row));
+  (ok(await db.from('savings_goals').select('*').eq('user_id', uid).eq('archived', false).order('created_at')) ?? []) as SavingsGoal[];
+export const saveGoal = async (row: Partial<SavingsGoal> & { user_id: string }) => {
+  if (row.id) return ok(await db.from('savings_goals').update(row).eq('id', row.id));
+  if (!row.name) throw new Error('Goal name required');
+  return ok(await db.from('savings_goals').insert({ ...row, name: row.name }));
+};
 export const archiveGoal = async (id: string) => ok(await db.from('savings_goals').update({ archived: true }).eq('id', id));
 export const listContributions = async (uid: string): Promise<Contribution[]> =>
-  ok(await db.from('savings_contributions').select('id,goal_id,amount,date').eq('user_id', uid));
+  ok(await db.from('savings_contributions').select('id,goal_id,amount,date').eq('user_id', uid)) ?? [];
 
 export async function addContribution(uid: string, goal: SavingsGoal, amount: number, alsoRecord: boolean, label: string) {
-  const date = todayISO();
-  let transaction_id: string | null = null;
-  if (alsoRecord) {
-    transaction_id = crypto.randomUUID();
-    await saveTransaction({ id: transaction_id, user_id: uid, type: 'expense', category: 'savings', amount, description: label, date });
-  }
-  ok(await db.from('savings_contributions').insert({ goal_id: goal.id, user_id: uid, amount, date, transaction_id }));
-  if (goal.reminder_enabled) {
-    ok(await db.from('savings_goals').update({ next_reminder_date: advance(date, goal.rhythm) }).eq('id', goal.id));
-  }
+  return saveFinancialWrite({ operationId: crypto.randomUUID(), kind: 'contribution', payload: {
+    goalId: goal.id, amount, alsoRecord, description: label, date: todayISO(),
+  } });
 }
 
 // ── Insurance ──
 export const listInsurance = async (uid: string): Promise<Insurance[]> =>
-  ok(await db.from('insurance_records').select('*').eq('user_id', uid).order('created_at'));
-export const saveInsurance = async (row: Partial<Insurance> & { user_id: string }) =>
-  row.id ? ok(await db.from('insurance_records').update(row).eq('id', row.id))
-         : ok(await db.from('insurance_records').insert(row));
+  ok(await db.from('insurance_records').select('*').eq('user_id', uid).order('created_at')) ?? [];
+export const saveInsurance = async (row: Partial<Insurance> & { user_id: string }) => {
+  if (row.id) return ok(await db.from('insurance_records').update(row).eq('id', row.id));
+  if (!row.insurer) throw new Error('Insurer required');
+  return ok(await db.from('insurance_records').insert({ ...row, insurer: row.insurer }));
+};
 export const deleteInsurance = async (id: string) => ok(await db.from('insurance_records').delete().eq('id', id));
 
 // ── Dates & reminders (pure, tested) ──
@@ -84,7 +83,10 @@ export function daysBetween(fromISO: string, toISO: string): number {
   return Math.round((new Date(toISO + 'T12:00:00').getTime() - new Date(fromISO + 'T12:00:00').getTime()) / 86400000);
 }
 
-export type Reminder = { id: string; kind: 'loan' | 'goal' | 'insurance'; date: string; days: number; data: any; what?: 'renewal' | 'payment' };
+export type Reminder =
+  | { id: string; kind: 'loan'; date: string; days: number; data: MyLoan }
+  | { id: string; kind: 'goal'; date: string; days: number; data: SavingsGoal }
+  | { id: string; kind: 'insurance'; date: string; days: number; data: Insurance; what: 'renewal' | 'payment' };
 
 /** Items whose reminder window has opened (and overdue loan repayments). */
 export function dueReminders(today: string, loans: MyLoan[], goals: SavingsGoal[], ins: Insurance[]): Reminder[] {

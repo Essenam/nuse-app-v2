@@ -3,7 +3,7 @@ import type { Lender, LoanApplication, LoanStatus } from '@/lib/loans';
 
 export async function getLenders(): Promise<Lender[]> {
   // Use the safe RPC that excludes sensitive contact details (email, phone).
-  const { data, error } = await supabase.rpc('get_lenders_public' as any);
+  const { data, error } = await supabase.rpc('get_lenders_public');
   if (error) throw error;
   return (data || []) as unknown as Lender[];
 }
@@ -25,14 +25,15 @@ export async function getAllApplications(): Promise<(LoanApplication & { lender_
     .order('created_at', { ascending: false });
   if (error) throw error;
   // Best effort join with profiles
-  const userIds = Array.from(new Set((data || []).map((a: any) => a.user_id)));
-  let profilesMap: Record<string, { name: string; phone: string }> = {};
+  const userIds = Array.from(new Set((data || []).map((a) => a.user_id)));
+  const profilesMap: Record<string, { name: string; phone: string }> = {};
   if (userIds.length > 0) {
     const { data: profs } = await supabase.from('profiles').select('id, name, phone').in('id', userIds);
-    (profs || []).forEach((p: any) => { profilesMap[p.id] = { name: p.name, phone: p.phone }; });
+    (profs || []).forEach((p) => { profilesMap[p.id] = { name: p.name, phone: p.phone }; });
   }
-  return (data || []).map((a: any) => ({
+  return (data || []).map((a) => ({
     ...a,
+    status: a.status as LoanStatus,
     lender_name: a.lenders?.name,
     user_name: profilesMap[a.user_id]?.name,
     user_phone: profilesMap[a.user_id]?.phone,
@@ -66,7 +67,7 @@ export async function updateApplicationStatus(
   status: LoanStatus,
   extra: Partial<{ rejection_reason: string; expected_funding_date: string }> = {},
 ) {
-  const patch: any = { status, ...extra };
+  const patch: import('@/integrations/supabase/types').TablesUpdate<'loan_applications'> = { status, ...extra };
   if (status === 'approved') patch.approved_at = new Date().toISOString();
   if (status === 'active') patch.funded_at = new Date().toISOString();
   const { error } = await supabase.from('loan_applications').update(patch).eq('id', id);
@@ -74,7 +75,7 @@ export async function updateApplicationStatus(
 }
 
 export async function withdrawApplication(id: string) {
-  const { error } = await supabase.rpc('withdraw_loan_application' as any, {
+  const { error } = await supabase.rpc('withdraw_loan_application', {
     _application_id: id,
   });
   if (error) throw error;
@@ -127,13 +128,13 @@ export async function getReportedPayments() {
     .eq('status', 'reported')
     .order('paid_date', { ascending: true });
   if (error) throw error;
-  const userIds = Array.from(new Set((data || []).map((p: any) => p.user_id)));
+  const userIds = Array.from(new Set((data || []).map((p) => p.user_id)));
   const profilesMap: Record<string, { name: string; phone: string }> = {};
   if (userIds.length > 0) {
     const { data: profs } = await supabase.from('profiles').select('id, name, phone').in('id', userIds);
-    (profs || []).forEach((p: any) => { profilesMap[p.id] = { name: p.name, phone: p.phone }; });
+    (profs || []).forEach((p) => { profilesMap[p.id] = { name: p.name, phone: p.phone }; });
   }
-  return (data || []).map((p: any) => ({
+  return (data || []).map((p) => ({
     ...p,
     lender_name: p.loan_applications?.lenders?.name as string | undefined,
     term_months: p.loan_applications?.loan_term_months as number | undefined,

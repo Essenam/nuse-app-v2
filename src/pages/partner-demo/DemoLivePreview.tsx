@@ -56,7 +56,7 @@ export default function DemoLivePreview() {
                   : 'text-muted-foreground hover:text-foreground'
               }`}
             >
-              {t(`pd_lp_tab_${key}` as any)}
+              {t(`pd_lp_tab_${key}`)}
             </button>
           ))}
         </div>
@@ -138,7 +138,7 @@ function ClientsPane({ onOpen }: { onOpen: (c: DemoClient) => void }) {
             <CardContent className="py-3 px-4 flex items-center justify-between gap-2">
               <div className="min-w-0">
                 <p className="font-medium truncate">{c.name}</p>
-                <p className="text-xs text-muted-foreground">{t(c.businessKey as any)} · {t(c.neighborhoodKey as any)}</p>
+                <p className="text-xs text-muted-foreground">{t(c.businessKey)} · {t(c.neighborhoodKey)}</p>
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 <span className="text-[10px] px-1.5 py-0.5 rounded bg-primary/10 text-primary font-bold uppercase tracking-wide">Score soon</span>
@@ -197,8 +197,8 @@ function ClientDetailPane({ client }: { client: DemoClient }) {
       date.setDate(today.getDate() - (cf.length - d.day));
       const iso = date.toISOString().slice(0, 10);
       return [
-        { type: 'income', amount: d.income, date: iso } as any,
-        { type: 'expense', amount: d.expense, date: iso } as any,
+        { type: 'income', amount: d.income, date: iso },
+        { type: 'expense', amount: d.expense, date: iso },
       ];
     });
   }, [client]);
@@ -209,7 +209,7 @@ function ClientDetailPane({ client }: { client: DemoClient }) {
     <>
       <SheetHeader>
         <SheetTitle>{client.name}</SheetTitle>
-        <p className="text-sm text-muted-foreground">{t(client.businessKey as any)} · {t(client.neighborhoodKey as any)}</p>
+        <p className="text-sm text-muted-foreground">{t(client.businessKey)} · {t(client.neighborhoodKey)}</p>
       </SheetHeader>
       <div className="space-y-4 mt-4">
         <NuseScoreCard result={result} status="estimated" inquiry={null} onRunInquiry={() => {}} />

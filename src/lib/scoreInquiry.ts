@@ -36,15 +36,15 @@ export type ScoreInquiry = {
 /** Latest verified inquiry for a client, if any. */
 export async function getLatestInquiry(clientId: string): Promise<ScoreInquiry | null> {
   const { data, error } = await supabase
-    .from('nuse_score_inquiries' as any)
+    .from('nuse_score_inquiries')
     .select('*')
     .eq('client_id', clientId)
     .eq('status', 'verified')
     .order('reviewed_at', { ascending: false })
     .limit(1)
     .maybeSingle();
-  if (error) return null;
-  return (data as any) ?? null;
+  if (error) throw error;
+  return data ? { ...data, checklist: data.checklist as unknown as InquiryChecklist, status: data.status as ScoreInquiry['status'] } : null;
 }
 
 /** Resolve current status from latest inquiry. */
@@ -64,12 +64,12 @@ export async function createInquiry(args: {
   estimatedScoreAtReview: number;
   verifiedScore: number;
 }) {
-  const { error } = await supabase.from('nuse_score_inquiries' as any).insert({
+  const { error } = await supabase.from('nuse_score_inquiries').insert({
     client_id: args.clientId,
     org_id: args.orgId,
     reviewer_id: args.reviewerId,
     reviewer_name: args.reviewerName ?? null,
-    checklist: args.checklist,
+    checklist: { ...args.checklist },
     notes: args.notes,
     estimated_score_at_review: args.estimatedScoreAtReview,
     verified_score: args.verifiedScore,

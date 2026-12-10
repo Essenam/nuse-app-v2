@@ -37,8 +37,9 @@ Deno.serve(async (req) => {
     // to discover which phones have accounts). Only this server function can read
     // or change login_attempts.
     const { data: pre } = await admin.rpc('login_attempt_status', { _phone: digits });
-    if ((pre as any)?.locked) {
-      return json(req, { error: 'too_many_attempts', seconds_left: Number((pre as any).seconds_left) || LOCK_MINUTES * 60 });
+    const lockout = pre as { locked?: boolean; seconds_left?: number } | null;
+    if (lockout?.locked) {
+      return json(req, { error: 'too_many_attempts', seconds_left: Number(lockout.seconds_left) || LOCK_MINUTES * 60 });
     }
 
     const fail = async (): Promise<Response> => {
@@ -121,7 +122,7 @@ Deno.serve(async (req) => {
       type: 'magiclink',
       email,
     });
-    const tokenHash = (linkData as any)?.properties?.hashed_token;
+    const tokenHash = linkData?.properties?.hashed_token;
     if (linkErr || !tokenHash) {
       console.error('login-with-pin: generateLink failed', linkErr);
       return json(req, { error: 'internal_error' }, 500);

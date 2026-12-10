@@ -1,3 +1,4 @@
+import { errorMessage, type ToastFn } from '@/lib/errors';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -20,23 +21,23 @@ interface PartnerRequest {
 }
 
 async function getPartnerRequests(): Promise<PartnerRequest[]> {
-  const { data, error } = await (supabase as any)
+  const { data, error } = await supabase
     .from('partner_requests')
     .select('*')
     .order('created_at', { ascending: false });
   if (error) throw error;
-  return data ?? [];
+  return (data ?? []).map(row => ({ ...row, status: row.status as PartnerRequest['status'] }));
 }
 
 async function updateRequest(id: string, status: 'approved' | 'rejected', adminNote: string) {
-  const { error } = await (supabase as any)
+  const { error } = await supabase
     .from('partner_requests')
     .update({ status, admin_note: adminNote || null, reviewed_at: new Date().toISOString() })
     .eq('id', id);
   if (error) throw error;
 }
 
-export default function PartnerRequestsTab({ toast }: { toast: (t: any) => void }) {
+export default function PartnerRequestsTab({ toast }: { toast: ToastFn }) {
   const qc = useQueryClient();
   const { data: requests = [], isLoading } = useQuery({
     queryKey: ['partner-requests'],
@@ -55,8 +56,8 @@ export default function PartnerRequestsTab({ toast }: { toast: (t: any) => void 
       await updateRequest(id, status, noteMap[id] ?? '');
       qc.invalidateQueries({ queryKey: ['partner-requests'] });
       toast({ title: status === 'approved' ? 'Marked as approved' : 'Marked as rejected' });
-    } catch (e: any) {
-      toast({ title: e?.message ?? 'Error', variant: 'destructive' });
+    } catch (e: unknown) {
+      toast({ title: errorMessage(e) ?? 'Error', variant: 'destructive' });
     } finally {
       setBusy(null);
     }

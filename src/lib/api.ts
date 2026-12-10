@@ -1,5 +1,8 @@
 import { supabase } from '@/integrations/supabase/client';
 import { enqueue, makePendingId, isOffline, isPending, type PendingOp, type PendingStockSale } from '@/lib/offlineQueue';
+import { isNetworkError } from './networkErrors';
+import { readAllPages, HISTORY_PAGE_SIZE } from './pagination';
+export { isNetworkError } from './networkErrors';
 
 // Pending transaction helpers
 // A transaction is "pending" when its description starts with a [bracket prefix]
@@ -33,6 +36,9 @@ export async function updateProfile(userId: string, updates: {
   work_location?: string;
   onboarding_complete?: boolean;
   language?: string;
+  currency?: string;
+  consent_at?: string;
+  consent_version?: string;
 }) {
   const { error } = await supabase
     .from('profiles')
@@ -42,15 +48,33 @@ export async function updateProfile(userId: string, updates: {
 }
 
 // Transactions
-export async function getTransactions(userId: string) {
-  const { data, error } = await supabase
+export async function getTransactions(userId: string, range?: { from: string; to: string }) {
+  return readAllPages((from, to) => {
+    let query = supabase
     .from('transactions')
     .select('*')
     .eq('user_id', userId)
     .order('date', { ascending: false })
-    .order('created_at', { ascending: false });
+    .order('created_at', { ascending: false }).order('id', { ascending: false });
+    if (range) query = query.gte('date', range.from).lte('date', range.to);
+    return query.range(from, to);
+  });
+}
+
+export async function getTransactionPage(userId: string, offset = 0, size = HISTORY_PAGE_SIZE) {
+  const { data, error } = await supabase.from('transactions').select('*').eq('user_id', userId)
+    .order('date', { ascending: false }).order('created_at', { ascending: false }).order('id', { ascending: false })
+    .range(offset, offset + size - 1);
   if (error) throw error;
-  return data || [];
+  return data ?? [];
+}
+
+export async function getTransactionOverview(userId: string) {
+  return readAllPages((from, to) => supabase.rpc('transaction_overview', { _user_id: userId }).range(from, to));
+}
+
+export async function getAllTransactionOverview() {
+  return readAllPages((from, to) => supabase.rpc('transaction_overview').range(from, to));
 }
 
 export type NewTx = {
@@ -65,13 +89,6 @@ export type NewTx = {
 
 // A connectivity problem (worth retrying) vs. a real rejection by the server
 // (must be surfaced, retrying will never help).
-export function isNetworkError(e: any): boolean {
-  if (typeof navigator !== 'undefined' && !navigator.onLine) return true;
-  if (e instanceof TypeError) return true;
-  const msg = `${e?.message ?? ''} ${e?.details ?? ''}`.toLowerCase();
-  if (!msg.trim()) return false;
-  return /failed to fetch|networkerror|network error|load failed|timeout|timed out|fetch failed|aborted/.test(msg);
-}
 
 // Result tells the caller whether the row actually reached the server.
 // A selected stock sale travels with its transaction so it cannot sync alone.
@@ -117,6 +134,7 @@ export async function updateTransaction(id: string, updates: {
       .eq('id', id);
     if (error) throw error;
   } catch (e) {
+    if (!isNetworkError(e)) throw e;
     await enqueue({ id: makePendingId(), kind: 'update', rowId: id, payload: updates, createdAt: Date.now() });
   }
 }
@@ -134,6 +152,7 @@ export async function deleteTransaction(id: string) {
       .eq('id', id);
     if (error) throw error;
   } catch (e) {
+    if (!isNetworkError(e)) throw e;
     await enqueue({ id: makePendingId(), kind: 'delete', rowId: id, createdAt: Date.now() });
   }
 }
@@ -162,22 +181,18 @@ export async function saveLessonProgress(userId: string, lessonId: string, compl
 
 // Admin: get all profiles
 export async function getAllProfiles() {
-  const { data, error } = await supabase
+  return readAllPages((from, to) => supabase
     .from('profiles')
     .select('*')
-    .order('created_at', { ascending: false });
-  if (error) throw error;
-  return data || [];
+    .order('created_at', { ascending: false }).order('id', { ascending: false }).range(from, to));
 }
 
 // Admin: get all transactions
 export async function getAllTransactions() {
-  const { data, error } = await supabase
+  return readAllPages((from, to) => supabase
     .from('transactions')
     .select('*')
-    .order('created_at', { ascending: false });
-  if (error) throw error;
-  return data || [];
+    .order('created_at', { ascending: false }).order('id', { ascending: false }).range(from, to));
 }
 
 // Admin: get all roles

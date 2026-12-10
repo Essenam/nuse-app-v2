@@ -45,7 +45,8 @@ export default function Debts() {
     if (!user || !paying || num(payAmt) <= 0) return;
     setBusy(true);
     try {
-      await addRepayment(user.id, paying, num(payAmt), t('debtsRepayLabel'));
+      const result = await addRepayment(user.id, paying, num(payAmt), t('debtsRepayLabel'));
+      if (result?.queued) toast.message(t('savedOffline'));
       setPaying(null); setPayAmt(''); refresh();
     } catch { fail(); } finally { setBusy(false); }
   }

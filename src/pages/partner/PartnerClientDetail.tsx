@@ -55,11 +55,11 @@ export default function PartnerClientDetail() {
     enabled: !!id,
   });
 
-  const result = computeNuseScore(txs as any);
+  const result = computeNuseScore(txs);
   const status = statusFromInquiry(inquiry ?? null);
 
   // Security: verify this client is managed by the logged-in MFI
-  const unauthorized = client && mfiOrgId && (client as any).mfi_id !== mfiOrgId;
+  const unauthorized = client && mfiOrgId && client.mfi_id !== mfiOrgId;
 
   if (unauthorized) {
     return (
@@ -84,7 +84,7 @@ export default function PartnerClientDetail() {
 
       <div>
         <h1 className="text-2xl font-bold">{client?.name || '—'}</h1>
-        <p className="text-sm text-muted-foreground">{(client as any)?.phone}</p>
+        <p className="text-sm text-muted-foreground">{client?.phone}</p>
       </div>
 
       <NuseScoreCard

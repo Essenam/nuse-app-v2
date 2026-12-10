@@ -1,3 +1,4 @@
+import { errorMessage, type ToastFn } from '@/lib/errors';
 // Lets admins look up the active 6-digit verification code for a phone number, so they can reply
 // to the user on WhatsApp. Calls the admin_get_pending_phone_code RPC (admin-only via has_role).
 import { useState } from 'react';
@@ -20,7 +21,7 @@ function normalize(phone: string): string {
   return hasPlus ? `+${digits}` : digits;
 }
 
-export default function PhoneCodesTab({ toast }: { toast: any }) {
+export default function PhoneCodesTab({ toast }: { toast: ToastFn }) {
   const [phone, setPhone] = useState('');
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
@@ -46,8 +47,8 @@ export default function PhoneCodesTab({ toast }: { toast: any }) {
       } else {
         setResult(row);
       }
-    } catch (e: any) {
-      toast({ title: 'Lookup failed', description: e.message, variant: 'destructive' });
+    } catch (e: unknown) {
+      toast({ title: 'Lookup failed', description: errorMessage(e), variant: 'destructive' });
     } finally {
       setLoading(false);
     }

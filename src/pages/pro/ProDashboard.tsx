@@ -2,19 +2,19 @@ import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
-import { TrendingUp, TrendingDown, Wallet, Target, CalendarDays, ArrowUpCircle } from 'lucide-react';
+import { TrendingUp, TrendingDown, Wallet, Target, CalendarDays, ArrowUpCircle, type LucideIcon } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
-import { getTransactions } from '@/lib/api';
+import { getTransactionOverview } from '@/lib/api';
 
-type Tx = { date: string; type: string; amount: number; category?: string };
+type Tx = { date: string; type: string; amount: number; category?: string; pending?: boolean };
 
 const DAY_LABELS = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
 
 function fmtMoney(n: number) {
-  return Math.round(n).toLocaleString('fr-FR').replace(/ /g, ' ');
+  return Math.round(n).toLocaleString('fr-FR').replace(/\u202f/g, ' ');
 }
 
-function MetricCard({ label, value, icon: Icon, color }: { label: string; value: string; icon: any; color: string }) {
+function MetricCard({ label, value, icon: Icon, color }: { label: string; value: string; icon: LucideIcon; color: string }) {
   return (
     <Card>
       <CardContent className="pt-4 pb-4">
@@ -31,8 +31,8 @@ function MetricCard({ label, value, icon: Icon, color }: { label: string; value:
 export default function ProDashboard() {
   const { user, profile } = useAuth();
   const { data: transactions = [] } = useQuery<Tx[]>({
-    queryKey: ['transactions', user?.id],
-    queryFn: () => getTransactions(user!.id),
+    queryKey: ['transactions', user?.id, 'overview'],
+    queryFn: () => getTransactionOverview(user!.id),
     enabled: !!user,
   });
 
@@ -40,7 +40,7 @@ export default function ProDashboard() {
   const weekAgo = new Date(Date.now() - 7 * 86_400_000).toISOString().slice(0, 10);
   const monthStart = today.slice(0, 8) + '01';
 
-  const confirmed = useMemo(() => transactions.filter((t) => !('pending' in t && (t as any).pending)), [transactions]);
+  const confirmed = useMemo(() => transactions.filter((t) => !('pending' in t && t.pending)), [transactions]);
 
   const todayTxs = confirmed.filter((t) => t.date === today);
   const weekTxs  = confirmed.filter((t) => t.date >= weekAgo);
@@ -85,14 +85,14 @@ export default function ProDashboard() {
   const topCat = useMemo(() => {
     const byCat: Record<string, number> = {};
     monthTxs.filter((t) => t.type === 'expense').forEach((t) => {
-      const cat = (t as any).category || 'other';
+      const cat = t.category || 'other';
       byCat[cat] = (byCat[cat] ?? 0) + Number(t.amount);
     });
     const [cat, amount] = Object.entries(byCat).sort((a, b) => b[1] - a[1])[0] ?? ['—', 0];
     return { cat, amount };
   }, [monthTxs]);
 
-  const currency = (profile as any)?.currency ?? 'CFA';
+  const currency = profile?.currency ?? 'CFA';
 
   return (
     <div className="space-y-5">

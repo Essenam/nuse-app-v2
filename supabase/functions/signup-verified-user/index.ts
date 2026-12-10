@@ -172,7 +172,7 @@ Deno.serve(async (req) => {
     let tokenHash: string | undefined;
     try {
       const { data: linkData } = await admin.auth.admin.generateLink({ type: 'magiclink', email });
-      tokenHash = (linkData as any)?.properties?.hashed_token;
+      tokenHash = linkData?.properties?.hashed_token;
     } catch (linkErr) {
       console.error('signup-verified-user: generateLink failed', linkErr);
     }

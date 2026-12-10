@@ -73,26 +73,26 @@ function getEdgeFunctionErrorMessage(error: { message?: string } | null, data: u
 
 export async function getMyOrg(): Promise<Organization | null> {
   const { data: seat } = await supabase
-    .from('mfi_staff_orgs' as any)
+    .from('mfi_staff_orgs')
     .select('org_id')
     .limit(1)
     .maybeSingle();
   if (!seat) return null;
   const { data: org } = await supabase
-    .from('organizations' as any)
+    .from('organizations')
     .select('*')
-    .eq('id', (seat as any).org_id)
+    .eq('id', seat.org_id)
     .maybeSingle();
-  return (org as any) ?? null;
+  return org ?? null;
 }
 
 export async function getMySeat(): Promise<StaffSeat | null> {
   const { data } = await supabase
-    .from('mfi_staff_orgs' as any)
+    .from('mfi_staff_orgs')
     .select('*')
     .limit(1)
     .maybeSingle();
-  return (data as any) ?? null;
+  return data as StaffSeat | null;
 }
 
 export async function listManagedClients(orgId: string): Promise<ManagedClient[]> {
@@ -107,11 +107,11 @@ export async function listManagedClients(orgId: string): Promise<ManagedClient[]
 
 export async function listAllOrganizations(): Promise<Organization[]> {
   const { data, error } = await supabase
-    .from('organizations' as any)
+    .from('organizations')
     .select('*')
     .order('created_at', { ascending: false });
   if (error) throw error;
-  return (data ?? []) as any;
+  return data ?? [];
 }
 
 export async function createOrganization(input: {
@@ -121,18 +121,18 @@ export async function createOrganization(input: {
   contact_phone?: string;
 }): Promise<Organization> {
   const { data, error } = await supabase
-    .from('organizations' as any)
+    .from('organizations')
     .insert(input)
     .select()
     .single();
   if (error) throw error;
-  return data as any;
+  return data;
 }
 
 export async function assignClientToOrg(clientId: string, orgId: string | null) {
   const { error } = await supabase
     .from('profiles')
-    .update({ mfi_id: orgId } as any)
+    .update({ mfi_id: orgId })
     .eq('id', clientId);
   if (error) throw error;
 }
@@ -145,7 +145,7 @@ export async function provisionMfiOwner(input: {
 }) {
   const { data, error } = await supabase.functions.invoke('admin-create-mfi-owner', { body: input });
   if (error) throw new Error(getEdgeFunctionErrorMessage(error, data, 'Failed to create owner'));
-  if ((data as any)?.error) throw new Error(getEdgeFunctionErrorMessage(null, data, 'Failed to create owner'));
+  if (data?.error) throw new Error(getEdgeFunctionErrorMessage(null, data, 'Failed to create owner'));
   return data as { ok: true; user_id: string; reused: boolean };
 }
 
@@ -157,8 +157,8 @@ export async function updateOrganization(
     body: { org_id, ...patch },
   });
   if (error) throw new Error(getEdgeFunctionErrorMessage(error, data, 'Failed to update organization'));
-  if ((data as any)?.error) throw new Error(getEdgeFunctionErrorMessage(null, data, 'Failed to update organization'));
-  return (data as any).organization as Organization;
+  if (data?.error) throw new Error(getEdgeFunctionErrorMessage(null, data, 'Failed to update organization'));
+  return data.organization as Organization;
 }
 
 export async function listOrgStaff(org_id: string): Promise<OrgStaffMember[]> {
@@ -166,20 +166,20 @@ export async function listOrgStaff(org_id: string): Promise<OrgStaffMember[]> {
     body: { org_id },
   });
   if (error) throw new Error(getEdgeFunctionErrorMessage(error, data, 'Failed to load staff'));
-  if ((data as any)?.error) throw new Error(getEdgeFunctionErrorMessage(null, data, 'Failed to load staff'));
-  return (data as any).staff as OrgStaffMember[];
+  if (data?.error) throw new Error(getEdgeFunctionErrorMessage(null, data, 'Failed to load staff'));
+  return data.staff as OrgStaffMember[];
 }
 
 export type LinkResult = 'linked' | 'already_linked_other' | 'already_linked_same' | 'no_profile_found';
 
 export async function linkClientByPhone(orgId: string, phone: string): Promise<LinkResult> {
-  const { data, error } = await supabase.rpc('link_client_to_org' as any, { _phone: phone, _org_id: orgId });
+  const { data, error } = await supabase.rpc('link_client_to_org', { _phone: phone, _org_id: orgId });
   if (error) throw new Error(error.message);
   return (data as LinkResult) ?? 'no_profile_found';
 }
 
 export async function unlinkClient(clientId: string): Promise<void> {
-  const { error } = await supabase.rpc('unlink_client_from_org' as any, { _client_id: clientId });
+  const { error } = await supabase.rpc('unlink_client_from_org', { _client_id: clientId });
   if (error) throw new Error(error.message);
 }
 
@@ -197,21 +197,21 @@ export type SelfDeclaredLoan = {
 
 export async function listSelfDeclaredLoans(userId: string): Promise<SelfDeclaredLoan[]> {
   const { data, error } = await supabase
-    .from('self_declared_loans' as any)
+    .from('self_declared_loans')
     .select('*')
     .eq('user_id', userId)
     .order('created_at', { ascending: false });
   if (error) throw error;
-  return (data as any) ?? [];
+  return data ?? [];
 }
 
 export async function addSelfDeclaredLoan(input: Omit<SelfDeclaredLoan, 'id' | 'created_at'>): Promise<void> {
-  const { error } = await supabase.from('self_declared_loans' as any).insert(input as any);
+  const { error } = await supabase.from('self_declared_loans').insert(input);
   if (error) throw error;
 }
 
 export async function deleteSelfDeclaredLoan(id: string): Promise<void> {
-  const { error } = await supabase.from('self_declared_loans' as any).delete().eq('id', id);
+  const { error } = await supabase.from('self_declared_loans').delete().eq('id', id);
   if (error) throw error;
 }
 
@@ -227,6 +227,6 @@ export async function updateMfiStaff(payload: StaffAction) {
     body: payload,
   });
   if (error) throw new Error(getEdgeFunctionErrorMessage(error, data, 'Failed to update staff member'));
-  if ((data as any)?.error) throw new Error(getEdgeFunctionErrorMessage(null, data, 'Failed to update staff member'));
+  if (data?.error) throw new Error(getEdgeFunctionErrorMessage(null, data, 'Failed to update staff member'));
   return data as { ok: true };
 }

@@ -1,3 +1,4 @@
+import { errorMessage } from '@/lib/errors';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -102,11 +103,11 @@ function MyLoans() {
         reminder_offset_days: form.reminder_offset_days === 'none' ? null : Number(form.reminder_offset_days),
       });
       toast({ title: t('loanSaved') }); setForm(null); refresh();
-    } catch (e: any) { toast({ title: e?.message ?? t('genericError'), variant: 'destructive' }); }
+    } catch (e: unknown) { toast({ title: errorMessage(e) ?? t('genericError'), variant: 'destructive' }); }
     finally { setBusy(false); }
   };
 
-  const act = async (fn: () => Promise<unknown>) => { try { await fn(); refresh(); } catch (e: any) { toast({ title: e?.message ?? t('genericError'), variant: 'destructive' }); } };
+  const act = async (fn: () => Promise<unknown>) => { try { await fn(); refresh(); } catch (e: unknown) { toast({ title: errorMessage(e) ?? t('genericError'), variant: 'destructive' }); } };
 
   return (
     <div className="space-y-3">
@@ -241,9 +242,9 @@ function Row({ label, value }: { label: string; value: string }) {
   return <div className="flex justify-between gap-2 text-sm"><span className="text-muted-foreground">{label}</span><span className="font-semibold text-right">{value}</span></div>;
 }
 
-function ApplicationRow({ app }: { app: LoanApplication & { lenders?: { name: string } } }) {
+function ApplicationRow({ app }: { app: LoanApplication & { lenders?: { name: string }; lender_name?: string } }) {
   const navigate = useNavigate();
-  const lenderName = (app as any).lenders?.name || (app as any).lender_name || '—';
+  const lenderName = app.lenders?.name || app.lender_name || '—';
   return (
     <Card className="cursor-pointer hover:border-primary/40 transition-colors" onClick={() => navigate(`/loans/applications/${app.id}`)}>
       <CardContent className="py-3 px-4 flex items-center justify-between gap-2">

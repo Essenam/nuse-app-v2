@@ -42,7 +42,7 @@ const NewSignupNotificationEmail = ({
 
 export const template = {
   component: NewSignupNotificationEmail,
-  subject: (data: Record<string, any>) =>
+  subject: (data: Record<string, unknown>) =>
     `New NUSE signup: ${data?.name || 'user'}`,
   displayName: 'New signup notification',
   previewData: {

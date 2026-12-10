@@ -25,8 +25,8 @@ export default function ProReports() {
   const [to, setTo]     = useState(today);
 
   const { data: allTxs = [] } = useQuery<Tx[]>({
-    queryKey: ['transactions', user?.id],
-    queryFn: () => getTransactions(user!.id),
+    queryKey: ['transactions', user?.id, 'report', from, to],
+    queryFn: () => getTransactions(user!.id, { from, to }),
     enabled: !!user,
   });
 
@@ -44,18 +44,18 @@ export default function ProReports() {
   const expByCat = useMemo(() => {
     const m: Record<string, number> = {};
     txs.filter((t) => t.type === 'expense').forEach((t) => {
-      const cat = (t as any).category || 'other';
+      const cat = t.category || 'other';
       m[cat] = (m[cat] ?? 0) + Number(t.amount);
     });
     return Object.entries(m).sort((a, b) => b[1] - a[1]);
   }, [txs]);
 
-  const currency = (profile as any)?.currency ?? 'CFA';
+  const currency = profile?.currency ?? 'CFA';
 
   const handleExportPdf = () => {
     generateUserReportPdf(
       profile?.name ?? '',
-      txs as any,
+      txs.map(tx => ({ ...tx, category: tx.category ?? '' })),
       {},
       profile?.language === 'en' ? 'en' : 'fr'
     );
@@ -65,9 +65,9 @@ export default function ProReports() {
     const rows = txs.map((t) => ({
       Date: t.date,
       Type: t.type,
-      Catégorie: (t as any).category ?? '',
+      Catégorie: t.category ?? '',
       Montant: Number(t.amount),
-      Note: (t as any).description ?? '',
+      Note: t.description ?? '',
     }));
     const wb = XLSX.utils.book_new();
     const ws = XLSX.utils.json_to_sheet(rows);
@@ -180,7 +180,7 @@ export default function ProReports() {
                 {[...txs].sort((a, b) => b.date.localeCompare(a.date)).map((t, i) => (
                   <tr key={i} className="border-b last:border-0">
                     <td className="py-2 pr-3 text-muted-foreground whitespace-nowrap">{t.date}</td>
-                    <td className="py-2 pr-3 capitalize">{((t as any).category ?? t.type).replace(/_/g,' ')}</td>
+                    <td className="py-2 pr-3 capitalize">{(t.category ?? t.type).replace(/_/g,' ')}</td>
                     <td className={`py-2 text-right tabular-nums font-medium ${
                       t.type === 'income' ? 'text-green-600' : t.type === 'expense' ? 'text-red-500' : 'text-amber-600'
                     }`}>

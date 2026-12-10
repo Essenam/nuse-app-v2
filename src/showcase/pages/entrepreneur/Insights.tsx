@@ -66,7 +66,7 @@ export default function Insights() {
 
   const totals = useMemo(() => {
     const sum = (arr: typeof current, key: 'revenue' | 'expenses' | 'profit') =>
-      arr.reduce((a, b) => a + (b as any)[key], 0);
+      arr.reduce((a, b) => a + b[key], 0);
     const cRev = sum(current, 'revenue');
     const cExp = sum(current, 'expenses');
     const cPro = sum(current, 'profit');

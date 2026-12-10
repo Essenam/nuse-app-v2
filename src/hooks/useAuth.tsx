@@ -1,20 +1,9 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import type { User, Session } from '@supabase/supabase-js';
+import type { Tables } from '@/integrations/supabase/types';
 
-interface Profile {
-  id: string;
-  name: string;
-  phone: string;
-  business_types: string[] | null;
-  work_location: string | null;
-  onboarding_complete: boolean;
-  language: string;
-  created_at: string;
-  must_change_pin?: boolean;
-  mfi_id?: string | null;
-  tier?: 'free' | 'pro';
-}
+type Profile = Tables<'profiles'> & { tier?: 'free' | 'pro' };
 
 interface AuthContextType {
   user: User | null;
@@ -66,7 +55,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setProfile(null);
       return null;
     }
-    setProfile(data as any);
+    setProfile(data);
     return data;
   };
 
@@ -74,13 +63,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const checkAdmin = async (userId: string) => {
     const [adminRes, superRes, mfiSeatRes] = await Promise.all([
       supabase.rpc('has_role', { _user_id: userId, _role: 'admin' }),
-      supabase.rpc('has_role', { _user_id: userId, _role: 'super_admin' as any }),
-      supabase.from('mfi_staff_orgs' as any).select('org_id').eq('user_id', userId).maybeSingle(),
+      supabase.rpc('has_role', { _user_id: userId, _role: 'super_admin' }),
+      supabase.from('mfi_staff_orgs').select('org_id').eq('user_id', userId).maybeSingle(),
     ]);
     const superAdmin = !!superRes.data;
     setIsSuperAdmin(superAdmin);
     setIsAdmin(!!adminRes.data || superAdmin);
-    const seat = (mfiSeatRes as any).data;
+    const seat = mfiSeatRes.data;
     setIsMfiStaff(!!seat);
     setMfiOrgId(seat?.org_id ?? null);
   };

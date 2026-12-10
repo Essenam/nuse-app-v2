@@ -55,5 +55,5 @@ export async function markPinResetHandled(id: string): Promise<void> {
 export async function deleteMyAccount(): Promise<void> {
   const { data, error } = await supabase.functions.invoke('delete-my-account', { body: {} });
   if (error) throw error;
-  if ((data as any)?.error) throw new Error((data as any).error);
+  if (data?.error) throw new Error(data.error);
 }

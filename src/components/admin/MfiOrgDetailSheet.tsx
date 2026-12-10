@@ -1,3 +1,4 @@
+import { errorMessage, type ToastFn } from '@/lib/errors';
 import { t } from '@/lib/i18n';
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -24,7 +25,7 @@ type Props = {
   org: Organization | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  toast: any;
+  toast: ToastFn;
 };
 
 const blockedPasswords = new Set([
@@ -109,8 +110,8 @@ export default function MfiOrgDetailSheet({ org, open, onOpenChange, toast }: Pr
       toast({ title: 'Organization updated' });
       qc.invalidateQueries({ queryKey: ['all-orgs'] });
       setForm(updated);
-    } catch (e: any) {
-      toast({ title: e?.message ?? 'Failed to update', variant: 'destructive' });
+    } catch (e: unknown) {
+      toast({ title: errorMessage(e) ?? 'Failed to update', variant: 'destructive' });
     } finally {
       setSavingDetails(false);
     }
@@ -141,7 +142,7 @@ export default function MfiOrgDetailSheet({ org, open, onOpenChange, toast }: Pr
       });
       setOwnerName(''); setOwnerEmail(''); setOwnerPassword(''); setShowAdd(false);
       qc.invalidateQueries({ queryKey: ['org-staff', org.id] });
-    } catch (e: any) {
+    } catch (e: unknown) {
       toast({ title: toFriendlyErrorMessage(e), variant: 'destructive' });
     } finally {
       setOwnerBusy(false);
@@ -183,7 +184,7 @@ export default function MfiOrgDetailSheet({ org, open, onOpenChange, toast }: Pr
       toast({ title: 'Updated' });
       closeEdit();
       qc.invalidateQueries({ queryKey: ['org-staff', org.id] });
-    } catch (e: any) {
+    } catch (e: unknown) {
       const message = toFriendlyErrorMessage(e);
       if (editMode === 'password') setEditError(message);
       toast({ title: message, variant: 'destructive' });
@@ -197,8 +198,8 @@ export default function MfiOrgDetailSheet({ org, open, onOpenChange, toast }: Pr
       await updateMfiStaff({ action: 'change_role', seat_id: m.seat_id, seat_role: role });
       toast({ title: `Role set to ${role}` });
       qc.invalidateQueries({ queryKey: ['org-staff', org.id] });
-    } catch (e: any) {
-      toast({ title: e?.message ?? 'Failed', variant: 'destructive' });
+    } catch (e: unknown) {
+      toast({ title: errorMessage(e) ?? 'Failed', variant: 'destructive' });
     }
   };
 
@@ -209,8 +210,8 @@ export default function MfiOrgDetailSheet({ org, open, onOpenChange, toast }: Pr
       toast({ title: 'Seat removed' });
       setConfirmRemove(null);
       qc.invalidateQueries({ queryKey: ['org-staff', org.id] });
-    } catch (e: any) {
-      toast({ title: e?.message ?? 'Failed', variant: 'destructive' });
+    } catch (e: unknown) {
+      toast({ title: errorMessage(e) ?? 'Failed', variant: 'destructive' });
     }
   };
 
@@ -443,7 +444,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-function ClientsSection({ orgId, toast }: { orgId: string; toast: any }) {
+function ClientsSection({ orgId, toast }: { orgId: string; toast: ToastFn }) {
   const qc = useQueryClient();
   const [phone, setPhone] = useState('');
   const [busy, setBusy] = useState(false);
@@ -472,8 +473,8 @@ function ClientsSection({ orgId, toast }: { orgId: string; toast: any }) {
       } else {
         toast({ title: 'No NUSE account found for that phone', variant: 'destructive' });
       }
-    } catch (e: any) {
-      toast({ title: e?.message ?? 'Failed', variant: 'destructive' });
+    } catch (e: unknown) {
+      toast({ title: errorMessage(e) ?? 'Failed', variant: 'destructive' });
     } finally {
       setBusy(false);
     }
@@ -486,8 +487,8 @@ function ClientsSection({ orgId, toast }: { orgId: string; toast: any }) {
       toast({ title: 'Client unlinked' });
       setConfirmUnlink(null);
       qc.invalidateQueries({ queryKey: ['org-clients', orgId] });
-    } catch (e: any) {
-      toast({ title: e?.message ?? 'Failed', variant: 'destructive' });
+    } catch (e: unknown) {
+      toast({ title: errorMessage(e) ?? 'Failed', variant: 'destructive' });
     }
   };
 

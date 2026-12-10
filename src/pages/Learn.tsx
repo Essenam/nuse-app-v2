@@ -1,3 +1,4 @@
+import { errorMessage } from '@/lib/errors';
 // Apprendre / Learn: one scrollable path
 // Program → Chapters → Lessons → Milestones → Final test → Certificate.
 // Content comes from the database (managed in Admin → Apprendre).
@@ -226,7 +227,7 @@ export default function Learn() {
 // ---------- Lesson ----------
 
 function LessonScreen({ lesson, lang, userId, onBack, onQuiz }: { lesson: FullLesson; lang: Lang; userId?: string; onBack: () => void; onQuiz: () => void }) {
-  const langs = lesson.video_langs.length ? lesson.video_langs : ['fr'];
+  const langs = useMemo(() => lesson.video_langs.length ? lesson.video_langs : ['fr'], [lesson.video_langs]);
   const preferred = useCallback((): string => {
     if (getAudioGuideEnabled(userId) && getAudioGuideLanguage(userId) === 'ewe' && langs.includes('ew')) return 'ew';
     if (langs.includes(lang)) return lang;
@@ -371,7 +372,7 @@ function FinalTest({ programId, questions, passPercent, lang, onBack, lessonsByI
     <QuizRunner key={attempt} questions={questions} lang={lang} onBack={onBack}
       onFinish={async (answers) => {
         try { const r = await submitFinal(programId, answers); setRes(r); setErr(null); onDone(); }
-        catch (e: any) { setErr(e?.message ?? t('genericError')); }
+        catch (e: unknown) { setErr(errorMessage(e) ?? t('genericError')); }
       }}
       result={() => {
         if (err || !res) return <ResultCard emoji="⚠️" title={t('genericError')} sub={err ?? ''} onBack={onBack} />;

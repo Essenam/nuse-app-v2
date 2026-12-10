@@ -1,3 +1,4 @@
+import { errorMessage } from '@/lib/errors';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
@@ -52,7 +53,7 @@ export default function LoanDetail() {
   useEffect(() => {
     if (app && app.status === 'active' && payments.length === 0 && user) {
       const start = app.funded_at ? new Date(app.funded_at) : new Date();
-      const sched = buildSchedule(Number(app.loan_amount), Number((app as any).lenders?.interest_rate ?? 0), app.loan_term_months, start);
+      const sched = buildSchedule(Number(app.loan_amount), Number(app.lenders?.interest_rate ?? 0), app.loan_term_months, start);
       createSchedule(app.id, user.id, sched)
         .then(() => refetchPayments())
         .catch(() => {});
@@ -69,12 +70,12 @@ export default function LoanDetail() {
 
   if (!app) return <div className="p-8 text-center text-muted-foreground">Loading…</div>;
 
-  const lender = (app as any).lenders;
-  const paidCount = payments.filter((p: any) => p.status === 'paid').length;
+  const lender = app.lenders;
+  const paidCount = payments.filter((p) => p.status === 'paid').length;
   const totalCount = payments.length || app.loan_term_months;
-  const totalPaid = payments.filter((p: any) => p.status === 'paid').reduce((s: number, p: any) => s + Number(p.paid_amount || 0), 0);
+  const totalPaid = payments.filter((p) => p.status === 'paid').reduce((s: number, p) => s + Number(p.paid_amount || 0), 0);
   const remaining = Number(app.total_repayment) - totalPaid;
-  const nextPayment = payments.find((p: any) => p.status !== 'paid' && p.status !== 'reported');
+  const nextPayment = payments.find((p) => p.status !== 'paid' && p.status !== 'reported');
 
   const handlePay = async () => {
     if (!payDialogId) return;
@@ -83,8 +84,8 @@ export default function LoanDetail() {
       toast({ title: t('paymentRecorded') });
       setPayDialogId(null);
       refetchPayments();
-    } catch (e: any) {
-      toast({ title: e.message, variant: 'destructive' });
+    } catch (e: unknown) {
+      toast({ title: errorMessage(e), variant: 'destructive' });
     }
   };
 
@@ -93,8 +94,8 @@ export default function LoanDetail() {
       await confirmPaymentPaid(paymentId);
       toast({ title: t('paymentConfirmed') });
       refetchPayments();
-    } catch (e: any) {
-      toast({ title: e.message, variant: 'destructive' });
+    } catch (e: unknown) {
+      toast({ title: errorMessage(e), variant: 'destructive' });
     }
   };
 
@@ -106,8 +107,8 @@ export default function LoanDetail() {
       qc.invalidateQueries({ queryKey: ['loan-application', id] });
       toast({ title: t('withdrawn') });
       navigate('/loans');
-    } catch (e: any) {
-      toast({ title: e.message, variant: 'destructive' });
+    } catch (e: unknown) {
+      toast({ title: errorMessage(e), variant: 'destructive' });
     }
   };
 
@@ -124,8 +125,8 @@ export default function LoanDetail() {
       });
       toast({ title: t('defermentSent') });
       setDefOpen(false);
-    } catch (e: any) {
-      toast({ title: e.message, variant: 'destructive' });
+    } catch (e: unknown) {
+      toast({ title: errorMessage(e), variant: 'destructive' });
     }
   };
 
@@ -224,7 +225,7 @@ export default function LoanDetail() {
             <CardContent className="pt-4 space-y-2">
               <h3 className="font-semibold text-sm">{t('paymentSchedule')}</h3>
               <div className="space-y-1">
-                {payments.map((p: any) => (
+                {payments.map((p) => (
                   <div key={p.id} className="flex items-center justify-between text-xs py-1.5 border-b border-border last:border-0">
                     <span>#{p.payment_number} · {new Date(p.due_date).toLocaleDateString()}</span>
                     <span className="font-medium">{Number(p.amount).toLocaleString()}</span>

@@ -96,7 +96,7 @@ Deno.serve(async (req) => {
   let recipientEmail: string
   let idempotencyKey: string
   let messageId: string
-  let templateData: Record<string, any> = {}
+  let templateData: Record<string, unknown> = {}
   try {
     const body = await req.json()
     templateName = body.templateName || body.template_name
@@ -206,7 +206,6 @@ Deno.serve(async (req) => {
   // Only the SHA-256 hash is persisted; the plaintext is delivered solely in
   // the email itself, so a database leak cannot reveal usable tokens.
   const normalizedEmail = effectiveRecipient.toLowerCase()
-  let unsubscribeToken: string
 
   // Check whether a token row already exists for this email.
   const { data: existingToken, error: tokenLookupError } = await supabase
@@ -260,7 +259,7 @@ Deno.serve(async (req) => {
 
   // Always mint a fresh plaintext token and persist only its hash. Any prior
   // emailed link for this address becomes invalid — acceptable for unsubscribe.
-  unsubscribeToken = generateToken()
+  const unsubscribeToken = generateToken()
   const tokenHash = await hashToken(unsubscribeToken)
 
   const { error: tokenError } = await supabase

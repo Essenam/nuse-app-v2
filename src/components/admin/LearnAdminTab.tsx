@@ -11,12 +11,13 @@ import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
 import { t } from '@/lib/i18n';
 import { useLanguage } from '@/lib/useLanguage';
+import { errorMessage, type ToastFn } from '@/lib/errors';
 import {
   loadProgramTree, updateProgram, saveChapter, saveLesson, deleteLesson, saveQuestion, deleteQuestion, finalQuestions, pick,
   type Program, type Chapter, type Lesson, type Question, type Lang,
 } from '@/lib/learningApi';
 
-type Toast = (o: any) => void;
+type Toast = ToastFn;
 const F = ({ label, children }: { label: string; children: React.ReactNode }) => (
   <div><p className="text-xs font-medium text-muted-foreground mb-1">{label}</p>{children}</div>
 );
@@ -27,16 +28,16 @@ export default function LearnAdminTab({ toast }: { toast: Toast }) {
   const qc = useQueryClient();
   const { data: tree, refetch } = useQuery({ queryKey: ['learningTreeAdmin'], queryFn: () => loadProgramTree({ includePlanned: true }) });
   const refresh = () => { refetch(); qc.invalidateQueries({ queryKey: ['learningTree'] }); };
-  const fail = (e: any) => toast({ title: e?.message === 'source_required' ? t('laSourceRequired') : (e?.message ?? t('genericError')), variant: 'destructive' });
+  const fail = (e: unknown) => toast({ title: errorMessage(e) === 'source_required' ? t('laSourceRequired') : errorMessage(e, t('genericError')), variant: 'destructive' });
   const run = async (fn: () => Promise<unknown>) => { try { await fn(); toast({ title: '✓' }); refresh(); } catch (e) { fail(e); } };
 
   if (!tree) return <p className="text-muted-foreground p-4">…</p>;
 
-  const swap = (rows: { id: string; sort_order: number }[], i: number, j: number, save: (r: any) => Promise<void>) => {
+  const swap = <T extends { id: string; sort_order: number },>(rows: T[], i: number, j: number, save: (r: T) => Promise<void>) => {
     if (j < 0 || j >= rows.length) return;
     run(async () => { await save({ ...rows[i], sort_order: rows[j].sort_order }); await save({ ...rows[j], sort_order: rows[i].sort_order }); });
   };
-  const strip = <T extends Record<string, any>>(r: T) => { const { lessons, questions, ...rest } = r as any; return rest as T; };
+  const strip = <T extends { lessons?: unknown; questions?: unknown },>(r: T) => { const { lessons, questions, ...rest } = r; return rest; };
 
   return (
     <div className="space-y-4 max-w-3xl">
@@ -48,15 +49,15 @@ export default function LearnAdminTab({ toast }: { toast: Toast }) {
         <Card key={ch.id}><CardContent className="pt-4 space-y-3">
           <ChapterForm chapter={ch} index={ci}
             onSave={(c) => run(() => saveChapter(c))}
-            onUp={() => swap(tree.chapters.map(strip), ci, ci - 1, saveChapter)}
-            onDown={() => swap(tree.chapters.map(strip), ci, ci + 1, saveChapter)} />
+            onUp={() => swap<Chapter>(tree.chapters.map(row => strip(row)), ci, ci - 1, saveChapter)}
+            onDown={() => swap<Chapter>(tree.chapters.map(row => strip(row)), ci, ci + 1, saveChapter)} />
           <div className="space-y-2 border-l-2 border-border pl-3">
             {ch.lessons.map((l, li) => (
               <LessonEditor key={l.id} lesson={l} chapters={tree.chapters} lang={lang}
                 onSave={(row) => run(() => saveLesson(row))}
                 onDelete={() => confirm(t('laDelete') + ' ?') && run(() => deleteLesson(l.id))}
-                onUp={() => swap(ch.lessons.map(strip), li, li - 1, saveLesson)}
-                onDown={() => swap(ch.lessons.map(strip), li, li + 1, saveLesson)}
+                onUp={() => swap<Lesson>(ch.lessons.map(row => strip(row)), li, li - 1, saveLesson)}
+                onDown={() => swap<Lesson>(ch.lessons.map(row => strip(row)), li, li + 1, saveLesson)}
                 onSaveQuestion={(q) => run(() => saveQuestion(q))}
                 onDeleteQuestion={(id) => run(() => deleteQuestion(id))} />
             ))}
@@ -111,9 +112,9 @@ function ProgramForm({ program, onSave }: { program: Program; onSave: (p: Partia
   );
 }
 
-function ChapterForm({ chapter, index, onSave, onUp, onDown }: { chapter: Chapter; index: number; onSave: (c: Chapter) => void; onUp: () => void; onDown: () => void }) {
-  const [c, setC] = useState<Chapter>(() => { const { lessons, ...rest } = chapter as any; return rest; });
-  useEffect(() => { const { lessons, ...rest } = chapter as any; setC(rest); }, [chapter]);
+function ChapterForm({ chapter, index, onSave, onUp, onDown }: { chapter: Chapter & { lessons?: unknown }; index: number; onSave: (c: Chapter) => void; onUp: () => void; onDown: () => void }) {
+  const [c, setC] = useState<Chapter>(() => { const { lessons, ...rest } = chapter; return rest; });
+  useEffect(() => { const { lessons, ...rest } = chapter; setC(rest); }, [chapter]);
   const set = (k: keyof Chapter) => (e: React.ChangeEvent<HTMLInputElement>) => setC({ ...c, [k]: e.target.value });
   return (
     <div className="space-y-2">
@@ -142,8 +143,8 @@ function LessonEditor({ lesson, chapters, lang, onSave, onDelete, onUp, onDown, 
   onDeleteQuestion: (id: string) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const [l, setL] = useState<Lesson>(() => { const { questions, ...rest } = lesson as any; return rest; });
-  useEffect(() => { const { questions, ...rest } = lesson as any; setL(rest); }, [lesson]);
+  const [l, setL] = useState<Lesson>(() => { const { questions, ...rest } = lesson; return rest; });
+  useEffect(() => { const { questions, ...rest } = lesson; setL(rest); }, [lesson]);
   const set = (k: keyof Lesson) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setL({ ...l, [k]: e.target.value || null });
   const sourceMissing = l.factual && (!l.source_url || !l.reviewed_at);
   const toggleLang = (code: string) => setL({ ...l, video_langs: l.video_langs.includes(code) ? l.video_langs.filter(x => x !== code) : [...l.video_langs, code] });
@@ -210,7 +211,7 @@ function LessonEditor({ lesson, chapters, lang, onSave, onDelete, onUp, onDown, 
   );
 }
 
-function QuestionEditor({ q, onSave, onDelete }: { q: Question; onSave: (q: any) => void; onDelete: () => void }) {
+function QuestionEditor({ q, onSave, onDelete }: { q: Question; onSave: (q: Partial<Question> & Pick<Question, 'lesson_id' | 'question_fr' | 'question_en' | 'options_fr' | 'options_en'>) => void; onDelete: () => void }) {
   const [d, setD] = useState({ ...q, optsFr: q.options_fr.join('\n'), optsEn: q.options_en.join('\n') });
   useEffect(() => setD({ ...q, optsFr: q.options_fr.join('\n'), optsEn: q.options_en.join('\n') }), [q]);
   const fr = d.optsFr.split('\n').map(s => s.trim()).filter(Boolean);

@@ -2022,6 +2022,10 @@ export type Database = {
           read_ct: number
         }[]
       }
+      record_financial_operation: {
+        Args: { _kind: string; _operation_id: string; _payload: Json }
+        Returns: undefined
+      }
       record_login_failure: { Args: { _phone: string }; Returns: Json }
       record_stock_sale: {
         Args: {
@@ -2042,6 +2046,20 @@ export type Database = {
       submit_final_assessment: {
         Args: { _answers: Json; _program_id: string }
         Returns: Json
+      }
+      transaction_overview: {
+        Args: { _user_id?: string }
+        Returns: {
+          amount: number
+          category: string
+          created_at: string
+          date: string
+          description: string
+          entry_count: number
+          id: string
+          type: string
+          user_id: string
+        }[]
       }
       unlink_client_from_org: {
         Args: { _client_id: string }

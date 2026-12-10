@@ -18,13 +18,14 @@ import {
   submitPinResetRequest,
 } from '@/lib/pilotAuth';
 import type { Country } from 'react-phone-number-input';
+import { errorMessage } from '@/lib/errors';
 
 // The PIN is verified server-side by the login-with-pin edge function, which
 // returns a one-time token we exchange for a session. The PIN is never used as
 // an auth password and never leaves this request.
-async function errorCodeFrom(err: unknown, data: any): Promise<string | undefined> {
-  if (data?.error) return data.error as string;
-  const ctx = (err as any)?.context;
+async function errorCodeFrom(err: unknown, data: unknown): Promise<string | undefined> {
+  if (data && typeof data === 'object' && 'error' in data && typeof data.error === 'string') return data.error;
+  const ctx = err && typeof err === 'object' && 'context' in err ? err.context as Response | undefined : undefined;
   if (ctx && typeof ctx.json === 'function') {
     try {
       const body = await ctx.json();
@@ -165,8 +166,8 @@ export default function Login() {
       }
 
       setLockSeconds(0);
-    } catch (err: any) {
-      setError(err?.message || t('incorrectLogin'));
+    } catch (err: unknown) {
+      setError(errorMessage(err) || t('incorrectLogin'));
     } finally {
       setLoading(false);
     }
@@ -187,8 +188,7 @@ export default function Login() {
         body: { phone: signupPhone },
       });
       if (fnErr) {
-        const ctx: any = (fnErr as any).context;
-        const errCode = ctx?.error || (await ctx?.json?.())?.error;
+        const errCode = await errorCodeFrom(fnErr, data);
         if (errCode === 'phone_already_registered') setError(t('phoneAlreadyRegistered'));
         else if (errCode === 'admin_whatsapp_not_configured') setError(t('adminWhatsappNotConfigured'));
         else setError(t('adminWhatsappNotConfigured'));
@@ -200,8 +200,8 @@ export default function Login() {
       setWaLink(data.waLink);
       setCodeRequestId(typeof data.request_id === 'string' ? data.request_id : null);
       setStep('verify');
-    } catch (err: any) {
-      setError(err?.message || t('adminWhatsappNotConfigured'));
+    } catch (err: unknown) {
+      setError(errorMessage(err) || t('adminWhatsappNotConfigured'));
     } finally {
       setLoading(false);
     }
@@ -268,8 +268,8 @@ export default function Login() {
       } else {
         setError(t('incorrectLogin'));
       }
-    } catch (err: any) {
-      setError(err?.message || t('incorrectLogin'));
+    } catch (err: unknown) {
+      setError(errorMessage(err) || t('incorrectLogin'));
     } finally {
       setLoading(false);
     }

@@ -10,7 +10,8 @@ export function useSupportWhatsapp() {
   return useQuery({
     queryKey: ['support_whatsapp'],
     queryFn: async () => {
-      const { data } = await supabase.rpc('get_support_whatsapp' as any);
+      const { data, error } = await supabase.rpc('get_support_whatsapp');
+      if (error) throw error;
       return (data as string | null) ?? null;
     },
     staleTime: 1000 * 60 * 30,
@@ -19,7 +20,7 @@ export function useSupportWhatsapp() {
 
 export function WhatsAppHelpButton({ className = '' }: { className?: string }) {
   const { data: number } = useSupportWhatsapp();
-  const { profile } = useAuth() as any;
+  const { profile } = useAuth();
   if (!number) return null;
   const msg = t('waHelpGreeting', { name: profile?.name || '' });
   const digits = number.replace(/[^\d+]/g, '');

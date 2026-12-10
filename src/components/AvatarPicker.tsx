@@ -1,3 +1,4 @@
+import { errorMessage } from '@/lib/errors';
 import { useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Camera, User } from 'lucide-react';
@@ -28,7 +29,7 @@ export default function AvatarPicker({ userId }: { userId: string }) {
   const pick = async (f: File) => {
     setBusy(true);
     try { await set(await uploadPhoto(userId, 'avatar', f)); }
-    catch (e: any) { toast.error(e?.message ?? t('genericError')); }
+    catch (e: unknown) { toast.error(errorMessage(e) ?? t('genericError')); }
     finally { setBusy(false); }
   };
   return (

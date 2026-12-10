@@ -16,14 +16,17 @@ export interface ProgramTree {
 }
 
 /** Pick the French or English version of a field, falling back to the other one. */
-export function pick<T extends Record<string, any>>(row: T, field: string, lang: Lang): string {
+export function pick<T extends Record<string, unknown>>(row: T, field: string, lang: Lang): string {
   const v = row[`${field}_${lang}`];
   if (typeof v === 'string' && v.trim()) return v;
-  return row[`${field}_${lang === 'fr' ? 'en' : 'fr'}`] ?? '';
+  const fallback = row[`${field}_${lang === 'fr' ? 'en' : 'fr'}`];
+  return typeof fallback === 'string' ? fallback : '';
 }
-export function pickArr<T extends Record<string, any>>(row: T, field: string, lang: Lang): string[] {
+export function pickArr<T extends Record<string, unknown>>(row: T, field: string, lang: Lang): string[] {
   const v = row[`${field}_${lang}`];
-  return Array.isArray(v) && v.length ? v : row[`${field}_${lang === 'fr' ? 'en' : 'fr'}`] ?? [];
+  const fallback = row[`${field}_${lang === 'fr' ? 'en' : 'fr'}`];
+  const result = Array.isArray(v) && v.length ? v : fallback;
+  return Array.isArray(result) ? result.filter((item): item is string => typeof item === 'string') : [];
 }
 
 export async function loadProgramTree(opts: { includePlanned?: boolean } = {}): Promise<ProgramTree | null> {

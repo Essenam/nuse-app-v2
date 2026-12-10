@@ -2,7 +2,8 @@
 // A credit sale is NOT money in yet; each repayment is saved as a sale
 // (income) on the day the money is actually received.
 import { supabase } from '@/integrations/supabase/client';
-import { saveTransaction } from '@/lib/api';
+import { saveFinancialWrite } from './financialWrites';
+import { todayISO } from './planningApi';
 
 export type Debt = {
   id: string; user_id: string; customer_name: string; customer_phone: string | null;
@@ -58,16 +59,9 @@ export async function deleteDebt(id: string) {
 export async function addRepayment(userId: string, debt: DebtWithBalance, amount: number, label: string) {
   const amt = Math.min(amount, debt.remaining);
   if (!(amt > 0)) return;
-  const today = new Date().toISOString().slice(0, 10);
-  const txId = crypto.randomUUID();
-  const { error } = await supabase.from('debt_repayments').insert({
-    debt_id: debt.id, user_id: userId, amount: amt, date: today, transaction_id: txId,
-  });
-  if (error) throw error;
-  await saveTransaction({
-    id: txId, user_id: userId, type: 'income', amount: amt, category: 'sales', date: today,
-    description: `${label} · ${debt.customer_name}`,
-  });
+  return saveFinancialWrite({ operationId: crypto.randomUUID(), kind: 'repayment', payload: {
+    debtId: debt.id, amount: amt, date: todayISO(), description: `${label} · ${debt.customer_name}`,
+  } });
 }
 
 // Evening savings offer: the health goal's own amount when it fits,

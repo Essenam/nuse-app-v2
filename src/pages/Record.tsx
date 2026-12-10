@@ -24,7 +24,7 @@ import {
   ArrowLeft,
   Check,
 } from 'lucide-react';
-import { saveTransaction, getTransactions, isPendingTx, stripPendingPrefix, resolvePendingTx, isNetworkError } from '@/lib/api';
+import { saveTransaction, getTransactionOverview, getTransactionPage, isPendingTx, stripPendingPrefix, resolvePendingTx, isNetworkError } from '@/lib/api';
 import { SpeakButton } from '@/components/SpeakButton';
 import { StreakChip } from '@/components/StreakChip';
 import { Card, CardContent } from '@/components/ui/card';
@@ -328,7 +328,7 @@ async function fileToResizedBase64(file: File, maxDim = 1600, quality = 0.8): Pr
 import StockSalePicker, { type StockPick } from '@/components/StockSalePicker';
 import { recordStockSale, saleLabel, applyOfflineSale, type Product } from '@/lib/stockApi';
 import { enqueue, makePendingId, type PendingStockSale } from '@/lib/offlineQueue';
-import { addDebt } from '@/lib/debtsApi';
+import { saveFinancialWrite } from '@/lib/financialWrites';
 
 function EntrySheet({
   open,
@@ -359,6 +359,8 @@ function EntrySheet({
   const [onCredit, setOnCredit] = useState(false);
   const [custName, setCustName] = useState('');
   const [custPhone, setCustPhone] = useState('');
+  const saveInFlight = useRef(false);
+  const [saving, setSaving] = useState(false);
 
   const [recording, setRecording] = useState(false);
   const [transcribing, setTranscribing] = useState(false);
@@ -412,9 +414,9 @@ function EntrySheet({
     }
   };
 
-  const handleSave = async () => {
+  const saveEntry = async () => {
     const amt = parseFloat(amount);
-    if (!amt || amt <= 0 || !user) return;
+    if (!Number.isFinite(amt) || amt <= 0 || !user) return;
 
     const finalDesc = description.trim() || (stockPick ? saleLabel(stockPick.product.name, stockPick.qty) : '');
 
@@ -433,12 +435,20 @@ function EntrySheet({
       if (!custName.trim()) return;
       if (!navigator.onLine) { toast({ title: t('saleCreditOnline'), variant: 'destructive' }); return; }
       try {
-        await addDebt({ user_id: user.id, customer_name: custName, customer_phone: custPhone, what: finalDesc, amount: amt });
+        const result = await saveFinancialWrite({ operationId: stockSale?.saleId ?? crypto.randomUUID(), kind: 'credit_sale', payload: {
+          customerName: custName, customerPhone: custPhone, description: finalDesc, amount: amt, date,
+          stockSale: stockSale ? { productId: stockSale.productId, qty: stockSale.qty, unitCost: stockSale.unitCost } : null,
+        } });
+        if (result.queued) {
+          toast({ title: t('savedOffline') });
+          if (stockSale) stockNotice('queued');
+          reset(); onClose(); return;
+        }
       } catch { toast({ title: t('saveFailed'), variant: 'destructive' }); return; }
       queryClient.invalidateQueries({ queryKey: ['debts'] });
-      const stockStatus = await afterStock(stockSale);
+      queryClient.invalidateQueries({ queryKey: ['products'] });
+      queryClient.invalidateQueries({ queryKey: ['product-sales'] });
       toast({ title: `✓ ${t('saleCreditSaved')} · ${amt.toLocaleString()} CFA`, duration: 2500 });
-      stockNotice(stockStatus);
       reset(); onClose(); return;
     }
 
@@ -474,6 +484,14 @@ function EntrySheet({
     stockNotice(stockStatus);
     reset();
     onClose();
+  };
+
+  const handleSave = async () => {
+    if (saveInFlight.current) return;
+    saveInFlight.current = true;
+    setSaving(true);
+    try { await saveEntry(); }
+    finally { saveInFlight.current = false; setSaving(false); }
   };
 
   const buildKeywords = (): string => {
@@ -617,8 +635,8 @@ function EntrySheet({
     input.type = 'file';
     input.accept = 'image/*';
     if (useCamera) input.capture = 'environment';
-    input.onchange = (e: any) => {
-      const file = e.target.files?.[0];
+    input.onchange = () => {
+      const file = input.files?.[0];
       if (file) scanReceipt(file);
     };
     input.click();
@@ -831,7 +849,7 @@ function EntrySheet({
           </Button>
           <Button
             onClick={handleSave}
-            disabled={!amount || scanning || transcribing || recording || (onCredit && activity.txType === 'income' && !custName.trim())}
+            disabled={saving || !amount || scanning || transcribing || recording || (onCredit && activity.txType === 'income' && !custName.trim())}
             className="w-full h-12 text-base font-semibold"
           >
             {t('save')}
@@ -904,16 +922,21 @@ export default function Record() {
   );
 
   const { data: transactions = [] } = useQuery({
-    queryKey: ['transactions', user?.id],
-    queryFn: () => getTransactions(user!.id),
+    queryKey: ['transactions', user?.id, 'overview'],
+    queryFn: () => getTransactionOverview(user!.id),
     enabled: !!user,
   });
 
-  const todays = transactions.filter((tx: any) => tx.date === date);
+  const todays = transactions.filter((tx) => tx.date === date);
+  const { data: recentTransactions = [] } = useQuery({
+    queryKey: ['transactions', user?.id, 'recent'],
+    queryFn: () => user ? getTransactionPage(user.id, 0, 5) : Promise.resolve([]),
+    enabled: !!user,
+  });
   // Confirmed = not pending (pending entries are tracked separately, not in totals)
-  const confirmedTxs = transactions.filter((tx: any) => !isPendingTx(tx));
-  const confirmedTodays = todays.filter((tx: any) => !isPendingTx(tx));
-  const pendingTxs = transactions.filter((tx: any) => isPendingTx(tx));
+  const confirmedTxs = transactions.filter((tx) => !isPendingTx(tx));
+  const confirmedTodays = todays.filter((tx) => !isPendingTx(tx));
+  const pendingTxs = transactions.filter((tx) => isPendingTx(tx));
   const hasAnyActivity = confirmedTxs.length > 0;
   const { current: streak } = computeStreak(confirmedTxs);
 
@@ -926,33 +949,33 @@ export default function Record() {
     const d = new Date(monday);
     d.setDate(monday.getDate() + i);
     const ds = d.toISOString().slice(0, 10);
-    const dayTxs = confirmedTxs.filter((tx: any) => tx.date === ds);
+    const dayTxs = confirmedTxs.filter((tx) => tx.date === ds);
     return {
       name,
-      income:   dayTxs.filter((tx: any) => tx.type === 'income').reduce((s: number, tx: any) => s + Number(tx.amount), 0),
-      expenses: dayTxs.filter((tx: any) => tx.type === 'expense').reduce((s: number, tx: any) => s + Number(tx.amount), 0),
+      income:   dayTxs.filter((tx) => tx.type === 'income').reduce((s: number, tx) => s + Number(tx.amount), 0),
+      expenses: dayTxs.filter((tx) => tx.type === 'expense').reduce((s: number, tx) => s + Number(tx.amount), 0),
     };
   });
 
   // Per-activity totals for today — confirmed only
   const totals: Record<ActivityId, number> = {
     sale: confirmedTodays
-      .filter((tx: any) => tx.type === 'income')
-      .reduce((s: number, tx: any) => s + Number(tx.amount), 0),
+      .filter((tx) => tx.type === 'income')
+      .reduce((s: number, tx) => s + Number(tx.amount), 0),
     business_expense: confirmedTodays
       .filter(
-        (tx: any) =>
+        (tx) =>
           tx.type === 'expense' &&
           tx.category !== 'home_withdrawal' &&
           tx.category !== 'savings',
       )
-      .reduce((s: number, tx: any) => s + Number(tx.amount), 0),
+      .reduce((s: number, tx) => s + Number(tx.amount), 0),
     home_withdrawal: confirmedTodays
-      .filter((tx: any) => tx.category === 'home_withdrawal')
-      .reduce((s: number, tx: any) => s + Number(tx.amount), 0),
+      .filter((tx) => tx.category === 'home_withdrawal')
+      .reduce((s: number, tx) => s + Number(tx.amount), 0),
     savings: confirmedTodays
-      .filter((tx: any) => tx.category === 'savings')
-      .reduce((s: number, tx: any) => s + Number(tx.amount), 0),
+      .filter((tx) => tx.category === 'savings')
+      .reduce((s: number, tx) => s + Number(tx.amount), 0),
   };
 
   const handleAddCategory = (type: TxType) => (icon: string, label: string) => {
@@ -1037,7 +1060,7 @@ export default function Record() {
               </span>
             </div>
             <div className="divide-y divide-amber-100 dark:divide-amber-900 -mx-1">
-              {pendingTxs.map((tx: any) => {
+              {pendingTxs.map((tx) => {
                 const isIncome = tx.type === 'income';
                 const label = stripPendingPrefix(tx.description) || catLabel(tx.category || 'other');
                 const actionLabel = isIncome ? t('markReceived') : t('markPaid');
@@ -1107,7 +1130,7 @@ export default function Record() {
               </button>
             </div>
             <div className="divide-y divide-border -mx-1">
-              {confirmedTxs.slice(0, 5).map((tx: any) => {
+              {recentTransactions.filter(tx => !isPendingTx(tx)).map((tx) => {
                 const isIncome = tx.type === 'income';
                 const emoji =
                   tx.category === 'home_withdrawal' ? '🏠'

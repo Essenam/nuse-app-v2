@@ -1,3 +1,4 @@
+import { errorMessage, type ToastFn } from '@/lib/errors';
 // Admin tab for generating and managing investor demo codes. Codes are short, human-readable, and
 // tied to a specific investor + persona + expiry. Once created, you get a copyable shareable link
 // and a WhatsApp share button.
@@ -36,7 +37,7 @@ function generateCode(investorName: string): string {
   return `${slug}-${suffix}`;
 }
 
-export default function DemoCodesTab({ toast }: { toast: any }) {
+export default function DemoCodesTab({ toast }: { toast: ToastFn }) {
   const { user } = useAuth();
   const [rows, setRows] = useState<DemoCodeRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -82,8 +83,8 @@ export default function DemoCodesTab({ toast }: { toast: any }) {
       setJustCreated(data as DemoCodeRow);
       await refresh();
       toast({ title: 'Demo code created', duration: 2000 });
-    } catch (err: any) {
-      toast({ title: err.message, variant: 'destructive' });
+    } catch (err: unknown) {
+      toast({ title: errorMessage(err), variant: 'destructive' });
     } finally {
       setCreating(false);
     }

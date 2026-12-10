@@ -1,3 +1,4 @@
+import { errorMessage } from '@/lib/errors';
 import { useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
@@ -9,7 +10,7 @@ import { ArrowLeft, ArrowRight, CheckCircle2 } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
 import { getLenders, createApplication } from '@/lib/loansApi';
-import { getTransactions } from '@/lib/api';
+import { getTransactionOverview } from '@/lib/api';
 import { computeNuseScore } from '@/lib/nuseScore';
 import { calcLoanSummary, affordabilityFromIncome, affordabilityColor } from '@/lib/loans';
 import { useToast } from '@/hooks/use-toast';
@@ -31,8 +32,8 @@ export default function LoanApply() {
 
   const { data: lenders = [] } = useQuery({ queryKey: ['lenders'], queryFn: getLenders });
   const { data: transactions = [] } = useQuery({
-    queryKey: ['transactions', user?.id],
-    queryFn: () => getTransactions(user!.id),
+    queryKey: ['transactions', user?.id, 'overview'],
+    queryFn: () => getTransactionOverview(user!.id),
     enabled: !!user,
   });
   const score = useMemo(() => computeNuseScore(transactions), [transactions]);
@@ -77,8 +78,8 @@ export default function LoanApply() {
       qc.invalidateQueries({ queryKey: ['my-applications'] });
       toast({ title: t('applicationSubmittedTitle'), description: t('applicationSubmittedDesc') });
       navigate('/loans');
-    } catch (e: any) {
-      toast({ title: e.message, variant: 'destructive' });
+    } catch (e: unknown) {
+      toast({ title: errorMessage(e), variant: 'destructive' });
     } finally {
       setSubmitting(false);
     }

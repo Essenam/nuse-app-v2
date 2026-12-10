@@ -8,7 +8,7 @@ import { ArrowLeft } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/hooks/useAuth';
 import { getLenders } from '@/lib/loansApi';
-import { getTransactions } from '@/lib/api';
+import { getTransactionOverview } from '@/lib/api';
 import { computeNuseScore } from '@/lib/nuseScore';
 import { calcLoanSummary, affordabilityFromIncome, affordabilityColor } from '@/lib/loans';
 import { t } from '@/lib/i18n';
@@ -21,8 +21,8 @@ export default function LoanCalculator() {
 
   const { data: lenders = [] } = useQuery({ queryKey: ['lenders'], queryFn: getLenders });
   const { data: transactions = [] } = useQuery({
-    queryKey: ['transactions', user?.id],
-    queryFn: () => getTransactions(user!.id),
+    queryKey: ['transactions', user?.id, 'overview'],
+    queryFn: () => getTransactionOverview(user!.id),
     enabled: !!user,
   });
   const score = useMemo(() => computeNuseScore(transactions), [transactions]);

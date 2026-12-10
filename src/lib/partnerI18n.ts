@@ -150,8 +150,6 @@ const P: Record<'fr' | 'en', Record<string, string>> = {
   },
 };
 
-let _lang: 'fr' | 'en' = 'fr';
-
 export function getPartnerLang(): 'fr' | 'en' {
   const saved = localStorage.getItem('nuse_lang');
   if (saved === 'en') return 'en';

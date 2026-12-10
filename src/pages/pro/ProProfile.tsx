@@ -1,3 +1,4 @@
+import { errorMessage } from '@/lib/errors';
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -36,8 +37,8 @@ export default function ProProfile() {
         }
       }
       toast({ title: 'Objectifs enregistrés' });
-    } catch (e: any) {
-      toast({ title: 'Erreur', description: e?.message, variant: 'destructive' });
+    } catch (e: unknown) {
+      toast({ title: 'Erreur', description: errorMessage(e), variant: 'destructive' });
     } finally {
       setBusy(false);
     }

@@ -1,3 +1,4 @@
+import { errorMessage } from '@/lib/errors';
 import { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -35,8 +36,8 @@ export default function ChangePinDialog({ open, onOpenChange }: { open: boolean;
       toast({ title: t('pinUpdated'), duration: 2000 });
       setPin(''); setConfirm('');
       onOpenChange(false);
-    } catch (e: any) {
-      toast({ title: e.message, variant: 'destructive' });
+    } catch (e: unknown) {
+      toast({ title: errorMessage(e), variant: 'destructive' });
     } finally {
       setSaving(false);
     }

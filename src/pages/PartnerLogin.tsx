@@ -1,3 +1,4 @@
+import { errorMessage } from '@/lib/errors';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -41,8 +42,8 @@ export default function PartnerLogin() {
       await supabase.auth.signOut();
       const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
       if (error) { setError(t('incorrectLogin')); return; }
-    } catch (err: any) {
-      setError(err.message || t('incorrectLogin'));
+    } catch (err: unknown) {
+      setError(errorMessage(err) || t('incorrectLogin'));
     } finally {
       setLoading(false);
     }
@@ -58,7 +59,7 @@ export default function PartnerLogin() {
     setReqError('');
     setReqBusy(true);
     try {
-      const { error } = await (supabase as any).from('partner_requests').insert({
+      const { error } = await supabase.from('partner_requests').insert({
         name:         reqName.trim(),
         email:        reqEmail.trim(),
         organization: reqOrg.trim(),
@@ -67,8 +68,8 @@ export default function PartnerLogin() {
       });
       if (error) throw error;
       setReqDone(true);
-    } catch (err: any) {
-      setReqError(err.message || 'Failed to send. Try emailing partner@nuseapp.com directly.');
+    } catch (err: unknown) {
+      setReqError(errorMessage(err) || 'Failed to send. Try emailing partner@nuseapp.com directly.');
     } finally {
       setReqBusy(false);
     }

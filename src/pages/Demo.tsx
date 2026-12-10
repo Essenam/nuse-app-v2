@@ -60,8 +60,8 @@ export default function Demo() {
         body: { code, acceptNda: false },
       });
       if (cancelled) return;
-      if (error || !data || (data as any).error) {
-        const reason = (data as any)?.error || 'not_found';
+      if (error || !data || data.error) {
+        const reason = data?.error || 'not_found';
         setErrorReason(
           reason === 'expired' ? 'This demo link has expired. Please contact your host for a fresh link.' :
           reason === 'revoked' ? 'This demo link has been revoked.' :

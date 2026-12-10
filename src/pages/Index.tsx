@@ -11,7 +11,7 @@ import {
   Target,
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
-import { getTransactions, getLessonProgress, isPendingTx } from '@/lib/api';
+import { getTransactionOverview, getLessonProgress, isPendingTx } from '@/lib/api';
 import { t } from '@/lib/i18n';
 import { useLanguage } from '@/lib/useLanguage';
 import { useQuery } from '@tanstack/react-query';
@@ -40,8 +40,8 @@ export default function Index() {
   const navMods = useNavModules();
 
   const { data: transactions = [], isSuccess: txReady } = useQuery({
-    queryKey: ['transactions', user?.id],
-    queryFn: () => getTransactions(user!.id),
+    queryKey: ['transactions', user?.id, 'overview'],
+    queryFn: () => getTransactionOverview(user!.id),
     enabled: !!user,
   });
 

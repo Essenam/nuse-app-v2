@@ -1,3 +1,4 @@
+import { errorName } from '@/lib/errors';
 import { useEffect, useState } from 'react';
 import { Download, Send } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -38,7 +39,7 @@ export default function ReceiptDialog({ tx, onClose }: { tx: Tx | null; onClose:
       setBlob(b); setUrl(u => { if (u) URL.revokeObjectURL(u); return URL.createObjectURL(b); });
     }, 250);
     return () => { alive = false; clearTimeout(timer); };
-  }, [tx?.id, customer, showPhone, language, profile?.name]);
+  }, [tx, number, customer, showPhone, language, profile?.name, profile?.phone]);
 
   const fileName = `recu-${number}.png`;
   const message = t('rcMessage', { name: customer.trim() || '', amount: Number(tx?.amount ?? 0).toLocaleString(), seller: profile?.name || '', link: INVITE }).replace(/\s+,/, ',');
@@ -53,7 +54,7 @@ export default function ReceiptDialog({ tx, onClose }: { tx: Tx | null; onClose:
     const file = new File([blob], fileName, { type: 'image/png' });
     const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
     if (nav.canShare?.({ files: [file] })) {
-      try { await nav.share({ files: [file], text: message }); return; } catch (e: any) { if (e?.name === 'AbortError') return; }
+      try { await nav.share({ files: [file], text: message }); return; } catch (e: unknown) { if (errorName(e) === 'AbortError') return; }
     }
     download();
     openWhatsApp('', message);

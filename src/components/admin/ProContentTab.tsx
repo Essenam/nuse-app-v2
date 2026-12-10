@@ -1,3 +1,4 @@
+import { errorMessage, type ToastFn } from '@/lib/errors';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent } from '@/components/ui/card';
@@ -89,7 +90,7 @@ function LessonForm({
   );
 }
 
-export default function ProContentTab({ toast }: { toast: any }) {
+export default function ProContentTab({ toast }: { toast: ToastFn }) {
   const qc = useQueryClient();
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
@@ -148,11 +149,11 @@ export default function ProContentTab({ toast }: { toast: any }) {
         .maybeSingle();
       if (error) throw error;
       if (!data) { toast({ title: 'Aucun compte trouvé pour ce numéro', variant: 'destructive' }); return; }
-      await setUserTier((data as any).id, tier);
-      toast({ title: `${(data as any).name} passé en ${tier.toUpperCase()}` });
+      await setUserTier(data.id, tier);
+      toast({ title: `${data.name} passé en ${tier.toUpperCase()}` });
       setTierPhone('');
-    } catch (e: any) {
-      toast({ title: e?.message ?? 'Erreur', variant: 'destructive' });
+    } catch (e: unknown) {
+      toast({ title: errorMessage(e) ?? 'Erreur', variant: 'destructive' });
     } finally {
       setTierBusy(false);
     }

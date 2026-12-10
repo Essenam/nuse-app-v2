@@ -1,3 +1,4 @@
+import { errorMessage } from '@/lib/errors';
 // Santé & Épargne: savings goals and user-entered insurance dates.
 // (The old clinic/pharmacy directory was removed on purpose.)
 import { useState } from 'react';
@@ -52,7 +53,7 @@ function Goals() {
   const { data: goals = [] } = useQuery({ queryKey: ['goals', user?.id], queryFn: () => listGoals(user!.id), enabled: !!user });
   const { data: contribs = [] } = useQuery({ queryKey: ['contribs', user?.id], queryFn: () => listContributions(user!.id), enabled: !!user });
   const refresh = () => { qc.invalidateQueries({ queryKey: ['goals'] }); qc.invalidateQueries({ queryKey: ['contribs'] }); qc.invalidateQueries({ queryKey: ['transactions'] }); };
-  const err = (e: any) => toast({ title: e?.message ?? t('genericError'), variant: 'destructive' });
+  const err = (e: unknown) => toast({ title: errorMessage(e) ?? t('genericError'), variant: 'destructive' });
 
   const submit = async () => {
     if (!user || !form) return;
@@ -71,8 +72,8 @@ function Goals() {
   const contribute = async () => {
     if (!user || !adding || !(Number(adding.amount) > 0)) return;
     try {
-      await addContribution(user.id, adding.goal, Number(adding.amount), adding.record, adding.goal.name);
-      toast({ title: t('goalContribSaved') }); setAdding(null); refresh();
+      const result = await addContribution(user.id, adding.goal, Number(adding.amount), adding.record, adding.goal.name);
+      toast({ title: t(result.queued ? 'savedOffline' : 'goalContribSaved') }); setAdding(null); refresh();
     } catch (e) { err(e); }
   };
 
@@ -157,7 +158,7 @@ function InsuranceSection() {
         payment_amount: form.amount ? Number(form.amount) : null, reminder_enabled: form.reminder,
       });
       toast({ title: t('insSaved') }); setForm(null); refresh();
-    } catch (e: any) { toast({ title: e?.message ?? t('genericError'), variant: 'destructive' }); }
+    } catch (e: unknown) { toast({ title: errorMessage(e) ?? t('genericError'), variant: 'destructive' }); }
   };
 
   return (

@@ -6,6 +6,7 @@ import { isNetworkError } from '@/lib/api';
 import { useToast } from '@/hooks/use-toast';
 import { t } from '@/lib/i18n';
 import { recordStockSale } from '@/lib/stockApi';
+import { recordFinancialWrite } from '@/lib/financialWrites';
 
 // Drains the offline queue when the browser is online.
 // Safe to call multiple times — only one flush runs at a time.
@@ -18,7 +19,8 @@ const MAX_ATTEMPTS = 20;
 // errors (constraint violations, bad types, invalid input). Anything else
 // (5xx, expired session, RLS while the token is being refreshed, unknown)
 // is treated as transient and kept in the queue for a later attempt.
-function isPermanentRejection(e: any): boolean {
+function isPermanentRejection(error: unknown): boolean {
+  const e = error && typeof error === 'object' ? error as { code?: unknown; status?: unknown } : {};
   const code = String(e?.code ?? '');
   if (/^(22|23|42)/.test(code)) return true; // data exception, integrity, syntax/access
   const status = Number(e?.status ?? 0);
@@ -44,6 +46,8 @@ async function flush(
           // Duplicate primary key = this row already landed on an earlier attempt
           if (error && error.code !== '23505') throw error;
           if (op.stockSale) await recordStockSale(op.stockSale);
+        } else if (op.kind === 'financial_write') {
+          await recordFinancialWrite(op.write);
         } else if (op.kind === 'stock_sale') {
           await recordStockSale(op.sale);
         } else if (op.kind === 'update') {
@@ -114,6 +118,9 @@ export function useSyncQueue() {
       qc.invalidateQueries({ queryKey: ['transactions'] });
       qc.invalidateQueries({ queryKey: ['products'] });
       qc.invalidateQueries({ queryKey: ['product-sales'] });
+      qc.invalidateQueries({ queryKey: ['debts'] });
+      qc.invalidateQueries({ queryKey: ['goals'] });
+      qc.invalidateQueries({ queryKey: ['contribs'] });
     };
 
     // Flush on load, on regaining connectivity, and when the tab becomes visible
@@ -131,7 +138,7 @@ export function useSyncQueue() {
       document.removeEventListener('visibilitychange', tryFlush);
       window.clearInterval(interval);
     };
-  }, [qc]);
+  }, [qc, toast]);
 
   return { pending };
 }

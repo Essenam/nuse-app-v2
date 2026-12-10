@@ -1,3 +1,4 @@
+import { errorMessage, type ToastFn } from '@/lib/errors';
 import { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -11,7 +12,7 @@ import { openWhatsApp } from '@/lib/whatsapp';
 
 const STATUSES: LoanStatus[] = ['pending', 'approved', 'rejected', 'active', 'completed', 'defaulted'];
 
-export default function LoansTab({ toast }: { toast: any }) {
+export default function LoansTab({ toast }: { toast: ToastFn }) {
   const qc = useQueryClient();
   const { data: apps = [] } = useQuery({ queryKey: ['admin-applications'], queryFn: getAllApplications });
 
@@ -25,8 +26,8 @@ export default function LoansTab({ toast }: { toast: any }) {
       qc.invalidateQueries({ queryKey: ['admin-reported-payments'] });
       qc.invalidateQueries({ queryKey: ['loan-payments'] });
       toast({ title: 'Payment confirmed' });
-    } catch (e: any) {
-      toast({ title: e.message, variant: 'destructive' });
+    } catch (e: unknown) {
+      toast({ title: errorMessage(e), variant: 'destructive' });
     } finally {
       setConfirming(null);
     }
@@ -46,8 +47,8 @@ export default function LoansTab({ toast }: { toast: any }) {
       setEditing(null);
       setReason('');
       toast({ title: 'Status updated' });
-    } catch (e: any) {
-      toast({ title: e.message, variant: 'destructive' });
+    } catch (e: unknown) {
+      toast({ title: errorMessage(e), variant: 'destructive' });
     }
   };
 
@@ -57,7 +58,7 @@ export default function LoansTab({ toast }: { toast: any }) {
         <CardContent className="pt-4 space-y-2">
           <p className="font-semibold text-sm">Payments to confirm ({reported.length})</p>
           {reported.length === 0 && <p className="text-xs text-muted-foreground">No payments waiting.</p>}
-          {reported.map((p: any) => (
+          {reported.map((p) => (
             <div key={p.id} className="flex items-center justify-between gap-2 border-t border-border pt-2">
               <div className="min-w-0 text-xs">
                 <p className="font-medium text-sm">{p.user_name || '—'} → {p.lender_name || '—'}</p>
@@ -89,7 +90,7 @@ export default function LoansTab({ toast }: { toast: any }) {
       {filtered.length === 0 && <p className="text-sm text-muted-foreground text-center py-8">No applications</p>}
 
       <div className="space-y-2">
-        {filtered.map((app: any) => (
+        {filtered.map((app) => (
           <Card key={app.id}>
             <CardContent className="pt-4 space-y-2">
               <div className="flex items-start justify-between gap-2">

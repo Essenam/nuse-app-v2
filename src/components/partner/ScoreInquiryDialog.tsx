@@ -1,3 +1,4 @@
+import { errorMessage, type ToastFn } from '@/lib/errors';
 import { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -61,8 +62,8 @@ export default function ScoreInquiryDialog({
       setChecklist(emptyChecklist);
       setNotes('');
       setVerifiedScore(estimatedScore);
-    } catch (err: any) {
-      toast({ title: 'Could not save', description: err.message, variant: 'destructive' });
+    } catch (err: unknown) {
+      toast({ title: 'Could not save', description: errorMessage(err), variant: 'destructive' });
     } finally {
       setSubmitting(false);
     }
