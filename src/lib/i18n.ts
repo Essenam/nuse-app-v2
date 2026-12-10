@@ -8,14 +8,16 @@ import { frTracking } from "./translations/fr-tracking";
 import { frLoans } from "./translations/fr-loans";
 import { frLegacyLearning } from "./translations/fr-legacyLearning";
 import { frPartnerDemo } from "./translations/fr-partnerDemo";
+import { frTalk } from "./translations/fr-talk";
+import { enTalk } from "./translations/en-talk";
 import { eweCore } from "./translations/ewe-core";
 import { eweTracking } from "./translations/ewe-tracking";
 import { eweLoans } from "./translations/ewe-loans";
 import { eweLegacyLearning } from "./translations/ewe-legacyLearning";
 
 export const translations: Record<string, Record<string, string>> = {
-  en: { ...enCore, ...enTracking, ...enLoans, ...enLegacyLearning, ...enPartnerDemo },
-  fr: { ...frCore, ...frTracking, ...frLoans, ...frLegacyLearning, ...frPartnerDemo },
+  en: { ...enCore, ...enTracking, ...enLoans, ...enLegacyLearning, ...enPartnerDemo, ...enTalk },
+  fr: { ...frCore, ...frTracking, ...frLoans, ...frLegacyLearning, ...frPartnerDemo, ...frTalk },
   ewe: { ...eweCore, ...eweTracking, ...eweLoans, ...eweLegacyLearning }
 };
 

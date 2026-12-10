@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { useNavModules, setModuleEnabled } from '@/lib/navPrefs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { LogOut, Download, User, Globe, Wallet, Plus, Trash2, TrendingUp, ChevronRight, Volume2 } from 'lucide-react';
+import { LogOut, Download, User, Globe, Wallet, Plus, Trash2, TrendingUp, ChevronRight, Volume2, Megaphone } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { updateProfile, getTransactions, getTransactionOverview, getLessonProgress, getCustomCategories } from '@/lib/api';
@@ -27,6 +27,7 @@ import {
   getAudioGuideLanguage, setAudioGuideLanguage,
   AUDIO_LANGUAGES,
 } from '@/lib/voiceSettings';
+import { getTalkBack, setTalkBack, talk, canTalk } from '@/lib/talkBack';
 import { deleteMyAccount } from '@/lib/pilotAuth';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -43,6 +44,7 @@ export default function You() {
   const [name, setName] = useState(profile?.name || '');
   const [lang, setLang] = useState<'en' | 'fr'>(language as 'en' | 'fr');
   const [saved, setSaved] = useState(false);
+  const [talkOn, setTalkOn] = useState(() => getTalkBack(user?.id));
   const [audioEnabled, setAudioEnabled] = useState(() => getAudioGuideEnabled(user?.id));
   const [audioLang, setAudioLang] = useState(() => getAudioGuideLanguage(user?.id));
 
@@ -206,6 +208,36 @@ export default function You() {
           <Button onClick={handleSave} className="w-full h-12 text-base font-semibold">
             {saved ? t('savedConfirm') : t('save')}
           </Button>
+        </CardContent>
+      </Card>
+
+      {/* Talking app */}
+      <Card className="mb-4">
+        <CardContent className="pt-4">
+          <div className="flex items-start gap-3">
+            <Megaphone className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-sm font-medium">{t('talkBack')}</label>
+                <Switch
+                  aria-label={t('talkBack')}
+                  checked={talkOn}
+                  onCheckedChange={(v) => {
+                    if (!user) return;
+                    setTalkOn(v);
+                    setTalkBack(user.id, v);
+                    if (v) talk(user.id, 'talkSale', { amount: '2500' });
+                  }}
+                />
+              </div>
+              <p className="text-xs text-muted-foreground mt-1">{canTalk() ? t('talkBackDesc') : t('talkBackUnsupported')}</p>
+              {talkOn && canTalk() && (
+                <Button variant="outline" size="sm" className="mt-2 h-9 gap-1" onClick={() => talk(user?.id, 'talkSale', { amount: '2500' })}>
+                  <Volume2 className="w-4 h-4" /> {t('talkBackTest')}
+                </Button>
+              )}
+            </div>
+          </div>
         </CardContent>
       </Card>
 

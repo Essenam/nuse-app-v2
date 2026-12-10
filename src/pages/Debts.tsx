@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { toast } from 'sonner';
+import { talk, spokenNumber } from '@/lib/talkBack';
 import { useAuth } from '@/hooks/useAuth';
 import { t } from '@/lib/i18n';
 import { useLanguage } from '@/lib/useLanguage';
@@ -37,6 +38,7 @@ export default function Debts() {
     setBusy(true);
     try {
       await addDebt({ user_id: user.id, customer_name: form.name, customer_phone: form.phone, what: form.what, amount: num(form.amount) });
+      talk(user.id, 'talkDebtAdded', { name: form.name.trim(), amount: spokenNumber(num(form.amount)) });
       setForm({ name: '', phone: '', what: '', amount: '' }); setAdding(false); refresh();
     } catch { fail(); } finally { setBusy(false); }
   }
@@ -47,6 +49,9 @@ export default function Debts() {
     try {
       const result = await addRepayment(user.id, paying, num(payAmt), t('debtsRepayLabel'));
       if (result?.queued) toast.message(t('savedOffline'));
+      const paid = Math.min(num(payAmt), paying.remaining);
+      const left = Math.max(0, paying.remaining - paid);
+      talk(user.id, left > 0 ? 'talkRepaid' : 'talkRepaidAll', { name: paying.customer_name, amount: spokenNumber(paid), left: spokenNumber(left) });
       setPaying(null); setPayAmt(''); refresh();
     } catch { fail(); } finally { setBusy(false); }
   }

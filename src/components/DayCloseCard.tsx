@@ -13,6 +13,7 @@ import { listDebts, totalOwed, suggestedSaving } from '@/lib/debtsApi';
 import { listGoals, addContribution } from '@/lib/planningApi';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { talk, spokenNumber } from '@/lib/talkBack';
 import { playQuizAudio } from '@/lib/quizAudio';
 
 const KEY = 'nuse_day_reminder_hour';
@@ -63,6 +64,7 @@ export default function DayCloseCard({ moneyIn, moneyOut, hasActivityToday }: { 
       qc.invalidateQueries({ queryKey: ['transactions'] });
       qc.invalidateQueries({ queryKey: ['contribs'] });
       toast.success(t('saveOfferDone', { amount: offer.toLocaleString() }));
+      talk(user.id, 'talkSaving', { amount: spokenNumber(offer) });
       closeOffer();
     } catch { toast.error(t('debtsSaveError')); } finally { setSaving(false); }
   }

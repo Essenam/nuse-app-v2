@@ -23,6 +23,8 @@ import { SpeakButton } from '@/components/SpeakButton';
 import RemindersCard from '@/components/RemindersCard';
 import DayCloseCard from '@/components/DayCloseCard';
 import { useNavModules } from '@/lib/navPrefs';
+import { welcomeOnce } from '@/lib/talkBack';
+import { useEffect } from 'react';
 
 const LESSONS = [
   { id: '1', titleKey: 'lesson1Title', descKey: 'lesson1Desc' },
@@ -65,6 +67,11 @@ export default function Index() {
   const balance  = moneyIn - moneyOut;
   const hasActivityToday = todayTxs.length > 0;
   const hasAnyActivity   = confirmedTxs.length > 0;
+
+  useEffect(() => {
+    if (txReady) welcomeOnce(user?.id, profile?.name ?? undefined, moneyIn, hasActivityToday);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [txReady, user?.id]);
 
   const locale = language === 'fr' ? 'fr-FR' : 'en-US';
   const todayStr = new Date().toLocaleDateString(locale, { weekday: 'long', month: 'long', day: 'numeric' });
