@@ -1,6 +1,8 @@
 import '@/lib/healthI18n';
+import '@/lib/debtsI18n';
 import '@/lib/planningI18n';
 import '@/lib/learnI18n';
+import Debts from '@/pages/Debts';
 import Health from '@/pages/Health';
 import { QueryClient } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
@@ -236,6 +238,7 @@ function AppRoutes() {
         <Route path="/history" element={<History />} />
         <Route path="/learn" element={<Learn />} />
         <Route path="/health" element={<Health />} />
+        <Route path="/debts" element={<Debts />} />
         <Route path="/you" element={<You />} />
         <Route path="/loans" element={<Loans />} />
         <Route path="/loans/calculator" element={<LoanCalculator />} />

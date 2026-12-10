@@ -64,6 +64,79 @@ export type Database = {
         }
         Relationships: []
       }
+      customer_debts: {
+        Row: {
+          amount: number
+          created_at: string
+          customer_name: string
+          customer_phone: string | null
+          date: string
+          id: string
+          user_id: string
+          what: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          customer_name: string
+          customer_phone?: string | null
+          date?: string
+          id?: string
+          user_id: string
+          what?: string | null
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          customer_name?: string
+          customer_phone?: string | null
+          date?: string
+          id?: string
+          user_id?: string
+          what?: string | null
+        }
+        Relationships: []
+      }
+      debt_repayments: {
+        Row: {
+          amount: number
+          created_at: string
+          date: string
+          debt_id: string
+          id: string
+          transaction_id: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          date?: string
+          debt_id: string
+          id?: string
+          transaction_id?: string | null
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          date?: string
+          debt_id?: string
+          id?: string
+          transaction_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "debt_repayments_debt_id_fkey"
+            columns: ["debt_id"]
+            isOneToOne: false
+            referencedRelation: "customer_debts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       demo_codes: {
         Row: {
           accepted_nda_at: string | null

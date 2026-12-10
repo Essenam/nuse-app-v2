@@ -43,6 +43,13 @@
       "when": 1794330821766,
       "tag": "0005_security_hardening_nov10",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796918373157,
+      "tag": "0006_customer_debts",
+      "breakpoints": true
     }
   ]
 }

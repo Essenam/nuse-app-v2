@@ -21,6 +21,7 @@ import { AchievementsCard } from '@/components/AchievementsCard';
 import { WelcomeBackDialog } from '@/components/WelcomeBackDialog';
 import { SpeakButton } from '@/components/SpeakButton';
 import RemindersCard from '@/components/RemindersCard';
+import DayCloseCard from '@/components/DayCloseCard';
 
 const LESSONS = [
   { id: '1', titleKey: 'lesson1Title', descKey: 'lesson1Desc' },
@@ -136,6 +137,20 @@ export default function Index() {
       </div>
 
       <RemindersCard />
+
+      <DayCloseCard moneyIn={moneyIn} moneyOut={moneyOut} hasActivityToday={hasActivityToday} />
+
+      <button
+        onClick={() => navigate('/debts')}
+        className="w-full mb-6 rounded-2xl border-2 border-primary/25 bg-primary/5 p-4 flex items-center gap-3 text-left active:scale-[0.99] transition"
+      >
+        <span className="text-3xl">🤝</span>
+        <span className="flex-1 min-w-0">
+          <span className="block font-bold text-base">{t('debtsTitle')}</span>
+          <span className="block text-xs text-muted-foreground">{t('debtsHomeSub')}</span>
+        </span>
+        <span className="text-xl text-muted-foreground">›</span>
+      </button>
 
       {/* ── Health & Savings ── */}
       <button
