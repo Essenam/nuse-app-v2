@@ -116,10 +116,10 @@ export default function Debts() {
         <DialogContent>
           <DialogHeader><DialogTitle>{t('debtsAdd')}</DialogTitle></DialogHeader>
           <div className="space-y-3">
-            <Input className="h-12" placeholder={t('debtsName')} value={form.name} maxLength={80} onChange={e => setForm({ ...form, name: e.target.value })} />
-            <Input className="h-12 text-lg" inputMode="numeric" placeholder={`${t('debtsAmount')} (CFA)`} value={form.amount} onChange={e => setForm({ ...form, amount: e.target.value.replace(/\D/g, '') })} />
-            <Input className="h-12" placeholder={t('debtsWhat')} value={form.what} maxLength={200} onChange={e => setForm({ ...form, what: e.target.value })} />
-            <Input className="h-12" inputMode="tel" placeholder={t('debtsPhone')} value={form.phone} maxLength={30} onChange={e => setForm({ ...form, phone: e.target.value })} />
+            <Input aria-label={t('debtsName')} className="h-12" placeholder={t('debtsName')} value={form.name} maxLength={80} onChange={e => setForm({ ...form, name: e.target.value })} />
+            <Input aria-label={t('debtsAmount')} className="h-12 text-lg" inputMode="numeric" placeholder={`${t('debtsAmount')} (CFA)`} value={form.amount} onChange={e => setForm({ ...form, amount: e.target.value.replace(/\D/g, '') })} />
+            <Input aria-label={t('debtsWhat')} className="h-12" placeholder={t('debtsWhat')} value={form.what} maxLength={200} onChange={e => setForm({ ...form, what: e.target.value })} />
+            <Input aria-label={t('debtsPhone')} className="h-12" inputMode="tel" placeholder={t('debtsPhone')} value={form.phone} maxLength={30} onChange={e => setForm({ ...form, phone: e.target.value })} />
             <Button className="w-full h-12 text-lg" disabled={busy || !form.name.trim() || num(form.amount) <= 0} onClick={saveDebt}>{t('save')}</Button>
           </div>
         </DialogContent>
@@ -129,7 +129,7 @@ export default function Debts() {
         <DialogContent>
           <DialogHeader><DialogTitle>{paying && t('debtsReceiveTitle', { name: paying.customer_name })}</DialogTitle></DialogHeader>
           <div className="space-y-3">
-            <Input className="h-14 text-2xl font-bold" inputMode="numeric" placeholder="0" value={payAmt} onChange={e => setPayAmt(e.target.value.replace(/\D/g, ''))} />
+            <Input aria-label={t('debtsAmount')} className="h-14 text-2xl font-bold" inputMode="numeric" placeholder="0" value={payAmt} onChange={e => setPayAmt(e.target.value.replace(/\D/g, ''))} />
             {paying && (
               <div className="flex gap-2">
                 <Button variant="outline" className="h-11" onClick={() => setPayAmt(String(paying.remaining))}>{paying.remaining.toLocaleString()} CFA</Button>

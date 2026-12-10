@@ -1844,7 +1844,10 @@ export function getLanguage(): 'en' | 'fr' {
 
 export function setLanguage(lang: 'en' | 'fr'): void {
   localStorage.setItem(LANG_KEY, lang);
+  document.documentElement.lang = lang;
 }
+
+if (typeof document !== 'undefined') document.documentElement.lang = getLanguage();
 
 export function t(key: string, vars?: Record<string, string | number>): string {
   const lang = getLanguage();

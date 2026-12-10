@@ -140,10 +140,10 @@ export default function Stock() {
               <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={e => {
                 const f = e.target.files?.[0]; if (f) setForm({ ...form, file: f, preview: URL.createObjectURL(f) }); e.target.value = '';
               }} />
-              <Input placeholder={t('stockName')} value={form.name} maxLength={80} onChange={e => setForm({ ...form, name: e.target.value })} className="h-12" />
-              <Input placeholder={t('stockQty')} inputMode="numeric" value={form.quantity} onChange={e => setForm({ ...form, quantity: e.target.value })} className="h-12" />
-              <Input placeholder={t('stockPrice')} inputMode="numeric" value={form.price} onChange={e => setForm({ ...form, price: e.target.value })} className="h-12" />
-              <Input placeholder={t('stockCost')} inputMode="numeric" value={form.cost} onChange={e => setForm({ ...form, cost: e.target.value })} className="h-12" />
+              <Input aria-label={t('stockName')} placeholder={t('stockName')} value={form.name} maxLength={80} onChange={e => setForm({ ...form, name: e.target.value })} className="h-12" />
+              <Input aria-label={t('stockQty')} placeholder={t('stockQty')} inputMode="numeric" value={form.quantity} onChange={e => setForm({ ...form, quantity: e.target.value })} className="h-12" />
+              <Input aria-label={t('stockPrice')} placeholder={t('stockPrice')} inputMode="numeric" value={form.price} onChange={e => setForm({ ...form, price: e.target.value })} className="h-12" />
+              <Input aria-label={t('stockCost')} placeholder={t('stockCost')} inputMode="numeric" value={form.cost} onChange={e => setForm({ ...form, cost: e.target.value })} className="h-12" />
               {formMargin != null && <p className="text-sm font-medium text-primary">{fill(t('stockMarginEach'), { amount: fmt(formMargin) })}</p>}
               {form.cost && <p className="text-xs text-muted-foreground">{t('stockMarginHint')}</p>}
               <Button onClick={save} disabled={busy || !form.name.trim()} className="w-full h-12 font-semibold">{t('save')}</Button>

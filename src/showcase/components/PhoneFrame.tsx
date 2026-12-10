@@ -4,11 +4,11 @@ export default function PhoneFrame({ children }: { children: ReactNode }) {
   return (
     <>
       {/* Mobile: full screen */}
-      <div className="lg:hidden min-h-screen" style={{ background: 'var(--sc-ivory)' }}>
+      <div className="lg:hidden min-h-dvh" style={{ background: 'var(--sc-ivory)' }}>
         {children}
       </div>
       {/* Desktop: framed */}
-      <div className="hidden lg:flex min-h-screen items-center justify-center py-10" style={{ background: 'linear-gradient(180deg,hsl(276 52% 12%),hsl(276 52% 8%))' }}>
+      <div className="hidden lg:flex min-h-dvh items-center justify-center py-10" style={{ background: 'linear-gradient(180deg,hsl(276 52% 12%),hsl(276 52% 8%))' }}>
         <div
           className="relative"
           style={{

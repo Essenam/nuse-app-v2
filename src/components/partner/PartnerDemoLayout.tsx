@@ -27,7 +27,7 @@ export default function PartnerDemoLayout() {
   ];
 
   return (
-    <div className="min-h-screen bg-background flex" key={language /* refresh nav on lang flip */}>
+    <div className="min-h-dvh bg-background flex" key={language /* refresh nav on lang flip */}>
       <aside className="w-60 shrink-0 border-r bg-card hidden md:flex flex-col">
         <div className="p-4 border-b">
           <p className="text-xs text-muted-foreground uppercase tracking-wide">NUSE</p>

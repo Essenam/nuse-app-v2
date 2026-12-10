@@ -22,7 +22,7 @@ export default function ProLayout() {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-dvh bg-background">
       {/* Desktop sidebar */}
       <aside className="hidden md:flex w-56 shrink-0 border-r bg-card flex-col fixed inset-y-0 left-0 z-20">
         <div className="p-4 border-b flex items-center gap-2">

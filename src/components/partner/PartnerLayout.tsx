@@ -7,7 +7,7 @@ import { useQuery } from '@tanstack/react-query';
 import { getMyOrg } from '@/lib/mfiApi';
 import { useState } from 'react';
 import { getPartnerLang, pt } from '@/lib/partnerI18n';
-import { setLanguage } from '@/lib/i18n';
+import { setLanguage, t } from '@/lib/i18n';
 
 function buildNav(_lang: 'fr' | 'en') {
   return [
@@ -42,7 +42,7 @@ export default function PartnerLayout() {
   const NAV = buildNav(lang);
 
   return (
-    <div className="min-h-screen bg-background flex">
+    <div className="min-h-dvh bg-background flex">
       {/* Sidebar — desktop only */}
       <aside className="w-60 shrink-0 border-r bg-card hidden md:flex flex-col">
         <div className="p-4 border-b">
@@ -94,7 +94,7 @@ export default function PartnerLayout() {
             >
               {lang === 'fr' ? 'EN' : 'FR'}
             </button>
-            <Button variant="ghost" size="icon" onClick={handleLogout} className="h-8 w-8">
+            <Button variant="ghost" size="icon" aria-label={t('logout')} onClick={handleLogout} className="h-8 w-8">
               <LogOut className="w-4 h-4" />
             </Button>
           </div>

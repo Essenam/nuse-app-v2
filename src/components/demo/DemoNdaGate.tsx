@@ -20,7 +20,7 @@ export default function DemoNdaGate({ investorName, onAccept }: DemoNdaGateProps
   const matches = typedName.length > 2 && norm(typedName) === norm(investorName);
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-4">
+    <div className="min-h-dvh bg-background flex items-center justify-center p-4">
       <Card className="max-w-md w-full">
         <CardContent className="pt-6 space-y-4">
           <div className="flex justify-center">

@@ -89,7 +89,7 @@ export default function Demo() {
 
   if (state === 'loading') {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
+      <div className="min-h-dvh bg-background flex items-center justify-center">
         <div className="text-center">
           <Brand size="md" showWordmark />
           <p className="text-muted-foreground mt-3">Loading preview…</p>
@@ -100,7 +100,7 @@ export default function Demo() {
 
   if (state === 'invalid') {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-4">
+      <div className="min-h-dvh bg-background flex items-center justify-center p-4">
         <Card className="max-w-md w-full">
           <CardContent className="pt-6 text-center space-y-3">
             <div className="text-4xl">🔒</div>
@@ -121,7 +121,7 @@ export default function Demo() {
   const persona = getPersona(personaId)!;
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-dvh bg-background">
       <DemoWatermark investorName={validated.investor_name} code={code} />
       <DemoPersonaSwitcher current={personaId} onChange={(id) => { setPersonaId(id); setTab('home'); }} />
 

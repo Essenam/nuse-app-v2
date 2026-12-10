@@ -14,7 +14,7 @@ export default function Ecosystem() {
   ];
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-dvh">
       <nav className="flex items-center justify-between px-6 lg:px-12 py-5">
         <Link to="/showcase" className="flex items-center gap-2">
           <img src={logo} alt="Nuse" className="w-9 h-9 object-contain rounded-lg" draggable={false} />

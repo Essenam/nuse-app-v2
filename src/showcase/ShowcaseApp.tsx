@@ -42,7 +42,7 @@ function EntrepreneurLayout() {
 
 function PartnerLayout() {
   return (
-    <div className="flex min-h-screen">
+    <div className="flex min-h-dvh">
       <SidebarPartner />
       <main className="flex-1 min-w-0">
         <PartnerMobileNav />

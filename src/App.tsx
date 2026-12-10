@@ -118,7 +118,7 @@ function AppRoutes() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
+      <div className="min-h-dvh bg-background flex items-center justify-center">
         <div className="text-center">
           <Brand size="md" showWordmark />
           <p className="text-muted-foreground mt-3">Loading…</p>
@@ -215,7 +215,7 @@ function AppRoutes() {
   // MFI staff and admins are handled in the branches above and must never reach this gate.
   if (isMfiStaff || isAdmin) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
+      <div className="min-h-dvh bg-background flex items-center justify-center">
         <div className="text-center">
           <Brand size="md" showWordmark />
           <p className="text-muted-foreground mt-3">Loading…</p>
@@ -233,6 +233,7 @@ function AppRoutes() {
       <OfflineBanner />
       <PinChangeBanner />
       <AppHeader />
+      <main id="main-content">
       <Routes>
         <Route path="/" element={<Navigate to="/record" replace />} />
         <Route path="/home" element={<Index />} />
@@ -250,6 +251,7 @@ function AppRoutes() {
         <Route path="/demo/:code" element={<Demo />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
+      </main>
       <BottomNav />
     </BrowserRouter>
   );

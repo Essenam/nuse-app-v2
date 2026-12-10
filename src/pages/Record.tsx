@@ -766,8 +766,8 @@ function EntrySheet({
                 <Button type="button" variant={onCredit ? 'default' : 'outline'} className="h-11" onClick={() => setOnCredit(true)}>🤝 {t('saleCredit')}</Button>
               </div>
               {onCredit && (<>
-                <Input placeholder={t('saleCreditName')} value={custName} maxLength={80} onChange={(e) => setCustName(e.target.value)} className="h-11" />
-                <Input placeholder={t('saleCreditPhone')} inputMode="tel" value={custPhone} maxLength={30} onChange={(e) => setCustPhone(e.target.value)} className="h-11" />
+                <Input aria-label={t('saleCreditName')} placeholder={t('saleCreditName')} value={custName} maxLength={80} onChange={(e) => setCustName(e.target.value)} className="h-11" />
+                <Input aria-label={t('saleCreditPhone')} placeholder={t('saleCreditPhone')} inputMode="tel" value={custPhone} maxLength={30} onChange={(e) => setCustPhone(e.target.value)} className="h-11" />
               </>)}
               {stockPick?.product.cost_price != null && parseFloat(amount) > 0 && (
                 <p className="text-sm text-primary font-medium">{t('stockSaleMargin').replace('{amount}', (parseFloat(amount) - stockPick.product.cost_price * stockPick.qty).toLocaleString('fr-FR'))}</p>

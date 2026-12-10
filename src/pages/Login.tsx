@@ -300,7 +300,7 @@ export default function Login() {
       }
     };
     return (
-      <div className="min-h-screen bg-background flex flex-col items-center justify-center px-6">
+      <div className="min-h-dvh bg-background flex flex-col items-center justify-center px-6">
         <div className="w-full max-w-sm">
           <div className="flex flex-col items-center mb-8">
             <Brand size="md" showWordmark />
@@ -326,7 +326,7 @@ export default function Login() {
   // ───────── Signup closed during the pilot (admin creates accounts) ─────────
   if (isSignup && !SELF_SIGNUP_ENABLED) {
     return (
-      <div className="min-h-screen bg-background flex flex-col items-center justify-center px-6">
+      <div className="min-h-dvh bg-background flex flex-col items-center justify-center px-6">
         <div className="w-full max-w-sm text-center">
           <div className="flex flex-col items-center mb-6">
             <Brand size="md" showWordmark />
@@ -344,7 +344,7 @@ export default function Login() {
   // ───────── Signup wizard ─────────
   if (isSignup) {
     return (
-      <div className="min-h-screen bg-background flex flex-col items-center justify-center px-6">
+      <div className="min-h-dvh bg-background flex flex-col items-center justify-center px-6">
         <div className="w-full max-w-sm">
           <div className="flex flex-col items-center mb-6">
             <Brand size="lg" showWordmark />
@@ -444,7 +444,7 @@ export default function Login() {
 
   // ───────── Login (existing user) ─────────
   return (
-    <div className="min-h-screen bg-background flex flex-col items-center justify-center px-6">
+    <div className="min-h-dvh bg-background flex flex-col items-center justify-center px-6">
       <div className="w-full max-w-sm">
         <div className="flex flex-col items-center mb-8">
           <Brand size="lg" showWordmark />

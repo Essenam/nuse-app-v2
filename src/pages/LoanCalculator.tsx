@@ -46,7 +46,7 @@ export default function LoanCalculator() {
   return (
     <div className="pb-24 px-4 pt-4 max-w-lg mx-auto space-y-4">
       <div className="flex items-center gap-2">
-        <Button variant="ghost" size="icon" onClick={() => navigate(-1)}><ArrowLeft className="w-4 h-4" /></Button>
+        <Button variant="ghost" size="icon" aria-label={t('back')} onClick={() => navigate(-1)}><ArrowLeft className="w-4 h-4" /></Button>
         <h1 className="text-xl font-bold">{t('loanCalculator')}</h1>
       </div>
 

@@ -132,7 +132,7 @@ export default function LoanDetail() {
   return (
     <div className="pb-24 px-4 pt-4 max-w-lg mx-auto space-y-4">
       <div className="flex items-center gap-2">
-        <Button variant="ghost" size="icon" onClick={() => navigate(-1)}><ArrowLeft className="w-4 h-4" /></Button>
+        <Button variant="ghost" size="icon" aria-label={t('back')} onClick={() => navigate(-1)}><ArrowLeft className="w-4 h-4" /></Button>
         <div className="flex-1 min-w-0">
           <h1 className="font-bold text-lg truncate">{lender?.name}</h1>
           <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${statusColor(app.status as LoanStatus)}`}>
