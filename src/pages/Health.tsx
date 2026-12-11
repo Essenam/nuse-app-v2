@@ -29,7 +29,7 @@ const iconFor = (id: string) => GOAL_TYPES.find(g => g.id === id)?.icon ?? '⭐'
 export default function Health() {
   useLanguage();
   return (
-    <div className="pb-[calc(6rem+env(safe-area-inset-bottom))] px-4 pt-4 max-w-lg mx-auto space-y-4">
+    <div className="pb-[calc(6rem+env(safe-area-inset-bottom))] px-4 pt-2 max-w-lg mx-auto space-y-4">
       <div className="flex items-center justify-between gap-2">
         <h1 className="text-2xl font-bold">{t('hsTitle')}</h1>
         <SpeakButton textKey="hsIntro" />

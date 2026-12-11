@@ -52,7 +52,7 @@ export default function Loans() {
   });
 
   return (
-    <div className="pb-[calc(6rem+env(safe-area-inset-bottom))] px-4 pt-4 max-w-lg mx-auto space-y-4">
+    <div className="pb-[calc(6rem+env(safe-area-inset-bottom))] px-4 pt-2 max-w-lg mx-auto space-y-4">
       {view !== 'hub' && (
         <button onClick={() => setView('hub')} className="flex items-center gap-1 text-muted-foreground min-h-[44px]">
           <ArrowLeft className="w-5 h-5" /> {t('back')}

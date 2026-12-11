@@ -1,6 +1,9 @@
 import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 import "./index.css";
+import { installNumberLocale } from "./lib/numberLocale";
+
+installNumberLocale();
 
 // --- PWA service worker registration with preview / iframe guard ---
 // The SW must never activate in dev, inside the Lovable editor iframe, or on a

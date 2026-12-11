@@ -80,7 +80,7 @@ export default function Index() {
   const todayStr = new Date().toLocaleDateString(locale, { weekday: 'long', month: 'long', day: 'numeric' });
 
   return (
-    <div className="pb-[calc(6rem+env(safe-area-inset-bottom))] px-4 pt-5 max-w-lg mx-auto">
+    <div className="pb-[calc(6rem+env(safe-area-inset-bottom))] px-4 pt-2 max-w-lg mx-auto">
 
       {/* ── 1. Hero: greeting + today ── */}
       <section className="nuse-hero rounded-3xl p-5 mb-4 shadow-lg relative overflow-hidden">
@@ -89,8 +89,8 @@ export default function Index() {
             {avatar.url ? <img src={avatar.url} alt="" className="w-full h-full object-cover" /> : (profile?.name || '?').slice(0, 1).toUpperCase()}
           </button>
           <div className="min-w-0">
-            <h1 className="text-2xl font-extrabold leading-tight break-words">
-              {t('hello')}, {profile?.name?.trim().split(/\s+/)[0] || t('friend')} 👋
+            <h1 className="text-xl min-[380px]:text-2xl font-extrabold leading-tight break-words">
+              {t('hello')}, <span className="whitespace-nowrap">{profile?.name?.trim().split(/\s+/)[0] || t('friend')} 👋</span>
             </h1>
             {shop && <p className="text-sm font-bold mt-0.5 break-words">🏪 {shop}</p>}
           </div>

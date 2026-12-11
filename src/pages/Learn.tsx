@@ -29,7 +29,7 @@ import { downloadCertificate } from '@/lib/certificatePdf';
 type FullLesson = Lesson & { questions: Question[] };
 type View = { kind: 'path' } | { kind: 'lesson'; lesson: FullLesson } | { kind: 'quiz'; lesson: FullLesson } | { kind: 'final' };
 
-const PAGE = 'pb-[calc(6rem+env(safe-area-inset-bottom))] px-4 pt-4 max-w-lg mx-auto';
+const PAGE = 'pb-[calc(6rem+env(safe-area-inset-bottom))] px-4 pt-2 max-w-lg mx-auto';
 const celebrate = () => confetti({ particleCount: 120, spread: 80, origin: { y: 0.6 }, colors: ['#d4a017', '#c45a3a', '#fef3c7'] });
 
 function Listen({ lang, audioKey, text, className }: { lang: Lang; audioKey: string; text: string; className?: string }) {

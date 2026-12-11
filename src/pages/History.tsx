@@ -74,7 +74,7 @@ export default function History() {
 
   if (transactions.length === 0) {
     return (
-      <div className="pb-[calc(6rem+env(safe-area-inset-bottom))] px-4 pt-4 max-w-lg mx-auto">
+      <div className="pb-[calc(6rem+env(safe-area-inset-bottom))] px-4 pt-2 max-w-lg mx-auto">
         <h1 className="text-xl font-bold mb-4">{t('history')}</h1>
         <p className="text-muted-foreground text-center mt-12">{error ? t('genericError') : isLoading ? '…' : t('noTransactions')}</p>
       </div>
@@ -83,7 +83,7 @@ export default function History() {
   }
 
   return (
-    <div className="pb-[calc(6rem+env(safe-area-inset-bottom))] px-4 pt-4 max-w-lg mx-auto">
+    <div className="pb-[calc(6rem+env(safe-area-inset-bottom))] px-4 pt-2 max-w-lg mx-auto">
       <h1 className="text-xl font-bold mb-4">{t('history')}</h1>
       <div className="space-y-2">
         {transactions.map(tx => (

@@ -16,7 +16,7 @@ import { computeStreak } from '@/lib/gamification';
 import { useAuth } from '@/hooks/useAuth';
 
 import { getCategoriesFor, addUserCategory } from '@/lib/userCategories';
-import { t, catLabel } from '@/lib/i18n';
+import { t, catLabel, getLanguage } from '@/lib/i18n';
 
 import { useToast } from '@/hooks/use-toast';
 
@@ -120,22 +120,22 @@ export default function Record() {
   const dateLabel = (() => {
     if (date === today) return t('today');
     try {
-      return new Date(date).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+      return new Date(date).toLocaleDateString(getLanguage() === 'en' ? 'en-US' : 'fr-FR', { day: 'numeric', month: 'short' });
     } catch {
       return date;
     }
   })();
 
   return (
-    <div className="pb-[calc(6rem+env(safe-area-inset-bottom))] px-4 pt-5 max-w-lg mx-auto">
+    <div className="pb-[calc(6rem+env(safe-area-inset-bottom))] px-4 pt-2 max-w-lg mx-auto">
 
       {/* Greeting */}
       <div className="flex items-start justify-between gap-2 mb-5">
         <div className="min-w-0">
           <h1 className="text-2xl font-bold leading-tight break-words">
-            {t('hello')}, {profile?.name || t('friend')} 👋
+            {t('hello')}, {profile?.name?.trim().split(/\s+/)[0] || t('friend')} 👋
           </h1>
-          <p className="text-sm text-muted-foreground mt-0.5">{dateLabel}</p>
+          <p className="text-sm text-muted-foreground mt-0.5 first-letter:uppercase">{dateLabel}</p>
         </div>
         <div className="flex items-center gap-2 flex-shrink-0">
           {streak > 0 && <StreakChip days={streak} />}

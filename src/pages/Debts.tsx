@@ -67,7 +67,7 @@ export default function Debts() {
   }
 
   return (
-    <div className="pb-[calc(6rem+env(safe-area-inset-bottom))] px-4 pt-5 max-w-lg mx-auto">
+    <div className="pb-[calc(6rem+env(safe-area-inset-bottom))] px-4 pt-2 max-w-lg mx-auto">
       <div className="flex items-center gap-2 mb-4">
         <Button variant="ghost" size="icon" onClick={() => navigate('/home')} aria-label="back"><ArrowLeft className="w-5 h-5" /></Button>
         <h1 className="text-2xl font-bold">{t('debtsTitle')}</h1>
