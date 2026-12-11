@@ -1,6 +1,6 @@
 // Optional shop name ("Boutique Bonnets Marrons").
 // Saved in profiles.shop_name. Until that column exists on the server
-// (migration 20261210120000_profile_shop_name.sql), it is kept on the phone.
+// (drizzle migration 0015_profile_shop_name.sql), it is kept on the phone.
 import { supabase } from '@/integrations/supabase/client';
 
 const LOCAL = 'nuse:shopName';

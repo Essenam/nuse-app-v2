@@ -1,6 +1,7 @@
 -- Audit H1: "Users can update own profile" let a user change any column of
--- her own row, including her plan (tier), her microfinance link (mfi_id)
--- and the phone number used to log in.
+-- her own row. 0013 already guards tier on UPDATE; this also guards her
+-- microfinance link (mfi_id), the phone number used to log in, the forced
+-- PIN-change flag, and self-inserted rows.
 --
 -- Rule: when the app itself writes (roles anon / authenticated) a user may
 -- not change tier, mfi_id or phone on her own row, and may only turn
