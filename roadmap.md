@@ -1,5 +1,11 @@
 # Approved code-review repairs
 
+## Requested deployment verification
+- [x] Check whether migrations 0015–0018 are applied (0015–0017 applied; 0018 pending).
+- [x] Apply pending migration 0018 (also recorded by the tool as identical migration 0019); verify history, nine cascading foreign keys, triggers, and indexes.
+- [x] Redeploy change-pin and delete-my-account (deployment tool confirmed success).
+- [ ] Retrieve original PostgreSQL NOTICE messages: the migration tool did not return them and available local logs contain none.
+
 - [x] 1. Remove confirmed dead code and verify the preview.
 - [x] 2. Make financial writes truthful and retry-safe; add regression tests.
 - [x] 3. Restore typed data access and a usable lint gate (zero errors; 27 existing warnings remain).
