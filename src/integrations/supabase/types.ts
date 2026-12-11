@@ -2072,6 +2072,10 @@ export type Database = {
         }[]
       }
       clear_login_attempts: { Args: { _phone: string }; Returns: undefined }
+      complete_lesson: {
+        Args: { _answers: Json; _lesson_key: string }
+        Returns: number
+      }
       current_score_status: { Args: { _client_id: string }; Returns: string }
       current_user_has_role: {
         Args: { _role: Database["public"]["Enums"]["app_role"] }

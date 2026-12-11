@@ -59,6 +59,11 @@ Deno.serve(async (req) => {
     const existing = list?.users?.find((u) => u.email?.toLowerCase() === email);
 
     if (existing) {
+      // Never hand owner access to an account whose email was not confirmed by its owner,
+      // or to a borrower/admin account: only reuse an existing partner-style account.
+      if (!existing.email_confirmed_at || existing.user_metadata?.mfi_owner !== true && !existing.user_metadata?.mfi_staff) {
+        return json({ error: "email_in_use" }, 409);
+      }
       userId = existing.id;
     } else {
       const { data: created, error: createErr } = await admin.auth.admin.createUser({
@@ -69,7 +74,7 @@ Deno.serve(async (req) => {
       });
       if (createErr || !created.user) {
         console.error("createUser error:", createErr);
-        return json({ error: createErr?.message ?? "create_failed" }, 400);
+        return json({ error: "create_failed" }, 400);
       }
       userId = created.user.id;
     }
@@ -88,7 +93,7 @@ Deno.serve(async (req) => {
     // Also link mfi_id so RLS / partner views resolve correctly.
     const { error: profileErr } = await admin
       .from("profiles")
-      .update({ onboarding_complete: true, mfi_id: orgId })
+      .update({ onboarding_complete: true })
       .eq("id", userId);
     if (profileErr) {
       console.error("profile update error:", profileErr);
@@ -115,7 +120,7 @@ Deno.serve(async (req) => {
         .insert({ user_id: userId, org_id: orgId, seat_role: "owner" });
       if (seatErr) {
         console.error("seat insert error:", seatErr);
-        return json({ error: "Failed to assign owner seat: " + seatErr.message }, 400);
+        return json({ error: "seat_assign_failed" }, 400);
       }
     }
 

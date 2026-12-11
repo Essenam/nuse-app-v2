@@ -50,7 +50,8 @@ function PinResetRequestsCard({
 
   const matchProfile = (phone: string) => {
     const digits = phone.replace(/\D/g, '');
-    return profiles.find((p) => (p.phone || '').replace(/\D/g, '').endsWith(digits.slice(-8)));
+    // Exact match only; the new PIN is then sent to the account's own registered number.
+    return digits.length >= 8 ? profiles.find((p) => (p.phone || '').replace(/\D/g, '') === digits) : undefined;
   };
 
   return (

@@ -99,6 +99,13 @@
       "when": 1796926811005,
       "tag": "0013_restore_pro_storage",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796966229807,
+      "tag": "0014_security_hardening_learning_pro_loans",
+      "breakpoints": true
     }
   ]
 }
