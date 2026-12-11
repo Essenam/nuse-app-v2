@@ -52,9 +52,26 @@ function parseJwtClaims(token: string): Record<string, unknown> | null {
   }
 }
 
+// One row returned by read_email_batch.
+type EmailQueueMessage = {
+  msg_id: number
+  read_ct?: number
+  enqueued_at?: string
+  message: Record<string, unknown>
+}
+
+// The worker's database client, derived from a real call: ReturnType of
+// createClient alone picks a different overload and rejects the client the
+// worker actually builds.
+function createQueueClient(url: string, key: string) {
+  return createClient(url, key)
+}
+
+type EmailQueueClient = ReturnType<typeof createQueueClient>
+
 // Move a message to the dead letter queue and log the reason.
 async function moveToDlq(
-  supabase: ReturnType<typeof createClient>,
+  supabase: EmailQueueClient,
   queue: string,
   msg: { msg_id: number; message: Record<string, unknown> },
   reason: string
@@ -156,12 +173,12 @@ Deno.serve(async (req) => {
     const messageIds = Array.from(
       new Set(
         messages
-          .map((msg) =>
+          .map((msg: EmailQueueMessage) =>
             msg?.message?.message_id && typeof msg.message.message_id === 'string'
               ? msg.message.message_id
               : null
           )
-          .filter((id): id is string => Boolean(id))
+          .filter((id: string | null): id is string => Boolean(id))
       )
     )
     const failedAttemptsByMessageId = new Map<string, number>()
