@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { getCorsHeaders } from '../_shared/cors.ts';
+import { useDailyQuota, dailyLimitResponse } from "../_shared/quota.ts";
 
 
 interface CategoryRef {
@@ -84,6 +85,11 @@ Deno.serve(async (req) => {
         status: 413,
         headers: { ...getCorsHeaders(req), "Content-Type": "application/json" },
       });
+    }
+
+    // Daily limit per person (audit M2).
+    if (!(await useDailyQuota(userData.user.id, "scan_receipt"))) {
+      return dailyLimitResponse(getCorsHeaders(req));
     }
 
     const dataUrl = imageBase64.startsWith("data:")

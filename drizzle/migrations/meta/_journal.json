@@ -148,6 +148,13 @@
       "when": 1796970413010,
       "tag": "0020_progressive_pin_lockout",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796970414010,
+      "tag": "0021_ai_daily_quota",
+      "breakpoints": true
     }
   ]
 }

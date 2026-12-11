@@ -14,6 +14,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { CategoryItem } from '@/lib/categories';
 
 import { t } from '@/lib/i18n';
+import { errorCodeFrom } from '@/lib/errors';
 import { useLanguage } from '@/lib/useLanguage';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
@@ -287,7 +288,11 @@ export default function EntrySheet({
       const { data, error } = await supabase.functions.invoke('transcribe-voice', { body: form });
       if (error) {
         console.error('transcribe error', error);
-        toast({ title: t('transcribeFailed'), variant: 'destructive' });
+        const code = await errorCodeFrom(error, data);
+        toast({
+          title: code === 'daily_limit' ? t('aiDailyLimit') : code === 'audio_too_large' ? t('audioTooLong') : t('transcribeFailed'),
+          variant: 'destructive',
+        });
         return;
       }
       const text: string = data?.text ?? '';
@@ -355,7 +360,8 @@ export default function EntrySheet({
         body: { imageBase64: base64, type: activity.txType, categories: cats, language },
       });
       if (error) {
-        toast({ title: t('scanFailed'), variant: 'destructive' });
+        const code = await errorCodeFrom(error, data);
+        toast({ title: code === 'daily_limit' ? t('aiDailyLimit') : t('scanFailed'), variant: 'destructive' });
         return;
       }
       if (data?.amount) setAmount(String(Math.round(Number(data.amount))));

@@ -1,8 +1,12 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { getCorsHeaders } from '../_shared/cors.ts';
+import { useDailyQuota, dailyLimitResponse } from '../_shared/quota.ts';
 // Authenticated TTS proxy for ElevenLabs. Returns raw MP3 bytes.
 
 const DEFAULT_VOICE = "XB0fDUnXU5powFXDhCwa"; // Charlotte
+// Only the voices the app uses (src/lib/quizAudio.ts), so nobody can run up
+// costs with other, possibly pricier, voices (audit M2).
+const ALLOWED_VOICES = new Set([DEFAULT_VOICE, "EXAVITQu4vr4xnSDxMaL" /* Sarah */]);
 const MODEL = "eleven_multilingual_v2";
 
 Deno.serve(async (req) => {
@@ -57,17 +61,21 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Validate voiceId — alphanumeric only, max 64 chars — to prevent path injection.
-    const VOICE_ID_RE = /^[a-zA-Z0-9]{1,64}$/;
+    // Only known voices (this also rules out any path injection).
     let voiceId = DEFAULT_VOICE;
     if (typeof body.voiceId === "string" && body.voiceId.length > 0) {
-      if (!VOICE_ID_RE.test(body.voiceId)) {
+      if (!ALLOWED_VOICES.has(body.voiceId)) {
         return new Response(
           JSON.stringify({ error: "invalid_voice_id" }),
           { status: 400, headers: { ...getCorsHeaders(req), "Content-Type": "application/json" } }
         );
       }
       voiceId = body.voiceId;
+    }
+
+    // Daily limit per person, counted in characters (what ElevenLabs bills).
+    if (!(await useDailyQuota(String(claimsData.claims.sub), "tts_chars", body.text.length))) {
+      return dailyLimitResponse(getCorsHeaders(req));
     }
 
     // Default voice settings — tuned for clarity and a calm, unhurried pace.

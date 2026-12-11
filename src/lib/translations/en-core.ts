@@ -180,6 +180,8 @@ export const enCore: Record<string, string> = {
   "correct": "correct",
   "changePin": "Change PIN",
   "confirmPin": "Confirm PIN",
+  "aiDailyLimit": "Today's limit for this feature is reached. You can type it in; it comes back tomorrow.",
+  "audioTooLong": "Recording too long. Please speak for less than 2 minutes.",
   "pinWrongTriesWarning": "⚠️ {count} wrong PIN(s) were tried on your account since your last sign-in. If it was not you, change your PIN.",
   "pinChangePrompt": "For your security, please change your temporary PIN.",
   "resetPin": "Reset PIN",

@@ -3,6 +3,9 @@
 // Requires a valid Supabase user JWT — unauthenticated callers are rejected.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.0';
 import { getCorsHeaders } from '../_shared/cors.ts';
+import { useDailyQuota, dailyLimitResponse } from '../_shared/quota.ts';
+
+const MAX_AUDIO_BYTES = 10 * 1024 * 1024;
 
 // Map app language codes to ElevenLabs ISO 639-3 codes.
 const LANG_MAP: Record<string, string> = {
@@ -60,6 +63,17 @@ Deno.serve(async (req) => {
         status: 400,
         headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
       });
+    }
+
+    // A voice note is a few seconds; 10 MB is several minutes (audit M2).
+    if (file.size > MAX_AUDIO_BYTES) {
+      return new Response(JSON.stringify({ error: 'audio_too_large' }), {
+        status: 413,
+        headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
+      });
+    }
+    if (!(await useDailyQuota(userData.user.id, 'transcribe'))) {
+      return dailyLimitResponse(getCorsHeaders(req));
     }
 
     const apiForm = new FormData();

@@ -180,6 +180,8 @@ export const frCore: Record<string, string> = {
   "correct": "correct(s)",
   "changePin": "Changer le PIN",
   "confirmPin": "Confirmer le PIN",
+  "aiDailyLimit": "Limite du jour atteinte pour cette fonction. Vous pouvez saisir à la main, elle revient demain.",
+  "audioTooLong": "Enregistrement trop long. Parlez moins de 2 minutes.",
   "pinWrongTriesWarning": "⚠️ {count} PIN incorrect(s) ont été essayés sur votre compte depuis votre dernière connexion. Si ce n'était pas vous, changez votre PIN.",
   "pinChangePrompt": "Pour votre sécurité, changez votre PIN temporaire.",
   "resetPin": "Réinitialiser le PIN",

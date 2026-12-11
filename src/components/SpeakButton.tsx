@@ -14,6 +14,7 @@ import { Volume2, Loader2 } from 'lucide-react';
 import { translations, t } from '@/lib/i18n';
 import { getAudioGuideEnabled, getAudioGuideLanguage } from '@/lib/voiceSettings';
 import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
 
 // In-memory cache: cacheKey → playable object URL (or null = confirmed missing)
 const audioCache = new Map<string, string | null>();
@@ -39,11 +40,14 @@ async function fetchElevenLabs(text: string): Promise<string> {
   const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string;
   const supabaseKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string;
 
+  // The voice service needs her session: the public key alone is refused (401).
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session?.access_token) throw new Error('not signed in');
   const res = await fetch(`${supabaseUrl}/functions/v1/tts-elevenlabs`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      Authorization: `Bearer ${supabaseKey}`,
+      Authorization: `Bearer ${session.access_token}`,
       apikey: supabaseKey,
     },
     body: JSON.stringify({ text }),

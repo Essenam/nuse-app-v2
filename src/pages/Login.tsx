@@ -22,23 +22,11 @@ import {
   submitPinResetRequest,
 } from '@/lib/pilotAuth';
 import type { Country } from 'react-phone-number-input';
-import { errorMessage } from '@/lib/errors';
+import { errorMessage, errorCodeFrom } from '@/lib/errors';
 
 // The PIN is verified server-side by the login-with-pin edge function, which
 // returns a one-time token we exchange for a session. The PIN is never used as
 // an auth password and never leaves this request.
-async function errorCodeFrom(err: unknown, data: unknown): Promise<string | undefined> {
-  if (data && typeof data === 'object' && 'error' in data && typeof data.error === 'string') return data.error;
-  const ctx = err && typeof err === 'object' && 'context' in err ? err.context as Response | undefined : undefined;
-  if (ctx && typeof ctx.json === 'function') {
-    try {
-      const body = await ctx.json();
-      if (body?.error) return body.error as string;
-    } catch { /* not JSON */ }
-  }
-  return undefined;
-}
-
 async function signInWithTokenHash(tokenHash: string) {
   return supabase.auth.verifyOtp({ token_hash: tokenHash, type: 'magiclink' });
 }
