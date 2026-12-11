@@ -141,6 +141,13 @@
       "when": 1796970412010,
       "tag": "0019_account_data_integrity",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796970413010,
+      "tag": "0020_progressive_pin_lockout",
+      "breakpoints": true
     }
   ]
 }

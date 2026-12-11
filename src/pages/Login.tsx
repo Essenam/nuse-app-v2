@@ -13,6 +13,8 @@ import { PhoneInput } from '@/components/PhoneInput';
 import { defaultLanguageForCountry } from '@/lib/defaultLanguageForCountry';
 import { setLanguage, getLanguage } from '@/lib/i18n';
 import LangToggle from '@/components/LangToggle';
+import { countdown, waitLabel } from '@/lib/lockoutTime';
+import { WRONG_TRIES_KEY } from '@/components/PinChangeBanner';
 import { getRememberedUser, forgetRememberedUser, maskPhone } from '@/lib/rememberedUser';
 import { defaultCurrencyForCountry } from '@/lib/defaultCurrencyForCountry';
 import { PHONE_VERIFICATION_REQUIRED, SELF_SIGNUP_ENABLED, LOGIN_MAX_ATTEMPTS } from '@/lib/featureFlags';
@@ -133,7 +135,11 @@ export default function Login() {
       let signInErr: unknown = loginErr || (code ? new Error(code) : null);
 
       if (!code && loginData?.token_hash) {
+        // Set before signing in: the app opens as soon as the session exists.
+        const wrong = Number(loginData.wrong_tries) || 0;
+        if (wrong > 0) sessionStorage.setItem(WRONG_TRIES_KEY, String(wrong));
         const { error: otpErr } = await signInWithTokenHash(loginData.token_hash);
+        if (otpErr) sessionStorage.removeItem(WRONG_TRIES_KEY);
         signInErr = otpErr;
       }
 
@@ -141,7 +147,7 @@ export default function Login() {
         const secs = Number(loginData?.seconds_left) || 15 * 60;
         setPin('');
         setLockSeconds(secs);
-        setError(t('accountLocked', { minutes: Math.max(1, Math.ceil(secs / 60)) }));
+        setError(t('accountLocked', { wait: waitLabel(secs) }));
         return;
       }
 
@@ -478,7 +484,7 @@ export default function Login() {
             {loading
               ? '...'
               : lockSeconds > 0
-                ? `${Math.floor(lockSeconds / 60)}:${String(lockSeconds % 60).padStart(2, '0')}`
+                ? countdown(lockSeconds)
                 : t('login')}
           </Button>
           <button type="button" onClick={() => { setForgotOpen(true); setError(''); }} className="w-full text-center text-sm text-primary underline">
