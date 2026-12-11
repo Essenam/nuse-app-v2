@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { setQueueOwner } from '@/lib/offlineQueue';
+import { readAccount, saveAccount } from '@/lib/accountCache';
 import type { User, Session } from '@supabase/supabase-js';
 import type { Tables } from '@/integrations/supabase/types';
 
@@ -56,7 +57,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setProfile(null);
       return null;
     }
+    // No network (or a passing error): keep what this phone already knows,
+    // instead of forgetting her name and settings.
+    if (error) return readAccount(userId)?.profile ?? null;
     setProfile(data);
+    saveAccount(userId, { profile: data });
     return data;
   };
 
@@ -67,12 +72,41 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       supabase.rpc('has_role', { _user_id: userId, _role: 'super_admin' }),
       supabase.from('mfi_staff_orgs').select('org_id').eq('user_id', userId).maybeSingle(),
     ]);
+    // Offline: keep the roles we knew rather than treating everyone as a borrower.
+    if (adminRes.error || superRes.error || mfiSeatRes.error) return;
     const superAdmin = !!superRes.data;
-    setIsSuperAdmin(superAdmin);
-    setIsAdmin(!!adminRes.data || superAdmin);
-    const seat = mfiSeatRes.data;
-    setIsMfiStaff(!!seat);
-    setMfiOrgId(seat?.org_id ?? null);
+    const roles = {
+      isSuperAdmin: superAdmin,
+      isAdmin: !!adminRes.data || superAdmin,
+      isMfiStaff: !!mfiSeatRes.data,
+      mfiOrgId: mfiSeatRes.data?.org_id ?? null,
+    };
+    setIsSuperAdmin(roles.isSuperAdmin);
+    setIsAdmin(roles.isAdmin);
+    setIsMfiStaff(roles.isMfiStaff);
+    setMfiOrgId(roles.mfiOrgId);
+    saveAccount(userId, roles);
+  };
+
+  // Show what this phone knows about her at once; returns false if nothing.
+  const restoreAccount = (userId: string) => {
+    const cached = readAccount(userId);
+    if (!cached) return false;
+    setProfile(cached.profile);
+    setIsAdmin(cached.isAdmin);
+    setIsSuperAdmin(cached.isSuperAdmin);
+    setIsMfiStaff(cached.isMfiStaff);
+    setMfiOrgId(cached.mfiOrgId);
+    return true;
+  };
+
+  const loadAccount = (userId: string) => {
+    // With a saved copy the app opens immediately and refreshes behind the scenes.
+    if (restoreAccount(userId)) setLoading(false);
+    else setLoading(true);
+    return Promise.all([fetchProfile(userId), checkAdmin(userId)])
+      .catch(() => { /* offline: keep the saved copy */ })
+      .finally(() => setLoading(false));
   };
 
   const refreshProfile = async () => {
@@ -89,13 +123,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(session?.user ?? null);
         setQueueOwner(session?.user?.id ?? null);
         if (session?.user) {
-          setLoading(true);
-          setTimeout(() => {
-            Promise.all([
-              fetchProfile(session.user.id),
-              checkAdmin(session.user.id),
-            ]).finally(() => setLoading(false));
-          }, 0);
+          const id = session.user.id;
+          setTimeout(() => { loadAccount(id); }, 0);
         } else {
           setProfile(null);
           setIsAdmin(false);
@@ -112,9 +141,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(session?.user ?? null);
       setQueueOwner(session?.user?.id ?? null);
       if (session?.user) {
-        fetchProfile(session.user.id).then(() =>
-          checkAdmin(session.user.id).then(() => setLoading(false))
-        );
+        loadAccount(session.user.id);
       } else {
         setLoading(false);
       }

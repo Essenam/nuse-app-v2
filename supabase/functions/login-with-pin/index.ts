@@ -78,7 +78,20 @@ Deno.serve(async (req) => {
       return await fail();
     }
 
-    if (cred.locked_until && new Date(cred.locked_until).getTime() > Date.now()) {
+    // Audit H3 (migration 0020): count this attempt before checking the PIN, so
+    // many requests sent at once cannot get past the limit, with progressive
+    // lockouts (15 min, 1 h, then 24 h). If 0020 is not applied yet, the
+    // previous checks below are used instead.
+    const { data: claimData, error: claimErr } = await admin.rpc('claim_pin_attempt', { _user_id: profile.id });
+    const claim = claimErr ? null : (claimData as {
+      allowed?: boolean; locks_if_wrong?: boolean; attempts_left?: number; seconds_left?: number;
+    } | null);
+    if (claimErr) console.error('login-with-pin: claim_pin_attempt unavailable, using previous lockout', claimErr.message);
+
+    if (claim && !claim.allowed) {
+      return json(req, { error: 'too_many_attempts', seconds_left: Number(claim.seconds_left) || LOCK_MINUTES * 60 });
+    }
+    if (!claim && cred.locked_until && new Date(cred.locked_until).getTime() > Date.now()) {
       const secondsLeft = Math.ceil(
         (new Date(cred.locked_until).getTime() - Date.now()) / 1000,
       );
@@ -88,6 +101,14 @@ Deno.serve(async (req) => {
     const ok = await verifyPin(pin, cred.pin_hash);
 
     if (!ok) {
+      if (claim) {
+        // Also counted per phone number (covers unknown numbers the same way).
+        await admin.rpc('record_login_failure', { _phone: digits });
+        if (claim.locks_if_wrong) {
+          return json(req, { error: 'too_many_attempts', seconds_left: Number(claim.seconds_left) || LOCK_MINUTES * 60 });
+        }
+        return json(req, { error: 'invalid_credentials', attempts_left: Math.max(0, Number(claim.attempts_left ?? 0)) });
+      }
       const fails = (cred.failed_attempts ?? 0) + 1;
       if (fails >= MAX_ATTEMPTS) {
         const lockedUntil = new Date(Date.now() + LOCK_MINUTES * 60_000).toISOString();
@@ -104,10 +125,18 @@ Deno.serve(async (req) => {
       return await fail();
     }
 
-    await admin
-      .from('pin_credentials')
-      .update({ failed_attempts: 0, locked_until: null })
-      .eq('user_id', profile.id);
+    // Right PIN: clear the counters, and learn how many wrong PINs were tried
+    // on her account since her last sign-in so the app can warn her.
+    let wrongTries = 0;
+    if (claim) {
+      const { data: n } = await admin.rpc('pin_login_succeeded', { _user_id: profile.id });
+      wrongTries = Math.max(0, Number(n) || 0);
+    } else {
+      await admin
+        .from('pin_credentials')
+        .update({ failed_attempts: 0, locked_until: null })
+        .eq('user_id', profile.id);
+    }
     await admin.rpc('clear_login_attempts', { _phone: digits });
 
     // Resolve the account's email and mint a one-time token (no email is sent).
@@ -128,7 +157,7 @@ Deno.serve(async (req) => {
       return json(req, { error: 'internal_error' }, 500);
     }
 
-    return json(req, { ok: true, token_hash: tokenHash });
+    return json(req, { ok: true, token_hash: tokenHash, wrong_tries: wrongTries });
   } catch (err) {
     console.error('login-with-pin error', err);
     return json(req, { error: 'internal_error' }, 500);

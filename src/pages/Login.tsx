@@ -13,6 +13,8 @@ import { PhoneInput } from '@/components/PhoneInput';
 import { defaultLanguageForCountry } from '@/lib/defaultLanguageForCountry';
 import { setLanguage, getLanguage } from '@/lib/i18n';
 import LangToggle from '@/components/LangToggle';
+import { countdown, waitLabel } from '@/lib/lockoutTime';
+import { WRONG_TRIES_KEY } from '@/components/PinChangeBanner';
 import { getRememberedUser, forgetRememberedUser, maskPhone } from '@/lib/rememberedUser';
 import { defaultCurrencyForCountry } from '@/lib/defaultCurrencyForCountry';
 import { PHONE_VERIFICATION_REQUIRED, SELF_SIGNUP_ENABLED, LOGIN_MAX_ATTEMPTS } from '@/lib/featureFlags';
@@ -20,23 +22,11 @@ import {
   submitPinResetRequest,
 } from '@/lib/pilotAuth';
 import type { Country } from 'react-phone-number-input';
-import { errorMessage } from '@/lib/errors';
+import { errorMessage, errorCodeFrom } from '@/lib/errors';
 
 // The PIN is verified server-side by the login-with-pin edge function, which
 // returns a one-time token we exchange for a session. The PIN is never used as
 // an auth password and never leaves this request.
-async function errorCodeFrom(err: unknown, data: unknown): Promise<string | undefined> {
-  if (data && typeof data === 'object' && 'error' in data && typeof data.error === 'string') return data.error;
-  const ctx = err && typeof err === 'object' && 'context' in err ? err.context as Response | undefined : undefined;
-  if (ctx && typeof ctx.json === 'function') {
-    try {
-      const body = await ctx.json();
-      if (body?.error) return body.error as string;
-    } catch { /* not JSON */ }
-  }
-  return undefined;
-}
-
 async function signInWithTokenHash(tokenHash: string) {
   return supabase.auth.verifyOtp({ token_hash: tokenHash, type: 'magiclink' });
 }
@@ -133,7 +123,11 @@ export default function Login() {
       let signInErr: unknown = loginErr || (code ? new Error(code) : null);
 
       if (!code && loginData?.token_hash) {
+        // Set before signing in: the app opens as soon as the session exists.
+        const wrong = Number(loginData.wrong_tries) || 0;
+        if (wrong > 0) sessionStorage.setItem(WRONG_TRIES_KEY, String(wrong));
         const { error: otpErr } = await signInWithTokenHash(loginData.token_hash);
+        if (otpErr) sessionStorage.removeItem(WRONG_TRIES_KEY);
         signInErr = otpErr;
       }
 
@@ -141,7 +135,7 @@ export default function Login() {
         const secs = Number(loginData?.seconds_left) || 15 * 60;
         setPin('');
         setLockSeconds(secs);
-        setError(t('accountLocked', { minutes: Math.max(1, Math.ceil(secs / 60)) }));
+        setError(t('accountLocked', { wait: waitLabel(secs) }));
         return;
       }
 
@@ -478,7 +472,7 @@ export default function Login() {
             {loading
               ? '...'
               : lockSeconds > 0
-                ? `${Math.floor(lockSeconds / 60)}:${String(lockSeconds % 60).padStart(2, '0')}`
+                ? countdown(lockSeconds)
                 : t('login')}
           </Button>
           <button type="button" onClick={() => { setForgotOpen(true); setError(''); }} className="w-full text-center text-sm text-primary underline">
