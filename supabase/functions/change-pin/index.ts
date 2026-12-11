@@ -55,6 +55,13 @@ Deno.serve(async (req) => {
       return json(req, { error: 'change_failed' }, 400);
     }
 
+    // The forced "change your PIN" flag is cleared here, server-side.
+    const { error: flagErr } = await admin
+      .from('profiles')
+      .update({ must_change_pin: false })
+      .eq('id', userData.user.id);
+    if (flagErr) console.error('change-pin flag error', flagErr);
+
     return json(req, { ok: true });
   } catch (err) {
     console.error('change-pin error', err);

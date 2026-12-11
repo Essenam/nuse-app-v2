@@ -14,4 +14,8 @@ export const enProfile: Record<string, string> = {
   profileSaved: "Profile saved",
   profilePro: "Pro",
   profilePhoto: "My photo",
+  crashTitle: "Oops, something went wrong",
+  crashBody: "Nuse hit a problem on this screen. Your data is safe.",
+  crashRetry: "Try again",
+  crashHome: "Back to home",
 };

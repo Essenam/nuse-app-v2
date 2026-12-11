@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { setQueueOwner } from '@/lib/offlineQueue';
 import type { User, Session } from '@supabase/supabase-js';
 import type { Tables } from '@/integrations/supabase/types';
 
@@ -86,6 +87,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       (_event, session) => {
         setSession(session);
         setUser(session?.user ?? null);
+        setQueueOwner(session?.user?.id ?? null);
         if (session?.user) {
           setLoading(true);
           setTimeout(() => {
@@ -108,6 +110,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
       setUser(session?.user ?? null);
+      setQueueOwner(session?.user?.id ?? null);
       if (session?.user) {
         fetchProfile(session.user.id).then(() =>
           checkAdmin(session.user.id).then(() => setLoading(false))

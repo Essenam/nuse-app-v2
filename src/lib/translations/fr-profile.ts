@@ -14,4 +14,8 @@ export const frProfile: Record<string, string> = {
   profileSaved: "Profil enregistré",
   profilePro: "Pro",
   profilePhoto: "Ma photo",
+  crashTitle: "Oups, un petit souci",
+  crashBody: "Nuse a rencontré un problème sur cet écran. Vos données sont en sécurité.",
+  crashRetry: "Réessayer",
+  crashHome: "Retour à l'accueil",
 };
