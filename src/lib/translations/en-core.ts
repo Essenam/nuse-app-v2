@@ -54,6 +54,8 @@ export const enCore: Record<string, string> = {
   "deleted": "Transaction deleted",
   "createAccount": "Create Account",
   "welcomeBack": "Welcome back!",
+  "welcomeBackName": "Welcome back, {name}!",
+  "notYouOtherNumber": "Not you? Use another number",
   "getStarted": "Get Started",
   "welcomeNuse": "Welcome to Nuse",
   "welcomeNuseDesc": "Nuse helps you track your money, understand your business, and grow. Let's take 2 minutes to set up your profile.",

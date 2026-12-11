@@ -6,7 +6,8 @@ import { businessTypes, workLocations, CategoryItem } from '@/lib/categories';
 import { updateProfile } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 import { addSelfDeclaredLoan } from '@/lib/mfiApi';
-import { t } from '@/lib/i18n';
+import { t, getLanguage } from '@/lib/i18n';
+import LangToggle from '@/components/LangToggle';
 import { useLanguage } from '@/lib/useLanguage';
 
 const CONSENT_VERSION = '2026-09-pilot-1';
@@ -98,6 +99,7 @@ export default function Onboarding() {
         business_types: types,
         work_location: location,
         onboarding_complete: true,
+        language: getLanguage(),
       });
 
       if (hasLoan && lenderName.trim() && Number(loanAmount) > 0) {
@@ -187,9 +189,11 @@ export default function Onboarding() {
           <h1 className="text-3xl font-bold text-foreground mb-3">
             {t('welcomeNuse')}, {profile?.name}!
           </h1>
-          <p className="text-muted-foreground mb-10 text-base leading-relaxed">
+          <p className="text-muted-foreground mb-8 text-base leading-relaxed">
             {t('welcomeNuseDesc')}
           </p>
+          {/* The only time the language is asked. */}
+          <div className="flex justify-center mb-8"><LangToggle /></div>
           <Button onClick={() => setStep(0)} className="w-full h-14 text-lg font-bold rounded-2xl">
             {t('letsGo')} →
           </Button>

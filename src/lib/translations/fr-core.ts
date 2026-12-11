@@ -55,6 +55,8 @@ export const frCore: Record<string, string> = {
   "deleted": "Transaction supprimée",
   "createAccount": "Créer un compte",
   "welcomeBack": "Bon retour !",
+  "welcomeBackName": "Bon retour, {name} !",
+  "notYouOtherNumber": "Ce n'est pas vous ? Utiliser un autre numéro",
   "getStarted": "Commencer",
   "welcomeNuse": "Bienvenue sur Nuse",
   "welcomeNuseDesc": "Nuse vous aide à suivre votre argent, comprendre votre commerce et grandir. Prenons 2 minutes pour configurer votre profil.",

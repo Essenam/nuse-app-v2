@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import { forgetRememberedUser } from '@/lib/rememberedUser';
 
 // Sign-in lockout is handled entirely by the login-with-pin server function.
 
@@ -56,4 +57,6 @@ export async function deleteMyAccount(): Promise<void> {
   const { data, error } = await supabase.functions.invoke('delete-my-account', { body: {} });
   if (error) throw error;
   if (data?.error) throw new Error(data.error);
+  // This phone should no longer offer her account at sign-in.
+  forgetRememberedUser();
 }
