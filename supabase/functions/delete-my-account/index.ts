@@ -9,6 +9,25 @@ const json = (body: unknown, status = 200) =>
     headers: { ...getCorsHeaders(currentReq), "Content-Type": "application/json" },
   });
 
+const PHOTOS = "user-photos";
+
+// Deletes every file under {uid}/ in the photos bucket (avatar/, products/, root).
+// A failure is logged and does not stop the account deletion.
+// deno-lint-ignore no-explicit-any
+async function removeUserPhotos(admin: any, uid: string) {
+  for (const folder of [`${uid}/avatar`, `${uid}/products`, uid]) {
+    for (let round = 0; round < 50; round++) {
+      const { data, error } = await admin.storage.from(PHOTOS).list(folder, { limit: 1000 });
+      if (error) { console.error(`delete-my-account: list ${folder}:`, error.message); break; }
+      // Files have an id; sub-folders come back with id null.
+      const files = (data ?? []).filter((f: { id: string | null }) => f.id).map((f: { name: string }) => `${folder}/${f.name}`);
+      if (!files.length) break;
+      const { error: rmErr } = await admin.storage.from(PHOTOS).remove(files);
+      if (rmErr) { console.error(`delete-my-account: remove ${folder}:`, rmErr.message); break; }
+    }
+  }
+}
+
 Deno.serve(async (req) => {
   currentReq = req;
   if (req.method === "OPTIONS") return new Response("ok", { headers: getCorsHeaders(req) });
@@ -36,8 +55,23 @@ Deno.serve(async (req) => {
       return json({ error: "staff_account" }, 403);
     }
 
-    // Remove all data owned by this user, then the auth account itself.
+    // Private photos (profile picture, products) in the user's own folder.
+    await removeUserPhotos(admin, uid);
+
+    // Remove all data owned by this user (children before parents),
+    // then the auth account itself.
     for (const table of [
+      "debt_repayments",
+      "product_sales",
+      "savings_contributions",
+      "customer_debts",
+      "products",
+      "savings_goals",
+      "insurance_records",
+      "learning_assessment_attempts",
+      "learning_certificates",
+      "inventory_items",
+      "pro_goals",
       "transactions",
       "lesson_progress",
       "self_declared_loans",
@@ -46,6 +80,7 @@ Deno.serve(async (req) => {
       "loan_deferments",
       "loan_payments",
       "loan_applications",
+      "pin_credentials",
     ]) {
       const { error } = await admin.from(table).delete().eq("user_id", uid);
       if (error) console.error(`delete-my-account: ${table}:`, error.message);
