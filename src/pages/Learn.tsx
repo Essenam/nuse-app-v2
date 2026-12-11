@@ -24,7 +24,12 @@ import {
   flatLessons, minCorrectToPass, markLessonStarted, submitFinal, getMyCertificate,
   type Lesson, type Question, type Lang, type FinalResult, type LessonState,
 } from '@/lib/learningApi';
-import { downloadCertificate } from '@/lib/certificatePdf';
+import { loadWithReload } from '@/lib/lazyPage';
+import type { downloadCertificate as DownloadCertificate } from '@/lib/certificatePdf';
+
+// The PDF tools load only when a certificate is downloaded (audit H5).
+const downloadCertificate: typeof DownloadCertificate = async (...args) =>
+  (await loadWithReload(() => import('@/lib/certificatePdf'))).downloadCertificate(...args);
 
 type FullLesson = Lesson & { questions: Question[] };
 type View = { kind: 'path' } | { kind: 'lesson'; lesson: FullLesson } | { kind: 'quiz'; lesson: FullLesson } | { kind: 'final' };

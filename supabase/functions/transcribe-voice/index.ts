@@ -55,7 +55,7 @@ Deno.serve(async (req) => {
     const language = String(form.get('language') ?? 'en');
     const keywordsRaw = String(form.get('keywords') ?? '');
 
-    if (!(file instanceof File) && !(file instanceof Blob)) {
+    if (!(file instanceof Blob)) { // a File is a Blob
       return new Response(JSON.stringify({ error: 'Missing audio file' }), {
         status: 400,
         headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },

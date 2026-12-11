@@ -1,4 +1,5 @@
 import { errorMessage } from '@/lib/errors';
+import { loadWithReload } from '@/lib/lazyPage';
 import { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -11,8 +12,6 @@ import { LogOut, Download, Globe, Wallet, Plus, Trash2, TrendingUp, ChevronRight
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { updateProfile, getTransactions, getTransactionOverview, getLessonProgress, getCustomCategories } from '@/lib/api';
-import { generateUserReportPdf } from '@/lib/userReportPdf';
-import { generateUserReportXlsx } from '@/lib/userReportXlsx';
 import { listSelfDeclaredLoans, addSelfDeclaredLoan, deleteSelfDeclaredLoan } from '@/lib/mfiApi';
 import { supabase } from '@/integrations/supabase/client';
 import { t } from '@/lib/i18n';
@@ -98,12 +97,14 @@ export default function You() {
   const handleExportPdf = async () => {
     const d = await fetchExportData();
     if (!d) return;
+    const { generateUserReportPdf } = await loadWithReload(() => import('@/lib/userReportPdf'));
     generateUserReportPdf(d.displayName, d.txs, d.customCategoryLabels, lang);
   };
 
   const handleExportXlsx = async () => {
     const d = await fetchExportData();
     if (!d) return;
+    const { generateUserReportXlsx } = await loadWithReload(() => import('@/lib/userReportXlsx'));
     generateUserReportXlsx(d.displayName, d.txs, d.customCategoryLabels, lang);
   };
 
