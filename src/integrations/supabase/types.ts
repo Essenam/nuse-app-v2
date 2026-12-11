@@ -14,6 +14,28 @@ export type Database = {
   }
   public: {
     Tables: {
+      ai_usage: {
+        Row: {
+          day: string
+          kind: string
+          units: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          day?: string
+          kind: string
+          units?: number
+          user_id: string
+        }
+        Update: {
+          day?: string
+          kind?: string
+          units?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       app_settings: {
         Row: {
           key: string
@@ -1515,7 +1537,9 @@ export type Database = {
         Row: {
           created_at: string
           failed_attempts: number
+          failed_since_login: number
           locked_until: string | null
+          lockouts: number
           pin_hash: string
           updated_at: string
           user_id: string
@@ -1524,7 +1548,9 @@ export type Database = {
         Insert: {
           created_at?: string
           failed_attempts?: number
+          failed_since_login?: number
           locked_until?: string | null
+          lockouts?: number
           pin_hash: string
           updated_at?: string
           user_id: string
@@ -1532,7 +1558,9 @@ export type Database = {
         Update: {
           created_at?: string
           failed_attempts?: number
+          failed_since_login?: number
           locked_until?: string | null
+          lockouts?: number
           pin_hash?: string
           updated_at?: string
           user_id?: string
@@ -2071,6 +2099,7 @@ export type Database = {
           expires_at: string
         }[]
       }
+      claim_pin_attempt: { Args: { _user_id: string }; Returns: Json }
       clear_login_attempts: { Args: { _phone: string }; Returns: undefined }
       complete_lesson: {
         Args: { _answers: Json; _lesson_key: string }
@@ -2151,6 +2180,7 @@ export type Database = {
         }
         Returns: number
       }
+      pin_login_succeeded: { Args: { _user_id: string }; Returns: number }
       read_email_batch: {
         Args: { batch_size: number; queue_name: string; vt: number }
         Returns: {
@@ -2201,6 +2231,15 @@ export type Database = {
       unlink_client_from_org: {
         Args: { _client_id: string }
         Returns: undefined
+      }
+      use_ai_quota: {
+        Args: {
+          _kind: string
+          _limit: number
+          _units: number
+          _user_id: string
+        }
+        Returns: boolean
       }
       withdraw_loan_application: {
         Args: { _application_id: string }

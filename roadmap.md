@@ -1,6 +1,8 @@
 # Approved code-review repairs
 
 ## Requested deployment verification
+- [x] Apply pending migrations 0020 and 0021; verified history hashes, columns, functions, trigger, quota table, index and server-only access. The tool also recorded identical 0020 SQL as migration 0022.
+- [x] Redeploy login-with-pin, tts-elevenlabs, transcribe-voice and scan-receipt; deployment succeeded and invalid-input/authentication checks returned expected errors without modifying accounts or consuming AI quota.
 - [x] Check whether migrations 0015–0018 are applied (0015–0017 applied; 0018 pending).
 - [x] Apply pending migration 0018 (also recorded by the tool as identical migration 0019); verify history, nine cascading foreign keys, triggers, and indexes.
 - [x] Redeploy change-pin and delete-my-account (deployment tool confirmed success).

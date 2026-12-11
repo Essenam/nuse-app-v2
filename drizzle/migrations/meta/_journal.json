@@ -155,6 +155,13 @@
       "when": 1796970414010,
       "tag": "0021_ai_daily_quota",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796974144626,
+      "tag": "0022_progressive_pin_lockout",
+      "breakpoints": true
     }
   ]
 }
