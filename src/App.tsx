@@ -26,6 +26,7 @@ import AppHeader from '@/components/AppHeader';
 import Brand from '@/components/Brand';
 import OfflineBanner from '@/components/OfflineBanner';
 import PinChangeBanner from '@/components/PinChangeBanner';
+import RememberThisUser from '@/components/RememberThisUser';
 const Login = lazyPage(() => import('@/pages/Login'));
 const PartnerLogin = lazyPage(() => import('@/pages/PartnerLogin'));
 const Onboarding = lazyPage(() => import('@/pages/Onboarding'));
@@ -211,6 +212,7 @@ function AppRoutes() {
       <BrowserRouter>
         <OfflineBanner />
         <PinChangeBanner />
+        <RememberThisUser />
         <Routes>
           <Route path="/pro" element={<ProLayout />}>
             <Route index element={<ProDashboard />} />
@@ -247,6 +249,7 @@ function AppRoutes() {
     <BrowserRouter>
       <OfflineBanner />
       <PinChangeBanner />
+      <RememberThisUser />
       <AppHeader />
       <main id="main-content">
       <Suspense fallback={<PageLoading />}>

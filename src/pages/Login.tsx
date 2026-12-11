@@ -11,7 +11,9 @@ import { MessageCircle } from 'lucide-react';
 import Brand from '@/components/Brand';
 import { PhoneInput } from '@/components/PhoneInput';
 import { defaultLanguageForCountry } from '@/lib/defaultLanguageForCountry';
-import { setLanguage } from '@/lib/i18n';
+import { setLanguage, getLanguage } from '@/lib/i18n';
+import LangToggle from '@/components/LangToggle';
+import { getRememberedUser, forgetRememberedUser, maskPhone } from '@/lib/rememberedUser';
 import { defaultCurrencyForCountry } from '@/lib/defaultCurrencyForCountry';
 import { PHONE_VERIFICATION_REQUIRED, SELF_SIGNUP_ENABLED, LOGIN_MAX_ATTEMPTS } from '@/lib/featureFlags';
 import {
@@ -41,31 +43,16 @@ async function signInWithTokenHash(tokenHash: string) {
 
 type SignupStep = 'phone' | 'verify' | 'profile';
 
-function LangToggle() {
-  const { language, changeLanguage } = useLanguage();
-  return (
-    <div className="flex items-center gap-1 bg-muted rounded-full p-1">
-      {(['fr', 'en'] as const).map(l => (
-        <button
-          key={l}
-          onClick={() => { setLanguage(l); changeLanguage(l); }}
-          className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors ${
-            language === l ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
-          }`}
-        >
-          {l === 'fr' ? 'Français' : 'English'}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 export default function Login() {
-  useLanguage();
+  const { changeLanguage } = useLanguage();
   const [isSignup, setIsSignup] = useState(false);
 
+  // The person who last signed in on this phone: she only types her PIN.
+  const [remembered, setRemembered] = useState(getRememberedUser);
+  const forgetMe = () => { forgetRememberedUser(); setRemembered(null); setLoginPhone(''); setPin(''); setError(''); };
+
   // Login state
-  const [loginPhone, setLoginPhone] = useState('');
+  const [loginPhone, setLoginPhone] = useState(() => getRememberedUser()?.phone ?? '');
   const [loginCountry, setLoginCountry] = useState<Country | undefined>();
   const [pin, setPin] = useState('');
   const [error, setError] = useState('');
@@ -75,6 +62,13 @@ export default function Login() {
   const [step, setStep] = useState<SignupStep>('phone');
   const [signupPhone, setSignupPhone] = useState('');
   const [signupCountry, setSignupCountry] = useState<Country | undefined>();
+  // Language is chosen once, at sign-up. Until she picks one, it follows her country.
+  const [langPicked, setLangPicked] = useState(false);
+  useEffect(() => {
+    if (!isSignup || langPicked || !signupCountry) return;
+    const l = defaultLanguageForCountry(signupCountry);
+    setLanguage(l); changeLanguage(l);
+  }, [isSignup, langPicked, signupCountry, changeLanguage]);
   const [waLink, setWaLink] = useState<string | null>(null);
   const [waOpened, setWaOpened] = useState(false);
   const [otpCode, setOtpCode] = useState('');
@@ -92,7 +86,7 @@ export default function Login() {
   const [resetBusy, setResetBusy] = useState(false);
   const [adminWhatsapp, setAdminWhatsapp] = useState<string | null>(null);
   const [resetName, setResetName] = useState('');
-  const [resetPhone, setResetPhone] = useState('');
+  const [resetPhone, setResetPhone] = useState(() => getRememberedUser()?.phone ?? '');
 
   useEffect(() => {
     if (!forgotOpen) return;
@@ -247,7 +241,7 @@ export default function Login() {
     if (PHONE_VERIFICATION_REQUIRED && !verifyToken) { setError(t('codeExpired')); setStep('phone'); return; }
     setLoading(true);
     try {
-      const language = defaultLanguageForCountry(signupCountry);
+      const language = getLanguage();
       const currency = defaultCurrencyForCountry(signupCountry);
       const body: Record<string, unknown> = {
         phone: signupPhone, name: signupName.trim(), pin: signupPin, language, currency,
@@ -349,7 +343,7 @@ export default function Login() {
           <div className="flex flex-col items-center mb-6">
             <Brand size="lg" showWordmark />
             <p className="text-muted-foreground text-lg mt-2">{t('getStarted')}</p>
-            <div className="mt-3"><LangToggle /></div>
+            {step === 'phone' && <div className="mt-3"><LangToggle onPick={() => setLangPicked(true)} /></div>}
           </div>
 
           {step === 'phone' && (
@@ -448,16 +442,22 @@ export default function Login() {
       <div className="w-full max-w-sm">
         <div className="flex flex-col items-center mb-8">
           <Brand size="lg" showWordmark />
-          <p className="text-muted-foreground text-lg mt-2">{t('welcomeBack')}</p>
-          <div className="mt-3"><LangToggle /></div>
+          <p className="text-muted-foreground text-lg mt-2">
+            {remembered?.firstName ? t('welcomeBackName', { name: remembered.firstName }) : t('welcomeBack')}
+          </p>
+          {remembered && (
+            <p className="mt-1 text-sm text-muted-foreground tabular-nums" aria-label={t('phone')}>{maskPhone(remembered.phone)}</p>
+          )}
         </div>
         <form onSubmit={handleLogin} className="space-y-4">
-          <PhoneInput
-            value={loginPhone}
-            onChange={setLoginPhone}
-            onCountryChange={setLoginCountry}
-            placeholder={t('phone')}
-          />
+          {!remembered && (
+            <PhoneInput
+              value={loginPhone}
+              onChange={setLoginPhone}
+              onCountryChange={setLoginCountry}
+              placeholder={t('phone')}
+            />
+          )}
           <div>
             <Input
               placeholder="● ● ● ●"
@@ -465,6 +465,8 @@ export default function Login() {
               inputMode="numeric"
               maxLength={4}
               value={pin}
+              autoFocus={!!remembered}
+              aria-label={t('enterPin')}
               onChange={e => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
               className="h-12 text-center text-2xl tracking-[0.5em] font-bold"
               required
@@ -482,7 +484,12 @@ export default function Login() {
           <button type="button" onClick={() => { setForgotOpen(true); setError(''); }} className="w-full text-center text-sm text-primary underline">
             {t('forgotPin')}
           </button>
-          {SELF_SIGNUP_ENABLED && (
+          {remembered && (
+            <button type="button" onClick={forgetMe} className="w-full text-center text-sm text-muted-foreground underline">
+              {t('notYouOtherNumber')}
+            </button>
+          )}
+          {SELF_SIGNUP_ENABLED && !remembered && (
             <button type="button" onClick={() => { setIsSignup(true); setError(''); resetSignup(); }} className="w-full text-center text-sm text-primary underline">
               {t('createAccount')}
             </button>
