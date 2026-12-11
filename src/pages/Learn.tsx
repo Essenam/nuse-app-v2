@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
 import { cn } from '@/lib/utils';
-import { getLessonProgress, saveLessonProgress } from '@/lib/api';
+import { getLessonProgress, completeLesson } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 import { t } from '@/lib/i18n';
 import { useLanguage } from '@/lib/useLanguage';
@@ -78,8 +78,8 @@ export default function Learn() {
     const lesson = view.lesson;
     return (
       <QuizRunner key={lesson.id} questions={lesson.questions} lang={lang} onBack={back}
-        onFinish={async (_answers, score) => {
-          if (user) { await saveLessonProgress(user.id, lesson.lesson_key, true, score); refreshProgress(); }
+        onFinish={async (answers) => {
+          if (user) { await completeLesson(lesson.lesson_key, answers); refreshProgress(); }
         }}
         result={(score, total) => (
           <ResultCard emoji={score === total ? '🎉' : '👏'} title={score === total ? t('perfectScore') : t('wellDone')}

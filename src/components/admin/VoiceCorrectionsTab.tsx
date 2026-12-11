@@ -46,7 +46,7 @@ async function fetchProfilesLite(): Promise<Profile[]> {
 async function signedUrl(path: string): Promise<string | null> {
   const { data, error } = await supabase.storage
     .from('voice-corrections')
-    .createSignedUrl(path, 60 * 10);
+    .createSignedUrl(path, 60);
   if (error) {
     console.error('signed url', error);
     return null;

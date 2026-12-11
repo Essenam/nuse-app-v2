@@ -89,12 +89,11 @@ Deno.serve(async (req) => {
     // Sign-up only: if this phone already belongs to an account we silently skip code
     // creation but return the SAME response, so the endpoint cannot be used to test
     // whether a phone number is registered with NUSE.
-    const { data: existing } = await admin
+    const { count: existingCount } = await admin
       .from('profiles')
-      .select('id')
-      .eq('phone', normalized)
-      .maybeSingle();
-    if (existing) return genericResponse;
+      .select('id', { count: 'exact', head: true })
+      .eq('phone', normalized);
+    if ((existingCount ?? 0) > 0) return genericResponse;
 
     // Rate limit: at most MAX_REQUESTS_PER_WINDOW code requests per phone per window.
     // Over the limit we also return the generic response (no new code created).
@@ -111,12 +110,8 @@ Deno.serve(async (req) => {
     const codeHash = await sha256Hex(`${normalized}:${code}`);
     const expiresAt = new Date(Date.now() + CODE_TTL_MINUTES * 60_000).toISOString();
 
-    // Invalidate prior unverified codes for this phone
-    await admin
-      .from('phone_verifications')
-      .delete()
-      .eq('phone', normalized)
-      .is('verified_at', null);
+    // Earlier pending codes are left alone: each code is checked with its own private request id,
+    // so a stranger asking for a code cannot cancel someone else's. Old rows expire on their own.
 
     const { error: insertErr } = await admin.from('phone_verifications').insert({
       phone: normalized,

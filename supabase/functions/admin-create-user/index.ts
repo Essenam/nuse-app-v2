@@ -59,6 +59,24 @@ Deno.serve(async (req) => {
     const body = await req.json();
     const action = body.action as "create" | "reset";
 
+    // Only a super admin may reset or delete an admin or super admin account.
+    const guardTarget = async (targetId: string): Promise<Response | null> => {
+      if (isSuper) return null;
+      const { data: privileged } = await admin
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", targetId)
+        .in("role", ["admin", "super_admin"])
+        .limit(1);
+      if (privileged && privileged.length > 0) {
+        return new Response(JSON.stringify({ error: "Forbidden — super admin only" }), {
+          status: 403,
+          headers: { ...getCorsHeaders(req), "Content-Type": "application/json" },
+        });
+      }
+      return null;
+    };
+
     if (action === "create") {
       const name = String(body.name ?? "").trim();
       const phone = String(body.phone ?? "").trim();
@@ -162,6 +180,9 @@ Deno.serve(async (req) => {
         });
       }
 
+      const denied = await guardTarget(targetUserId);
+      if (denied) return denied;
+
       const pin = generatePin();
 
       const { error: updErr } = await admin.from("pin_credentials").upsert(
@@ -207,6 +228,9 @@ Deno.serve(async (req) => {
           headers: { ...getCorsHeaders(req), "Content-Type": "application/json" },
         });
       }
+
+      const deniedDel = await guardTarget(targetUserId);
+      if (deniedDel) return deniedDel;
 
       // Best-effort clean up app data first
       await admin.from("profiles").delete().eq("id", targetUserId);

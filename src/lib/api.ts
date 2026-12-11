@@ -167,16 +167,11 @@ export async function getLessonProgress(userId: string) {
   return data || [];
 }
 
-export async function saveLessonProgress(userId: string, lessonId: string, completed: boolean, quizScore: number) {
-  const { error } = await supabase
-    .from('lesson_progress')
-    .upsert({
-      user_id: userId,
-      lesson_id: lessonId,
-      completed,
-      quiz_score: quizScore,
-    }, { onConflict: 'user_id,lesson_id' });
+// Completion is recorded by the server from the quiz answers, never set directly by the app.
+export async function completeLesson(lessonKey: string, answers: Record<string, number>) {
+  const { data, error } = await supabase.rpc('complete_lesson', { _lesson_key: lessonKey, _answers: answers });
   if (error) throw error;
+  return data as number;
 }
 
 // Admin: get all profiles

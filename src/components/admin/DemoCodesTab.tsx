@@ -32,8 +32,10 @@ interface DemoCodeRow {
 function generateCode(investorName: string): string {
   const slug = investorName.trim().split(/\s+/)[0].toUpperCase().replace(/[^A-Z]/g, '').slice(0, 8) || 'GUEST';
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const bytes = new Uint8Array(8);
+  crypto.getRandomValues(bytes);
   let suffix = '';
-  for (let i = 0; i < 4; i++) suffix += chars[Math.floor(Math.random() * chars.length)];
+  for (const b of bytes) suffix += chars[b % chars.length];
   return `${slug}-${suffix}`;
 }
 
