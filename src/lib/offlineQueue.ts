@@ -21,20 +21,31 @@ export interface PendingStockSale {
 }
 
 export type PendingOp =
-  | { id: string; kind: 'insert'; payload: TablesInsert<'transactions'>; stockSale?: PendingStockSale; createdAt: number; attempts?: number }
-  | { id: string; kind: 'financial_write'; write: PendingFinancialWrite; createdAt: number; attempts?: number }
-  | { id: string; kind: 'stock_sale'; sale: PendingStockSale; createdAt: number; attempts?: number }
-  | { id: string; kind: 'update'; rowId: string; payload: TablesUpdate<'transactions'>; createdAt: number; attempts?: number }
-  | { id: string; kind: 'delete'; rowId: string; createdAt: number; attempts?: number };
+  | { id: string; kind: 'insert'; payload: TablesInsert<'transactions'>; stockSale?: PendingStockSale; createdAt: number; attempts?: number; ownerId?: string }
+  | { id: string; kind: 'financial_write'; write: PendingFinancialWrite; createdAt: number; attempts?: number; ownerId?: string }
+  | { id: string; kind: 'stock_sale'; sale: PendingStockSale; createdAt: number; attempts?: number; ownerId?: string }
+  | { id: string; kind: 'update'; rowId: string; payload: TablesUpdate<'transactions'>; createdAt: number; attempts?: number; ownerId?: string }
+  | { id: string; kind: 'delete'; rowId: string; createdAt: number; attempts?: number; ownerId?: string };
 
 const KEY = 'nuse_pending_ops';
+
+// Who is signed in on this phone. Each pending op remembers its owner so that,
+// on a shared phone, A's offline sales are never sent with B's session.
+let currentOwner: string | null = null;
+export function setQueueOwner(userId: string | null) { currentOwner = userId; }
+
+/** May this op be sent with the session of `userId`? Ops from older builds have no owner. */
+export function belongsTo(op: PendingOp, userId: string): boolean {
+  return !op.ownerId || op.ownerId === userId;
+}
 
 export async function getQueue(): Promise<PendingOp[]> {
   return ((await get<PendingOp[]>(KEY)) || []);
 }
 
 export async function enqueue(op: PendingOp) {
-  await update<PendingOp[]>(KEY, q => [...(q ?? []), op]);
+  const owned = op.ownerId || !currentOwner ? op : { ...op, ownerId: currentOwner };
+  await update<PendingOp[]>(KEY, q => [...(q ?? []), owned]);
   emitChange(await queueLength());
 }
 

@@ -1,3 +1,4 @@
+import { readShopName } from '@/lib/shopName';
 import { errorName } from '@/lib/errors';
 import { useEffect, useState } from 'react';
 import { Download, Send } from 'lucide-react';
@@ -23,13 +24,14 @@ export default function ReceiptDialog({ tx, onClose }: { tx: Tx | null; onClose:
   const [url, setUrl] = useState<string | null>(null);
 
   const number = tx ? receiptNumber(tx.id, tx.date) : '';
+  const seller = readShopName(profile?.id, profile) || profile?.name || '';
 
   useEffect(() => {
     if (!tx) return;
     let alive = true;
     const timer = setTimeout(async () => {
       const b = await drawReceipt({
-        number, date: tx.date, seller: profile?.name || 'Nuse', sellerPhone: showPhone ? profile?.phone : undefined,
+        number, date: tx.date, seller: seller || 'Nuse', sellerPhone: showPhone ? profile?.phone : undefined,
         customer: customer.trim() || undefined,
         item: stripPendingPrefix(tx.description) || catLabel(tx.category || 'sales'),
         amount: Number(tx.amount), locale: language === 'en' ? 'en-US' : 'fr-FR',
@@ -39,10 +41,10 @@ export default function ReceiptDialog({ tx, onClose }: { tx: Tx | null; onClose:
       setBlob(b); setUrl(u => { if (u) URL.revokeObjectURL(u); return URL.createObjectURL(b); });
     }, 250);
     return () => { alive = false; clearTimeout(timer); };
-  }, [tx, number, customer, showPhone, language, profile?.name, profile?.phone]);
+  }, [tx, number, customer, showPhone, language, seller, profile?.phone]);
 
   const fileName = `recu-${number}.png`;
-  const message = t('rcMessage', { name: customer.trim() || '', amount: Number(tx?.amount ?? 0).toLocaleString(), seller: profile?.name || '', link: INVITE }).replace(/\s+,/, ',');
+  const message = t('rcMessage', { name: customer.trim() || '', amount: Number(tx?.amount ?? 0).toLocaleString(), seller, link: INVITE }).replace(/\s+,/, ',');
 
   function download() {
     if (!url) return;

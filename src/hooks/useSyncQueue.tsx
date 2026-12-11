@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { getQueue, removeFromQueue, subscribeQueue, queueLength, bumpAttempts } from '@/lib/offlineQueue';
+import { getQueue, removeFromQueue, subscribeQueue, queueLength, bumpAttempts, belongsTo } from '@/lib/offlineQueue';
 import { isNetworkError } from '@/lib/api';
 import { useToast } from '@/hooks/use-toast';
 import { t } from '@/lib/i18n';
@@ -28,18 +28,22 @@ function isPermanentRejection(error: unknown): boolean {
   return false;
 }
 
-async function flush(
+export async function flush(
   onProgress: (count: number) => void,
   onRejected: (count: number) => void,
 ): Promise<void> {
   if (flushing) return;
   flushing = true;
   try {
+    const { data: { session } } = await supabase.auth.getSession();
+    const me = session?.user?.id;
+    if (!me) return;
     let queue = await getQueue();
     let index = 0;
     let rejected = 0;
     while (index < queue.length && navigator.onLine) {
       const op = queue[index];
+      if (!belongsTo(op, me)) { index++; continue; } // another account's op: keep it for her
       try {
         if (op.kind === 'insert') {
           const { error } = await supabase.from('transactions').insert(op.payload);

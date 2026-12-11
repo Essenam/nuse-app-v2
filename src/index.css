@@ -17,19 +17,19 @@
     --primary: 276 52% 22%;
     --primary-foreground: 30 33% 97%;
 
-    --secondary: 8 45% 70%;
+    --secondary: 8 68% 66%;
     --secondary-foreground: 276 52% 18%;
 
     --muted: 276 15% 94%;
     --muted-foreground: 276 12% 42%;
 
-    --accent: 8 50% 92%;
+    --accent: 8 75% 93%;
     --accent-foreground: 276 52% 22%;
 
     --destructive: 4 74% 52%;
     --destructive-foreground: 0 0% 100%;
 
-    --success: 142 45% 42%;
+    --success: 150 62% 36%;
     --success-foreground: 0 0% 100%;
 
     --warning: 35 92% 45%;
@@ -40,6 +40,13 @@
     --ring: 276 52% 22%;
 
     --radius: 0.875rem;
+
+    /* Vivid accents (same aubergine + rose family, turned up) */
+    --plum: 290 55% 38%;
+    --rose: 350 78% 62%;
+    --coral: 14 88% 62%;
+    --gold: 40 95% 55%;
+    --teal: 172 60% 36%;
 
     --sidebar-background: 30 33% 97%;
     --sidebar-foreground: 276 30% 15%;
@@ -52,6 +59,50 @@
   }
 }
 
+@layer components {
+  /* Home hero: aubergine → plum → rose */
+  .nuse-hero {
+    background:
+      radial-gradient(120% 90% at 100% 0%, hsl(var(--rose) / 0.85) 0%, transparent 55%),
+      radial-gradient(90% 80% at 0% 100%, hsl(var(--gold) / 0.35) 0%, transparent 60%),
+      linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(var(--plum)) 70%);
+    color: hsl(var(--primary-foreground));
+  }
+  .nuse-cta {
+    background: linear-gradient(100deg, hsl(var(--coral)) 0%, hsl(var(--rose)) 55%, hsl(var(--plum)) 100%);
+    color: #fff;
+    box-shadow: 0 10px 24px -10px hsl(var(--rose) / 0.7);
+  }
+  .nuse-tile { @apply w-full mb-3 rounded-2xl p-4 flex items-center gap-3 text-left active:scale-[0.98] transition border-0 shadow-sm; }
+  .nuse-tile-icon { @apply w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shrink-0 text-white shadow; }
+  .tile-coral { background: hsl(var(--coral) / 0.12); }
+  .tile-coral .nuse-tile-icon { background: hsl(var(--coral)); }
+  .tile-teal { background: hsl(var(--teal) / 0.12); }
+  .tile-teal .nuse-tile-icon { background: hsl(var(--teal)); }
+  .tile-rose { background: hsl(var(--rose) / 0.12); }
+  .tile-rose .nuse-tile-icon { background: hsl(var(--rose)); }
+  .tile-gold { background: hsl(var(--gold) / 0.16); }
+  .tile-gold .nuse-tile-icon { background: hsl(var(--gold)); }
+}
+
+/* On tablets and computers the phone-width column sits on a soft branded backdrop. */
+@media (min-width: 768px) {
+  body {
+    background:
+      radial-gradient(60% 50% at 0% 0%, hsl(var(--rose) / 0.10), transparent 70%),
+      radial-gradient(60% 50% at 100% 100%, hsl(var(--plum) / 0.10), transparent 70%),
+      hsl(var(--background));
+    background-attachment: fixed;
+  }
+}
+
+@keyframes nuse-pulse-ring {
+  0% { box-shadow: 0 0 0 0 rgba(255,255,255,0.55); }
+  100% { box-shadow: 0 0 0 14px rgba(255,255,255,0); }
+}
+.nuse-pulse { animation: nuse-pulse-ring 1.8s ease-out infinite; }
+@media (prefers-reduced-motion: reduce) { .nuse-pulse { animation: none; } }
+
 @layer base {
   * {
     @apply border-border;
@@ -59,6 +110,7 @@
 
   body {
     @apply bg-background text-foreground;
+    -webkit-font-smoothing: antialiased;
     -webkit-tap-highlight-color: transparent;
   }
 }

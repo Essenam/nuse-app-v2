@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Mic, MicOff, Camera, Upload, Loader2, RotateCcw, ArrowLeft, Check } from 'lucide-react';
 import { saveTransaction, isNetworkError } from '@/lib/api';
 import { SpeakButton } from '@/components/SpeakButton';
+import { talk, spokenNumber } from '@/lib/talkBack';
 
 import { useAuth } from '@/hooks/useAuth';
 import { CategoryItem } from '@/lib/categories';
@@ -132,7 +133,10 @@ export default function EntrySheet({
       const left = await recordStockSale(sale);
       queryClient.invalidateQueries({ queryKey: ['products'] });
       queryClient.invalidateQueries({ queryKey: ['product-sales'] });
-      if (left !== null && stockPick) toast({ title: t('stockNowLeft').replace('{name}', stockPick.product.name).replace('{n}', String(left)), duration: 3000 });
+      if (left !== null && stockPick) {
+        toast({ title: t('stockNowLeft').replace('{name}', stockPick.product.name).replace('{n}', String(left)), duration: 3000 });
+        if (left <= 3) talk(user?.id, 'talkStockLeft', { n: left, name: stockPick.product.name });
+      }
       return 'done';
     } catch (e) {
       if (isNetworkError(e)) {
@@ -173,14 +177,16 @@ export default function EntrySheet({
         } });
         if (result.queued) {
           toast({ title: t('savedOffline') });
+          talk(user.id, 'talkSavedOffline', { amount: spokenNumber(amt) });
           if (stockSale) stockNotice('queued');
           reset(); onClose(); return;
         }
-      } catch { toast({ title: t('saveFailed'), variant: 'destructive' }); return; }
+      } catch { toast({ title: t('saveFailed'), variant: 'destructive' }); talk(user.id, 'talkSaveFailed'); return; }
       queryClient.invalidateQueries({ queryKey: ['debts'] });
       queryClient.invalidateQueries({ queryKey: ['products'] });
       queryClient.invalidateQueries({ queryKey: ['product-sales'] });
       toast({ title: `✓ ${t('saleCreditSaved')} · ${amt.toLocaleString()} CFA`, duration: 2500 });
+      talk(user.id, 'talkCreditSale', { name: custName.trim(), amount: spokenNumber(amt) });
       reset(); onClose(); return;
     }
 
@@ -197,9 +203,11 @@ export default function EntrySheet({
       queued = res.queued;
     } catch (e) {
       toast({ title: t('saveFailed'), variant: 'destructive' });
+      talk(user.id, 'talkSaveFailed');
       return;
     }
     queryClient.invalidateQueries({ queryKey: ['transactions'] });
+    talk(user.id, queued ? 'talkSavedOffline' : activity.txType === 'income' ? 'talkSale' : 'talkExpense', { amount: spokenNumber(amt) });
     let stockStatus: StockStatus = 'done';
     if (stockSale) {
       if (queued) {

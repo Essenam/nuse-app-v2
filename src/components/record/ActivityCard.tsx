@@ -25,7 +25,7 @@ export default function ActivityCard({
       </div>
 
       <div className="text-3xl mb-2">{activity.iconEmoji}</div>
-      <p className={`pr-7 text-sm min-[380px]:text-base font-bold leading-snug break-words ${activity.colorText}`}>{t(activity.labelKey)}</p>
+      <p className={`pr-7 text-sm min-[380px]:text-base font-bold leading-snug break-words hyphens-auto ${activity.colorText}`}>{t(activity.labelKey)}</p>
       <p className="text-[11px] min-[380px]:text-xs leading-snug text-muted-foreground mt-1 break-words">{t(activity.subtitleKey)}</p>
       {todayTotal > 0 && (
         <p className={`text-sm font-semibold mt-2 ${activity.colorText}`}>

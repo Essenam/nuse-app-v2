@@ -11,6 +11,9 @@ import { QueryClient } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persister';
 import { BrowserRouter, Route, Routes, Navigate } from 'react-router-dom';
+import { supabase } from '@/integrations/supabase/client';
+import { forgetAccountData, QUERY_CACHE_KEY } from '@/lib/deviceData';
+import ErrorBoundary from '@/components/ErrorBoundary';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { LanguageProvider } from '@/lib/LanguageContext';
@@ -75,8 +78,15 @@ const queryClient = new QueryClient({
 
 const persister = createSyncStoragePersister({
   storage: typeof window !== 'undefined' ? window.localStorage : undefined,
-  key: 'nuse_rq_cache',
+  key: QUERY_CACHE_KEY,
   throttleTime: 1000,
+});
+
+// On sign-out, drop every cached record of the previous account (audit H4).
+supabase.auth.onAuthStateChange((event) => {
+  if (event !== 'SIGNED_OUT') return;
+  queryClient.clear();
+  Promise.resolve(persister.removeClient()).finally(() => { forgetAccountData(); });
 });
 
 function PartnerDemoApp() {
@@ -271,7 +281,9 @@ const App = () => (
     <LanguageProvider>
       <AuthProvider>
         <TooltipProvider>          <Toaster />
-          <AppRoutes />
+          <ErrorBoundary>
+            <AppRoutes />
+          </ErrorBoundary>
         </TooltipProvider>
       </AuthProvider>
     </LanguageProvider>

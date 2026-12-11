@@ -30,6 +30,7 @@ export const frCore: Record<string, string> = {
   "businessType": "Type d'entreprise",
   "language": "Langue",
   "settings": "Paramètres",
+  "today": "aujourd'hui",
   "exportData": "Télécharger mes données",
   "milestone": "Historique financier",
   "weeklyOverview": "Cette semaine",

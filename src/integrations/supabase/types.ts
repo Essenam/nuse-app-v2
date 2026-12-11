@@ -1752,6 +1752,7 @@ export type Database = {
           name: string
           onboarding_complete: boolean
           phone: string
+          shop_name: string | null
           tier: string
           work_location: string | null
         }
@@ -1770,6 +1771,7 @@ export type Database = {
           name?: string
           onboarding_complete?: boolean
           phone?: string
+          shop_name?: string | null
           tier?: string
           work_location?: string | null
         }
@@ -1787,6 +1789,7 @@ export type Database = {
           name?: string
           onboarding_complete?: boolean
           phone?: string
+          shop_name?: string | null
           tier?: string
           work_location?: string | null
         }

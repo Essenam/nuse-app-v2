@@ -7,7 +7,6 @@ import {
   GraduationCap,
   ArrowUpCircle,
   ArrowDownCircle,
-  Scale,
   Target,
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
@@ -23,6 +22,10 @@ import { SpeakButton } from '@/components/SpeakButton';
 import RemindersCard from '@/components/RemindersCard';
 import DayCloseCard from '@/components/DayCloseCard';
 import { useNavModules } from '@/lib/navPrefs';
+import { welcomeOnce } from '@/lib/talkBack';
+import { readShopName } from '@/lib/shopName';
+import { useAvatar } from '@/hooks/useAvatar';
+import { useEffect } from 'react';
 
 const LESSONS = [
   { id: '1', titleKey: 'lesson1Title', descKey: 'lesson1Desc' },
@@ -38,6 +41,8 @@ export default function Index() {
   const { user, profile } = useAuth();
   const navigate = useNavigate();
   const navMods = useNavModules();
+  const avatar = useAvatar(user?.id);
+  const shop = readShopName(user?.id, profile);
 
   const { data: transactions = [], isSuccess: txReady } = useQuery({
     queryKey: ['transactions', user?.id, 'overview'],
@@ -66,22 +71,51 @@ export default function Index() {
   const hasActivityToday = todayTxs.length > 0;
   const hasAnyActivity   = confirmedTxs.length > 0;
 
+  useEffect(() => {
+    if (txReady) welcomeOnce(user?.id, profile?.name ?? undefined, moneyIn, hasActivityToday);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [txReady, user?.id]);
+
   const locale = language === 'fr' ? 'fr-FR' : 'en-US';
   const todayStr = new Date().toLocaleDateString(locale, { weekday: 'long', month: 'long', day: 'numeric' });
 
   return (
-    <div className="pb-[calc(6rem+env(safe-area-inset-bottom))] px-4 pt-5 max-w-lg mx-auto">
+    <div className="pb-[calc(6rem+env(safe-area-inset-bottom))] px-4 pt-2 max-w-lg mx-auto">
 
-      {/* ── 1. Greeting ── */}
-      <div className="flex items-start justify-between gap-3 mb-6">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-bold leading-tight break-words">
-            {t('hello')}, {profile?.name || t('friend')} 👋
-          </h1>
-          <p className="text-sm text-muted-foreground mt-0.5">{todayStr}</p>
+      {/* ── 1. Hero: greeting + today ── */}
+      <section className="nuse-hero rounded-3xl p-5 mb-4 shadow-lg relative overflow-hidden">
+        <div className="flex items-center gap-3">
+          <button onClick={() => navigate('/you')} aria-label={t('profileTitle')} className="w-14 h-14 rounded-full ring-2 ring-white/70 overflow-hidden shrink-0 bg-white/20 flex items-center justify-center text-xl font-black">
+            {avatar.url ? <img src={avatar.url} alt="" className="w-full h-full object-cover" /> : (profile?.name || '?').slice(0, 1).toUpperCase()}
+          </button>
+          <div className="min-w-0">
+            <h1 className="text-xl min-[380px]:text-2xl font-extrabold leading-tight break-words">
+              {t('hello')}, <span className="whitespace-nowrap">{profile?.name?.trim().split(/\s+/)[0] || t('friend')} 👋</span>
+            </h1>
+            {shop && <p className="text-sm font-bold mt-0.5 break-words">🏪 {shop}</p>}
+          </div>
         </div>
-        {streak > 0 && <StreakChip days={streak} />}
-      </div>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <p className="text-sm opacity-80 capitalize">{todayStr}</p>
+          {streak > 0 && <StreakChip days={streak} className="bg-white/20 text-white" />}
+        </div>
+
+        <div className="mt-5 flex items-end justify-between gap-2">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold uppercase tracking-wider opacity-80">{t('balanceToday')}</p>
+            <p className="text-4xl font-black leading-none mt-1 break-words">
+              {hasActivityToday ? balance.toLocaleString(locale) : '—'}
+              <span className="text-base font-bold opacity-80 ml-1">CFA</span>
+            </p>
+          </div>
+          <SpeakButton textKey="balanceToday" className="w-9 h-9 shrink-0 bg-white/15 hover:bg-white/30" />
+        </div>
+
+        <div className="grid grid-cols-2 gap-2 mt-4">
+          <HeroChip icon={<ArrowUpCircle className="w-4 h-4" />} label={t('moneyInToday')} value={moneyIn} hasData={hasActivityToday} tone="in" locale={locale} />
+          <HeroChip icon={<ArrowDownCircle className="w-4 h-4" />} label={t('moneyOutToday')} value={moneyOut} hasData={hasActivityToday} tone="out" locale={locale} />
+        </div>
+      </section>
 
       <WelcomeBackDialog
         transactions={transactions}
@@ -89,52 +123,18 @@ export default function Index() {
         ready={txReady && lpReady}
       />
 
-      {/* ── 2. Today's Snapshot ── */}
-      <div className="grid grid-cols-2 gap-3 mb-6">
-        <SnapshotCard
-          icon={<ArrowUpCircle className="w-5 h-5" />}
-          iconBg="bg-success/10"
-          iconColor="text-success"
-          label={t('moneyInToday')}
-          labelKey="moneyInToday"
-          value={moneyIn}
-          valueColor="text-success"
-          hasData={hasActivityToday}
-        />
-        <SnapshotCard
-          icon={<ArrowDownCircle className="w-5 h-5" />}
-          iconBg="bg-destructive/10"
-          iconColor="text-destructive"
-          label={t('moneyOutToday')}
-          labelKey="moneyOutToday"
-          value={moneyOut}
-          valueColor="text-destructive"
-          hasData={hasActivityToday}
-        />
-        <SnapshotCard
-          icon={<Scale className="w-5 h-5" />}
-          iconBg="bg-primary/10"
-          iconColor="text-primary"
-          label={t('balanceToday')}
-          labelKey="balanceToday"
-          value={balance}
-          valueColor={balance >= 0 ? 'text-primary' : 'text-destructive'}
-          hasData={hasActivityToday}
-        />
-      </div>
-
-      {/* ── 3. Primary CTA ── */}
+      {/* ── 2. Primary CTA ── */}
       <div className="relative mb-6">
         <Button
           onClick={() => navigate('/record')}
-          className="w-full h-14 text-lg font-bold gap-3 rounded-2xl shadow-md"
+          className="nuse-cta w-full h-16 text-lg font-extrabold gap-3 rounded-2xl hover:opacity-95"
           size="lg"
         >
-          <Mic className="w-5 h-5" />
+          <span className="nuse-pulse w-9 h-9 rounded-full bg-white/20 flex items-center justify-center"><Mic className="w-5 h-5" /></span>
           {t('recordActivity')}
         </Button>
         <div className="absolute right-3 top-1/2 -translate-y-1/2">
-          <SpeakButton textKey="recordActivity" className="bg-primary-foreground/20 hover:bg-primary-foreground/40" />
+          <SpeakButton textKey="recordActivity" className="bg-white/20 hover:bg-white/40" />
         </div>
       </div>
 
@@ -144,9 +144,9 @@ export default function Index() {
 
       <button
         onClick={() => navigate('/debts')}
-        className="w-full mb-6 rounded-2xl border-2 border-primary/25 bg-primary/5 p-4 flex items-center gap-3 text-left active:scale-[0.99] transition"
+        className="nuse-tile tile-coral"
       >
-        <span className="text-3xl">🤝</span>
+        <span className="nuse-tile-icon">🤝</span>
         <span className="flex-1 min-w-0">
           <span className="block font-bold text-base">{t('debtsTitle')}</span>
           <span className="block text-xs text-muted-foreground">{t('debtsHomeSub')}</span>
@@ -157,9 +157,9 @@ export default function Index() {
       {navMods.stock && (
         <button
           onClick={() => navigate('/stock')}
-          className="w-full mb-6 rounded-2xl border-2 border-primary/25 bg-primary/5 p-4 flex items-center gap-3 text-left active:scale-[0.99] transition"
+          className="nuse-tile tile-teal"
         >
-          <span className="text-3xl">📦</span>
+          <span className="nuse-tile-icon">📦</span>
           <span className="flex-1 min-w-0">
             <span className="block font-bold text-base">{t('stockTitle')}</span>
             <span className="block text-xs text-muted-foreground">{t('stockHomeSub')}</span>
@@ -171,9 +171,9 @@ export default function Index() {
       {/* ── Health & Savings ── */}
       <button
         onClick={() => navigate('/health')}
-        className="w-full mb-6 rounded-2xl border-2 border-secondary/30 bg-secondary/5 p-4 flex items-center gap-3 text-left active:scale-[0.99] transition"
+        className="nuse-tile tile-rose"
       >
-        <span className="w-10 h-10 rounded-full bg-secondary/15 text-secondary flex items-center justify-center"><Target className="w-6 h-6" /></span>
+        <span className="nuse-tile-icon"><Target className="w-6 h-6" /></span>
         <span className="flex-1 min-w-0">
           <span className="block font-bold text-base">{t('healthHomeCard')}</span>
           <span className="block text-xs text-muted-foreground">{t('healthHomeCardSub')}</span>
@@ -183,9 +183,9 @@ export default function Index() {
 
       <button
         onClick={() => navigate('/loans')}
-        className="w-full -mt-3 mb-6 rounded-2xl border-2 border-primary/25 bg-primary/5 p-4 flex items-center gap-3 text-left active:scale-[0.99] transition"
+        className="nuse-tile tile-gold mb-6"
       >
-        <span className="text-3xl">📒</span>
+        <span className="nuse-tile-icon">📒</span>
         <span className="flex-1 min-w-0">
           <span className="block font-bold text-base">{t('loansTitle')}</span>
           <span className="block text-xs text-muted-foreground">{t('loansHaveOne')} · {t('loansLooking')}</span>
@@ -241,47 +241,18 @@ export default function Index() {
   );
 }
 
-/* ── Snapshot Card ── */
-function SnapshotCard({
-  icon,
-  iconBg,
-  iconColor,
-  label,
-  labelKey,
-  value,
-  valueColor,
-  hasData,
-}: {
-  icon: React.ReactNode;
-  iconBg: string;
-  iconColor: string;
-  label: string;
-  labelKey: string;
-  value: number;
-  valueColor: string;
-  hasData: boolean;
+/* ── Hero chip (money in / out today) ── */
+function HeroChip({ icon, label, value, hasData, tone, locale }: {
+  icon: React.ReactNode; label: string; value: number; hasData: boolean; tone: 'in' | 'out'; locale: string;
 }) {
   return (
-    <Card className="overflow-hidden last:col-span-2">
-      <CardContent className="p-3.5">
-        <div className="flex items-start justify-between gap-2 mb-2">
-          <div className={`w-8 h-8 rounded-lg ${iconBg} flex items-center justify-center shrink-0 ${iconColor}`}>
-            {icon}
-          </div>
-          <SpeakButton textKey={labelKey} className="w-8 h-8 shrink-0 bg-transparent hover:bg-primary/10" />
-        </div>
-        <p className="min-h-7 text-xs text-muted-foreground leading-tight font-medium">{label}</p>
-        {hasData ? (
-          <>
-            <p className={`text-lg font-bold leading-tight break-words ${valueColor}`}>
-              {value.toLocaleString()}
-            </p>
-            <p className="text-[10px] text-muted-foreground">CFA</p>
-          </>
-        ) : (
-          <p className="text-sm font-bold text-muted-foreground/40">—</p>
-        )}
-      </CardContent>
-    </Card>
+    <div className="rounded-2xl bg-white/15 backdrop-blur-sm px-3 py-2.5">
+      <p className="flex items-center gap-1.5 text-[11px] font-semibold opacity-90 leading-tight">
+        <span className={tone === 'in' ? 'text-emerald-300' : 'text-amber-200'}>{icon}</span>{label}
+      </p>
+      <p className="text-lg font-extrabold leading-tight mt-0.5 break-words">
+        {hasData ? value.toLocaleString(locale) : '—'}
+      </p>
+    </div>
   );
 }

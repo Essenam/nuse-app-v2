@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { useNavModules, setModuleEnabled } from '@/lib/navPrefs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { LogOut, Download, User, Globe, Wallet, Plus, Trash2, TrendingUp, ChevronRight, Volume2 } from 'lucide-react';
+import { LogOut, Download, Globe, Wallet, Plus, Trash2, TrendingUp, ChevronRight, Volume2, Megaphone } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { updateProfile, getTransactions, getTransactionOverview, getLessonProgress, getCustomCategories } from '@/lib/api';
@@ -20,13 +20,16 @@ import { useLanguage } from '@/lib/useLanguage';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/hooks/use-toast';
 import { AchievementsCard } from '@/components/AchievementsCard';
-import AvatarPicker from '@/components/AvatarPicker';
+import ProfileHero from '@/components/ProfileHero';
+import { computeStreak } from '@/lib/gamification';
+import { isPendingTx } from '@/lib/api';
 import { WhatsAppHelpButton } from '@/components/WhatsAppHelpButton';
 import {
   getAudioGuideEnabled, setAudioGuideEnabled,
   getAudioGuideLanguage, setAudioGuideLanguage,
   AUDIO_LANGUAGES,
 } from '@/lib/voiceSettings';
+import { getTalkBack, setTalkBack, talk, canTalk } from '@/lib/talkBack';
 import { deleteMyAccount } from '@/lib/pilotAuth';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -40,9 +43,9 @@ export default function You() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const qc = useQueryClient();
-  const [name, setName] = useState(profile?.name || '');
   const [lang, setLang] = useState<'en' | 'fr'>(language as 'en' | 'fr');
   const [saved, setSaved] = useState(false);
+  const [talkOn, setTalkOn] = useState(() => getTalkBack(user?.id));
   const [audioEnabled, setAudioEnabled] = useState(() => getAudioGuideEnabled(user?.id));
   const [audioLang, setAudioLang] = useState(() => getAudioGuideLanguage(user?.id));
 
@@ -76,7 +79,7 @@ export default function You() {
 
   const handleSave = async () => {
     if (!user) return;
-    await updateProfile(user.id, { name: name.trim(), language: lang });
+    await updateProfile(user.id, { language: lang });
     changeLanguage(lang);
     await refreshProfile();
     setSaved(true);
@@ -146,10 +149,15 @@ export default function You() {
   };
 
   return (
-    <div className="pb-[calc(6rem+env(safe-area-inset-bottom))] px-4 pt-4 max-w-lg mx-auto">
-      <h1 className="text-xl font-bold mb-4">{t('settings')}</h1>
+    <div className="pb-[calc(6rem+env(safe-area-inset-bottom))] px-4 pt-2 max-w-lg mx-auto">
 
-      {user && <AvatarPicker userId={user.id} />}
+      {user && (
+        <ProfileHero
+          streak={computeStreak(transactions.filter(tx => !isPendingTx(tx))).current}
+          entries={transactions.length}
+          lessons={lessonProgress.filter(p => p.completed).length}
+        />
+      )}
 
       <AchievementsCard transactions={transactions} lessonProgress={lessonProgress} />
 
@@ -190,10 +198,6 @@ export default function You() {
       <Card className="mb-4">
         <CardContent className="pt-4 space-y-4">
           <div>
-            <label className="text-sm font-medium text-muted-foreground flex items-center gap-2"><User className="w-4 h-4" /> {t('name')}</label>
-            <Input aria-label={t('name')} value={name} onChange={e => setName(e.target.value)} className="h-12 mt-1" />
-          </div>
-          <div>
             <label className="text-sm font-medium text-muted-foreground flex items-center gap-2"><Globe className="w-4 h-4" /> {t('language')}</label>
             <Select value={lang} onValueChange={(v) => setLang(v as 'en' | 'fr')}>
               <SelectTrigger className="h-12 mt-1"><SelectValue /></SelectTrigger>
@@ -206,6 +210,36 @@ export default function You() {
           <Button onClick={handleSave} className="w-full h-12 text-base font-semibold">
             {saved ? t('savedConfirm') : t('save')}
           </Button>
+        </CardContent>
+      </Card>
+
+      {/* Talking app */}
+      <Card className="mb-4">
+        <CardContent className="pt-4">
+          <div className="flex items-start gap-3">
+            <Megaphone className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-sm font-medium">{t('talkBack')}</label>
+                <Switch
+                  aria-label={t('talkBack')}
+                  checked={talkOn}
+                  onCheckedChange={(v) => {
+                    if (!user) return;
+                    setTalkOn(v);
+                    setTalkBack(user.id, v);
+                    if (v) talk(user.id, 'talkSale', { amount: '2500' });
+                  }}
+                />
+              </div>
+              <p className="text-xs text-muted-foreground mt-1">{canTalk() ? t('talkBackDesc') : t('talkBackUnsupported')}</p>
+              {talkOn && canTalk() && (
+                <Button variant="outline" size="sm" className="mt-2 h-9 gap-1" onClick={() => talk(user?.id, 'talkSale', { amount: '2500' })}>
+                  <Volume2 className="w-4 h-4" /> {t('talkBackTest')}
+                </Button>
+              )}
+            </div>
+          </div>
         </CardContent>
       </Card>
 
