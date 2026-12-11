@@ -1,10 +1,14 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { getCorsHeaders } from '../_shared/cors.ts';
 
+// The request being answered, so every response carries the right CORS headers.
+// (jsonResponse used `req` before it existed, so every answer crashed.)
+let currentReq: Request | undefined
+
 function jsonResponse(data: Record<string, unknown>, status = 200): Response {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { ...getCorsHeaders(req), 'Content-Type': 'application/json' },
+    headers: { ...getCorsHeaders(currentReq), 'Content-Type': 'application/json' },
   })
 }
 
@@ -18,6 +22,7 @@ async function hashToken(token: string): Promise<string> {
 }
 
 Deno.serve(async (req) => {
+  currentReq = req
   // Handle CORS preflight
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: getCorsHeaders(req) })

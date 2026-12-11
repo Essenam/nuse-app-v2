@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, Suspense } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { Button } from '@/components/ui/button';
@@ -9,7 +9,7 @@ import { getTransactionOverview, getTransactionPage, isPendingTx, stripPendingPr
 
 import { StreakChip } from '@/components/StreakChip';
 import { Card, CardContent } from '@/components/ui/card';
-import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip } from 'recharts';
+import { lazyPage } from '@/lib/lazyPage';
 import { useNavigate } from 'react-router-dom';
 import { ArrowUpCircle } from 'lucide-react';
 import { computeStreak } from '@/lib/gamification';
@@ -24,6 +24,8 @@ import { ACTIVITIES, type ActivityId, type ActivityDef, type TxType } from '@/co
 import { AddCategoryDialog } from '@/components/record/EntryControls';
 import EntrySheet from '@/components/record/EntrySheet';
 import ActivityCard from '@/components/record/ActivityCard';
+
+const WeekChart = lazyPage(() => import('@/components/record/WeekChart'));
 /* -------------------------------------------------------------------------- */
 /*  Main page                                                                  */
 /* -------------------------------------------------------------------------- */
@@ -229,18 +231,9 @@ export default function Record() {
         <Card className="mb-4 mt-6">
           <CardContent className="pt-4 pb-2">
             <h3 className="text-sm font-semibold text-muted-foreground mb-3">{t('weeklyOverview')}</h3>
-            <ResponsiveContainer width="100%" height={140}>
-              <BarChart data={weekData} barGap={2}>
-                <XAxis dataKey="name" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
-                <YAxis hide />
-                <Tooltip
-                  formatter={(val: number) => `${val.toLocaleString()} CFA`}
-                  contentStyle={{ borderRadius: 8, fontSize: 12 }}
-                />
-                <Bar dataKey="income"   fill="hsl(var(--success))" radius={[4, 4, 0, 0]} maxBarSize={18} />
-                <Bar dataKey="expenses" fill="hsl(var(--secondary))"   radius={[4, 4, 0, 0]} maxBarSize={18} />
-              </BarChart>
-            </ResponsiveContainer>
+            <Suspense fallback={<div className="h-[140px]" aria-hidden="true" />}>
+              <WeekChart data={weekData} />
+            </Suspense>
           </CardContent>
         </Card>
       )}

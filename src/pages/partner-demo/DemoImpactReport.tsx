@@ -7,7 +7,7 @@ import { t } from '@/lib/i18n';
 import { useLanguage } from '@/lib/useLanguage';
 import { useSearchParams } from 'react-router-dom';
 import { demoClients, demoStats } from '@/lib/partnerDemoData';
-import { generateImpactReportPdf } from '@/lib/partnerDemoPdf';
+import { loadWithReload } from '@/lib/lazyPage';
 
 export default function DemoImpactReport() {
   const { language } = useLanguage(); void language;
@@ -23,7 +23,7 @@ export default function DemoImpactReport() {
           <h1 className="text-2xl font-bold">{t('pd_impact_title')}</h1>
           <p className="text-sm text-muted-foreground">{t('pd_impact_sub')}</p>
         </div>
-        <Button onClick={() => generateImpactReportPdf(partnerName)} className="gap-1.5">
+        <Button onClick={async () => (await loadWithReload(() => import('@/lib/partnerDemoPdf'))).generateImpactReportPdf(partnerName)} className="gap-1.5">
           <Download className="w-4 h-4" /> {t('pd_impact_download')}
         </Button>
       </header>

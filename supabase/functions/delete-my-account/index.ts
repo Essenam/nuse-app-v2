@@ -13,16 +13,15 @@ const PHOTOS = "user-photos";
 
 // Deletes every file under {uid}/ in the photos bucket (avatar/, products/, root).
 // A failure is logged and does not stop the account deletion.
-// deno-lint-ignore no-explicit-any
-async function removeUserPhotos(admin: any, uid: string) {
+async function removeUserPhotos(storage: ReturnType<typeof createClient>['storage'], uid: string) {
   for (const folder of [`${uid}/avatar`, `${uid}/products`, uid]) {
     for (let round = 0; round < 50; round++) {
-      const { data, error } = await admin.storage.from(PHOTOS).list(folder, { limit: 1000 });
+      const { data, error } = await storage.from(PHOTOS).list(folder, { limit: 1000 });
       if (error) { console.error(`delete-my-account: list ${folder}:`, error.message); break; }
       // Files have an id; sub-folders come back with id null.
       const files = (data ?? []).filter((f: { id: string | null }) => f.id).map((f: { name: string }) => `${folder}/${f.name}`);
       if (!files.length) break;
-      const { error: rmErr } = await admin.storage.from(PHOTOS).remove(files);
+      const { error: rmErr } = await storage.from(PHOTOS).remove(files);
       if (rmErr) { console.error(`delete-my-account: remove ${folder}:`, rmErr.message); break; }
     }
   }
@@ -56,7 +55,7 @@ Deno.serve(async (req) => {
     }
 
     // Private photos (profile picture, products) in the user's own folder.
-    await removeUserPhotos(admin, uid);
+    await removeUserPhotos(admin.storage, uid);
 
     // Remove all data owned by this user (children before parents),
     // then the auth account itself.

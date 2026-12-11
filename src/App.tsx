@@ -2,12 +2,15 @@ import '@/lib/healthI18n';
 import '@/lib/debtsI18n';
 import '@/lib/stockI18n';
 import '@/lib/historyI18n';
-import Stock from './pages/Stock';
+const Stock = lazyPage(() => import('./pages/Stock'));
 import '@/lib/planningI18n';
 import '@/lib/learnI18n';
-import Debts from '@/pages/Debts';
-import Health from '@/pages/Health';
+const Debts = lazyPage(() => import('@/pages/Debts'));
+const Health = lazyPage(() => import('@/pages/Health'));
+import { Suspense } from 'react';
 import { QueryClient } from '@tanstack/react-query';
+import { lazyPage } from '@/lib/lazyPage';
+import PageLoading from '@/components/PageLoading';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persister';
 import { BrowserRouter, Route, Routes, Navigate } from 'react-router-dom';
@@ -23,47 +26,47 @@ import AppHeader from '@/components/AppHeader';
 import Brand from '@/components/Brand';
 import OfflineBanner from '@/components/OfflineBanner';
 import PinChangeBanner from '@/components/PinChangeBanner';
-import Login from '@/pages/Login';
-import PartnerLogin from '@/pages/PartnerLogin';
-import Onboarding from '@/pages/Onboarding';
-import Index from '@/pages/Index';
+const Login = lazyPage(() => import('@/pages/Login'));
+const PartnerLogin = lazyPage(() => import('@/pages/PartnerLogin'));
+const Onboarding = lazyPage(() => import('@/pages/Onboarding'));
+const Index = lazyPage(() => import('@/pages/Index'));
 import Record from '@/pages/Record';
-import History from '@/pages/History';
-import Learn from '@/pages/Learn';
-import You from '@/pages/You';
-import Admin from '@/pages/Admin';
-import Loans from '@/pages/Loans';
-import LoanCalculator from '@/pages/LoanCalculator';
-import LoanApply from '@/pages/LoanApply';
-import LoanDetail from '@/pages/LoanDetail';
-import Demo from '@/pages/Demo';
-import NotFound from '@/pages/NotFound';
-import PartnerLayout from '@/components/partner/PartnerLayout';
-import PartnerDashboard from '@/pages/partner/PartnerDashboard';
-import PartnerClients from '@/pages/partner/PartnerClients';
-import PartnerClientDetail from '@/pages/partner/PartnerClientDetail';
-import PartnerPayments from '@/pages/partner/PartnerPayments';
-import PartnerLoans from '@/pages/partner/PartnerLoans';
-import PartnerReports from '@/pages/partner/PartnerReports';
-import PartnerAlerts from '@/pages/partner/PartnerAlerts';
-import PartnerSettings from '@/pages/partner/PartnerSettings';
-import PartnerHelp from '@/pages/partner/PartnerHelp';
-import PartnerDemoLayout from '@/components/partner/PartnerDemoLayout';
-import PartnerDemoNdaGate from '@/components/partner/PartnerDemoNdaGate';
-import PartnerDemoDashboard from '@/pages/partner-demo/DemoDashboard';
-import DemoClients from '@/pages/partner-demo/DemoClients';
-import DemoClientDetail from '@/pages/partner-demo/DemoClientDetail';
-import DemoLoans from '@/pages/partner-demo/DemoLoans';
-import DemoImpactReport from '@/pages/partner-demo/DemoImpactReport';
-import DemoTour from '@/pages/partner-demo/DemoTour';
-import DemoLivePreview from '@/pages/partner-demo/DemoLivePreview';
-import ShowcaseApp from '@/showcase/ShowcaseApp';
-import ProLayout from '@/pages/pro/ProLayout';
-import ProDashboard from '@/pages/pro/ProDashboard';
-import ProLearn from '@/pages/pro/ProLearn';
-import ProReports from '@/pages/pro/ProReports';
-import ProInventory from '@/pages/pro/ProInventory';
-import ProProfile from '@/pages/pro/ProProfile';
+const History = lazyPage(() => import('@/pages/History'));
+const Learn = lazyPage(() => import('@/pages/Learn'));
+const You = lazyPage(() => import('@/pages/You'));
+const Admin = lazyPage(() => import('@/pages/Admin'));
+const Loans = lazyPage(() => import('@/pages/Loans'));
+const LoanCalculator = lazyPage(() => import('@/pages/LoanCalculator'));
+const LoanApply = lazyPage(() => import('@/pages/LoanApply'));
+const LoanDetail = lazyPage(() => import('@/pages/LoanDetail'));
+const Demo = lazyPage(() => import('@/pages/Demo'));
+const NotFound = lazyPage(() => import('@/pages/NotFound'));
+const PartnerLayout = lazyPage(() => import('@/components/partner/PartnerLayout'));
+const PartnerDashboard = lazyPage(() => import('@/pages/partner/PartnerDashboard'));
+const PartnerClients = lazyPage(() => import('@/pages/partner/PartnerClients'));
+const PartnerClientDetail = lazyPage(() => import('@/pages/partner/PartnerClientDetail'));
+const PartnerPayments = lazyPage(() => import('@/pages/partner/PartnerPayments'));
+const PartnerLoans = lazyPage(() => import('@/pages/partner/PartnerLoans'));
+const PartnerReports = lazyPage(() => import('@/pages/partner/PartnerReports'));
+const PartnerAlerts = lazyPage(() => import('@/pages/partner/PartnerAlerts'));
+const PartnerSettings = lazyPage(() => import('@/pages/partner/PartnerSettings'));
+const PartnerHelp = lazyPage(() => import('@/pages/partner/PartnerHelp'));
+const PartnerDemoLayout = lazyPage(() => import('@/components/partner/PartnerDemoLayout'));
+const PartnerDemoNdaGate = lazyPage(() => import('@/components/partner/PartnerDemoNdaGate'));
+const PartnerDemoDashboard = lazyPage(() => import('@/pages/partner-demo/DemoDashboard'));
+const DemoClients = lazyPage(() => import('@/pages/partner-demo/DemoClients'));
+const DemoClientDetail = lazyPage(() => import('@/pages/partner-demo/DemoClientDetail'));
+const DemoLoans = lazyPage(() => import('@/pages/partner-demo/DemoLoans'));
+const DemoImpactReport = lazyPage(() => import('@/pages/partner-demo/DemoImpactReport'));
+const DemoTour = lazyPage(() => import('@/pages/partner-demo/DemoTour'));
+const DemoLivePreview = lazyPage(() => import('@/pages/partner-demo/DemoLivePreview'));
+const ShowcaseApp = lazyPage(() => import('@/showcase/ShowcaseApp'));
+const ProLayout = lazyPage(() => import('@/pages/pro/ProLayout'));
+const ProDashboard = lazyPage(() => import('@/pages/pro/ProDashboard'));
+const ProLearn = lazyPage(() => import('@/pages/pro/ProLearn'));
+const ProReports = lazyPage(() => import('@/pages/pro/ProReports'));
+const ProInventory = lazyPage(() => import('@/pages/pro/ProInventory'));
+const ProProfile = lazyPage(() => import('@/pages/pro/ProProfile'));
 
 // Persisted React Query cache so the app loads with last-known data when offline.
 const queryClient = new QueryClient({
@@ -246,6 +249,7 @@ function AppRoutes() {
       <PinChangeBanner />
       <AppHeader />
       <main id="main-content">
+      <Suspense fallback={<PageLoading />}>
       <Routes>
         <Route path="/" element={<Navigate to="/record" replace />} />
         <Route path="/home" element={<Index />} />
@@ -263,6 +267,7 @@ function AppRoutes() {
         <Route path="/demo/:code" element={<Demo />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
+      </Suspense>
       </main>
       <BottomNav />
     </BrowserRouter>
@@ -282,7 +287,9 @@ const App = () => (
       <AuthProvider>
         <TooltipProvider>          <Toaster />
           <ErrorBoundary>
-            <AppRoutes />
+            <Suspense fallback={<PageLoading full />}>
+              <AppRoutes />
+            </Suspense>
           </ErrorBoundary>
         </TooltipProvider>
       </AuthProvider>

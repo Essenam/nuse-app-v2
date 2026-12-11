@@ -1,0 +1,57 @@
+# Checks every pull request and every push to main (audit M6).
+# Nothing is deployed from here: Lovable still publishes the app.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    name: App (lint, types, tests, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Lovable installs with bun from a private mirror, so package-lock.json
+      # can lag behind package.json. `npm install` tolerates that; `npm ci` would not.
+      - name: Install
+        run: npm install --no-audit --no-fund
+      - name: Lint
+        run: npx eslint .
+      - name: Types
+        run: npx tsc --noEmit -p tsconfig.app.json
+      - name: Tests
+        run: npx vitest run
+      - name: Build
+        run: npx vite build
+
+  functions:
+    name: Server functions (type check)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type check every function
+        run: |
+          status=0
+          for f in supabase/functions/*/index.ts; do
+            echo "::group::$f"
+            deno check --config .github/deno-check.json "$f" || status=1
+            echo "::endgroup::"
+          done
+          exit $status

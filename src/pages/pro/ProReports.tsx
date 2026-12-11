@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Download } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { getTransactions } from '@/lib/api';
-import { generateUserReportPdf } from '@/lib/userReportPdf';
+import { loadWithReload } from '@/lib/lazyPage';
 import * as XLSX from 'xlsx';
 
 type Tx = { date: string; type: string; amount: number; category?: string; description?: string };
@@ -52,7 +52,8 @@ export default function ProReports() {
 
   const currency = profile?.currency ?? 'CFA';
 
-  const handleExportPdf = () => {
+  const handleExportPdf = async () => {
+    const { generateUserReportPdf } = await loadWithReload(() => import('@/lib/userReportPdf'));
     generateUserReportPdf(
       profile?.name ?? '',
       txs.map(tx => ({ ...tx, category: tx.category ?? '' })),
