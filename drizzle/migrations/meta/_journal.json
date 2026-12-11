@@ -124,8 +124,15 @@
     {
       "idx": 17,
       "version": "7",
-      "when": 1796966232807,
-      "tag": "0017_account_data_integrity",
+      "when": 1796967685953,
+      "tag": "0017_profile_shop_name",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796967686953,
+      "tag": "0018_account_data_integrity",
       "breakpoints": true
     }
   ]
