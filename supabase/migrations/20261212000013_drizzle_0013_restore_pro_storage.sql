@@ -24,6 +24,8 @@ CREATE POLICY inventory_items_insert ON public.inventory_items FOR INSERT TO aut
 CREATE POLICY inventory_items_update ON public.inventory_items FOR UPDATE TO authenticated USING(user_id=(select auth.uid())) WITH CHECK(user_id=(select auth.uid()));
 CREATE POLICY inventory_items_delete ON public.inventory_items FOR DELETE TO authenticated USING(user_id=(select auth.uid()));
 CREATE INDEX inventory_items_user_name_idx ON public.inventory_items(user_id,name,id);
+DROP TRIGGER IF EXISTS inventory_items_updated ON public.inventory_items;
 CREATE TRIGGER inventory_items_updated BEFORE UPDATE ON public.inventory_items FOR EACH ROW EXECUTE FUNCTION public.touch_updated_at();
 CREATE OR REPLACE FUNCTION public.guard_profile_tier() RETURNS trigger LANGUAGE plpgsql SECURITY INVOKER SET search_path=public AS $$ BEGIN IF NEW.tier IS DISTINCT FROM OLD.tier AND auth.uid() IS NOT NULL AND NOT (public.has_role(auth.uid(),'admin') OR public.has_role(auth.uid(),'super_admin')) THEN RAISE EXCEPTION 'Only admins can change account tier' USING ERRCODE='42501'; END IF; RETURN NEW; END; $$;
+DROP TRIGGER IF EXISTS profile_tier_guard ON public.profiles;
 CREATE TRIGGER profile_tier_guard BEFORE UPDATE OF tier ON public.profiles FOR EACH ROW EXECUTE FUNCTION public.guard_profile_tier();
