@@ -4,10 +4,11 @@
 // to keep frontend and backend in sync.
 export const PHONE_VERIFICATION_REQUIRED = false;
 
-// Pilot: accounts are created by the Nuse admin only, so public self-signup is
-// closed. Nobody can register with someone else's phone number.
-// Set to true (and PHONE_VERIFICATION_REQUIRED too) to reopen public signup.
-export const SELF_SIGNUP_ENABLED = false;
+// Nuse v2: women sign up on their own (phone, first name, PIN). For now the phone
+// number is not checked by a code (PHONE_VERIFICATION_REQUIRED = false), so the
+// signup-verified-user function needs the secret PHONE_VERIFICATION_REQUIRED=false.
+// Before a public launch, add an automatic SMS or WhatsApp code and turn both on.
+export const SELF_SIGNUP_ENABLED = true;
 
 // Wrong-PIN attempts allowed before the phone number is locked (server enforced).
 export const LOGIN_MAX_ATTEMPTS = 5;
