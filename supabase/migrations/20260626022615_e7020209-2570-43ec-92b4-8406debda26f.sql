@@ -1,10 +1,10 @@
-CREATE EXTENSION IF NOT EXISTS pgcrypto;
+CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions;
 
 ALTER TABLE public.email_unsubscribe_tokens
   ADD COLUMN IF NOT EXISTS token_hash text;
 
 UPDATE public.email_unsubscribe_tokens
-  SET token_hash = encode(digest(token, 'sha256'), 'hex')
+  SET token_hash = encode(extensions.digest(token, 'sha256'), 'hex')
   WHERE token_hash IS NULL;
 
 ALTER TABLE public.email_unsubscribe_tokens
