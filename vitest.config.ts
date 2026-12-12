@@ -9,6 +9,11 @@ export default defineConfig({
     globals: true,
     setupFiles: ["./src/test/setup.ts"],
     include: ["src/**/*.{test,spec}.{ts,tsx}"],
+    // Tests never talk to a real database: a dead local address keeps the client module loadable.
+    env: {
+      VITE_SUPABASE_URL: "http://127.0.0.1:9",
+      VITE_SUPABASE_PUBLISHABLE_KEY: "test-key",
+    },
   },
   resolve: {
     alias: { "@": path.resolve(__dirname, "./src") },
