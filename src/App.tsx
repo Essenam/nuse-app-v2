@@ -4,6 +4,7 @@ import '@/lib/stockI18n';
 import '@/lib/historyI18n';
 const Stock = lazyPage(() => import('./pages/Stock'));
 import '@/lib/planningI18n';
+import '@/lib/homeI18n';
 import '@/lib/learnI18n';
 const Debts = lazyPage(() => import('@/pages/Debts'));
 const Health = lazyPage(() => import('@/pages/Health'));
@@ -254,7 +255,7 @@ function AppRoutes() {
       <main id="main-content">
       <Suspense fallback={<PageLoading />}>
       <Routes>
-        <Route path="/" element={<Navigate to="/record" replace />} />
+        <Route path="/" element={<Navigate to="/home" replace />} />
         <Route path="/home" element={<Index />} />
         <Route path="/record" element={<Record />} />
         <Route path="/history" element={<History />} />

@@ -5,8 +5,8 @@
 @layer base {
   :root {
     /* Brand: deep aubergine + dusty rose, on warm off-white */
-    --background: 30 33% 97%;
-    --foreground: 276 30% 15%;
+    --background: 27 50% 97%;      /* #FBF7F3 */
+    --foreground: 281 42% 15%;     /* #2A1636 */
 
     --card: 0 0% 100%;
     --card-foreground: 276 30% 15%;
@@ -14,14 +14,14 @@
     --popover: 0 0% 100%;
     --popover-foreground: 276 30% 15%;
 
-    --primary: 276 52% 22%;
+    --primary: 277 52% 21%;        /* #3D1A52 aubergine */
     --primary-foreground: 30 33% 97%;
 
     --secondary: 8 68% 66%;
     --secondary-foreground: 276 52% 18%;
 
     --muted: 276 15% 94%;
-    --muted-foreground: 276 12% 42%;
+    --muted-foreground: 280 13% 41%; /* #6B5A75 */
 
     --accent: 8 75% 93%;
     --accent-foreground: 276 52% 22%;
@@ -29,7 +29,7 @@
     --destructive: 4 74% 52%;
     --destructive-foreground: 0 0% 100%;
 
-    --success: 150 62% 36%;
+    --success: 156 64% 25%;        /* #17694A */
     --success-foreground: 0 0% 100%;
 
     --warning: 35 92% 45%;
@@ -42,10 +42,10 @@
     --radius: 0.875rem;
 
     /* Vivid accents (same aubergine + rose family, turned up) */
-    --plum: 290 55% 38%;
+    --plum: 293 55% 39%;            /* #8E2C99 */
     --rose: 350 78% 62%;
     --coral: 14 88% 62%;
-    --gold: 40 95% 55%;
+    --gold: 45 87% 72%;             /* #F6D77A */
     --teal: 172 60% 36%;
 
     --sidebar-background: 30 33% 97%;
@@ -167,4 +167,31 @@
   border-radius: 12px;
   padding: 10px 16px;
   font-weight: 600;
+}
+
+/* Loading screen: the pink dot of the logo hops (mockup « Le point qui danse ») */
+@keyframes nuse-hop {
+  0%, 100% { transform: translateY(0) scale(1.15, 0.85); }
+  15% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-34px) scale(0.95, 1.05); }
+  85% { transform: translateY(0) scale(1); }
+}
+@keyframes nuse-hop-shadow {
+  0%, 100% { transform: scaleX(1); opacity: 0.35; }
+  50% { transform: scaleX(0.5); opacity: 0.12; }
+}
+.nuse-hop-dot { animation: nuse-hop 1.1s cubic-bezier(.3, 0, .5, 1) infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+.nuse-hop-shadow { animation: nuse-hop-shadow 1.1s cubic-bezier(.3, 0, .5, 1) infinite; transform-box: fill-box; transform-origin: center; }
+@media (prefers-reduced-motion: reduce) { .nuse-hop-dot, .nuse-hop-shadow { animation: none; } }
+
+/* Home hero: aubergine card in a gold frame */
+.nuse-gold-frame {
+  border-radius: 28px; padding: 3px;
+  background: linear-gradient(135deg, #F6D77A 0%, #B8892E 35%, #FBE9B0 55%, #B8892E 80%, #F6D77A 100%);
+  box-shadow: 0 18px 40px -18px rgba(61, 26, 82, 0.7);
+}
+.nuse-gold-card {
+  border-radius: 25px;
+  background: radial-gradient(90% 70% at 100% 0%, #8E2C99 0%, transparent 60%), #3D1A52;
+  color: #fff;
 }

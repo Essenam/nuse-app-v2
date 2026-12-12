@@ -10,7 +10,7 @@ import { getTransactionOverview, getTransactionPage, isPendingTx, stripPendingPr
 import { StreakChip } from '@/components/StreakChip';
 import { Card, CardContent } from '@/components/ui/card';
 import { lazyPage } from '@/lib/lazyPage';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowUpCircle } from 'lucide-react';
 import { computeStreak } from '@/lib/gamification';
 import { useAuth } from '@/hooks/useAuth';
@@ -38,7 +38,12 @@ export default function Record() {
   const today = new Date().toISOString().slice(0, 10);
   const [date, setDate] = useState(today);
   const [showDatePicker, setShowDatePicker] = useState(false);
-  const [openActivity, setOpenActivity] = useState<ActivityId | null>(null);
+  // The home tiles VENTES / DÉPENSES open the entry sheet directly (/record?open=sale).
+  const [searchParams] = useSearchParams();
+  const [openActivity, setOpenActivity] = useState<ActivityId | null>(() => {
+    const o = searchParams.get('open');
+    return ACTIVITIES.some(a => a.id === o) ? (o as ActivityId) : null;
+  });
   const [addOpenIncome, setAddOpenIncome] = useState(false);
   const [addOpenExpense, setAddOpenExpense] = useState(false);
   const [catVersion, setCatVersion] = useState(0);
