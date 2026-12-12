@@ -31,6 +31,8 @@ ON public.custom_categories FOR DELETE TO authenticated
 USING (public.is_super_admin(auth.uid()));
 
 -- Promote current admin to super_admin
+-- Only where that account exists (the production database); a fresh database has no such user.
 INSERT INTO public.user_roles (user_id, role)
-VALUES ('9609f7ce-603d-4227-986d-f16b27736aa9', 'super_admin')
+SELECT '9609f7ce-603d-4227-986d-f16b27736aa9', 'super_admin'
+WHERE EXISTS (SELECT 1 FROM auth.users WHERE id = '9609f7ce-603d-4227-986d-f16b27736aa9')
 ON CONFLICT DO NOTHING;
